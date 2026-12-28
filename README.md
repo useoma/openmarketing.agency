@@ -25,7 +25,9 @@
   <img src="https://img.shields.io/badge/model-bring%20your%20own-a37605?style=flat-square" alt="Bring your own model">
 </p>
 
-https://github.com/user-attachments/assets/912ef1af-5570-43aa-bdef-978df580f711
+<p align="center">
+  <a href="https://github.com/user-attachments/assets/912ef1af-5570-43aa-bdef-978df580f711"><img src="https://github.com/user-attachments/assets/bb78218f-7b7d-421d-84ae-8da8cc40f056" alt="Watch the OMA launch video, 1 minute 25 seconds, with sound" width="100%"></a>
+</p>
 
 > [!NOTE]
 > Open Marketing Agency is in active development. Features and setup steps can change between releases.
