@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { applyHosting, connectHosting, HostingEditor, HostingModeFields, HostingPlanReview, HostingSettings, planHosting, readHostingInputs, requestHosting, resumeProvisioning } from "../components/hosting-settings";
+import { ProviderHosting } from "../components/provider-hosting";
 import { SettingsNavigation } from "../components/settings-navigation";
 
 const local = { mode: "local", consoleUrl: "http://localhost:3000", managed: false, applied: true } as const;
@@ -92,6 +93,14 @@ test("a verified managed Console still shows independent controller state", () =
     assert.match(html, /Public access verified automatically/);
     assert.match(html, new RegExp(`Hosting controller: ${state}`));
   }
+});
+
+test("a customer of a hosting service gets no controls that would do nothing there", () => {
+  const html = renderToStaticMarkup(createElement(ProviderHosting));
+  assert.match(html, /Your hosting service takes care of this/);
+  assert.match(html, /href="\/apps"/);
+  assert.doesNotMatch(html, /<button|<input|<form/);
+  assert.doesNotMatch(html.replace(/<[^>]+>/g, " "), /SSH|tunnel|provision|connector|controller|localhost|Check status|Confirm public access/i);
 });
 
 test("Settings navigation marks Hosting as the current section", () => {

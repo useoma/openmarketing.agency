@@ -87,6 +87,12 @@
 .hst-cell > span { color: var(--stg-muted); font-size: 12px; }
 .hst-cell > b { color: var(--stg-ink); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
 .hst-note { margin: 0; color: var(--stg-muted); font-size: 13px; line-height: 1.45; }
+/* An OMA that a hosting service runs: who takes care of what, and nothing to press. */
+.hst-handled { display: flex; flex-direction: column; margin: 0; }
+.hst-handled > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 4px 16px; padding: 12px 0; border-top: 1px solid #eeeae4; }
+.hst-handled > div:last-child { padding-bottom: 0; }
+.hst-handled dt { color: var(--stg-ink); font-size: 13.5px; font-weight: 600; }
+.hst-handled dd { margin: 0; color: var(--stg-muted); font-size: 13.5px; line-height: 1.45; }
 .hst-problem { margin: 0; padding: 10px 14px; border-radius: 12px; background: #fdecea; color: #b4472a; font-size: 13px; }
 .hst-saved { margin: 0; color: #2f7d47; font-size: 13px; font-weight: 600; }
 
