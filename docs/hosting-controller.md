@@ -60,7 +60,7 @@ Execute each step from the installation directory. Initial native installation m
 5. Register the owner and configure the agents, as in steps 4 and 4b.
 6. `sudo oma console provision --output json`, as in step 5. It finds the URL applied and only asks the controller to activate it.
 
-The Console has no public route until the controller accepts that activation, which OMA requests only once there is an owner. If `oma console prepare` fails, it restores the private settings: start OMA and continue with the order in the table.
+The Console has no public route until the controller accepts that activation, which OMA requests only once there is an owner. If `oma console prepare` fails, it restores the private settings: start OMA and continue with the order in the table. The connector may stay enabled by then; it starts with OMA and publishes nothing, as after step 3.
 
 `sudo oma hosting pull --output json` downloads the images the connector runs, without enrolling. Run it while making a VM image, so that a new machine doesn't download them during setup.
 

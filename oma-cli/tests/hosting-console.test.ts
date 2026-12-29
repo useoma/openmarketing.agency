@@ -54,6 +54,7 @@ test('publishes only after applying the locked origin with the verified connecto
 
 const preparation = (deps: HostedConsoleDependencies, events: string[], change: Partial<HostedConsolePreparation> = {}): HostedConsolePreparation => ({ ...deps,
   async reserveConnector() { events.push('reserve'); return peer; },
+  reservedPeer: () => peer,
   async stopped() { return true; }, ...change });
 
 test('a Console URL applied before the first start needs no owner, publishes nothing, and leaves nothing to restart', () => fixture(async ({ oma, deps, events }) => {
@@ -62,18 +63,24 @@ test('a Console URL applied before the first start needs no owner, publishes not
   expect(events).toEqual(['prepare-console', 'reserve', 'validate', 'setup']);
   expect(readOperatorConfig(oma)).toMatchObject({ console: { url: consoleUrl, platformManaged: true, registrationEnabled: false, cookieSecure: true },
     ingress: { mode: 'tunnel', bindAddress: '127.0.0.1' }, ports: { console: 3400 } });
-  // A repeat changes nothing, also on a stack that runs by then.
+  // A repeat changes nothing, and on a stack that runs by then it doesn't touch the connector either.
+  events.splice(0);
+  await prepareHostedConsole(oma, before);
+  expect(events).toEqual(['prepare-console', 'reserve']);
   events.splice(0);
   await prepareHostedConsole(oma, { ...before, stopped: async () => false });
-  expect(events).toEqual(['prepare-console', 'reserve']);
+  expect(events).toEqual(['prepare-console']);
   events.splice(0);
   expect(await provisionHostedConsole(oma, deps)).toEqual({ consoleUrl, status: 'live' });
   expect(events).toEqual(['owner', 'prepare-console', 'activate-console']);
 }));
 
 test('preparing refuses a running stack and one with its own public Console', () => fixture(async ({ oma, file, deps, events }) => {
-  await expect(prepareHostedConsole(oma, preparation(deps, events, { stopped: async () => false }))).rejects.toThrow(/OMA is running/);
-  expect(events).toEqual(['prepare-console', 'reserve']);
+  for (const reservedPeer of [() => peer, () => undefined]) {
+    events.splice(0);
+    await expect(prepareHostedConsole(oma, preparation(deps, events, { stopped: async () => false, reservedPeer }))).rejects.toThrow(/OMA is running/);
+    expect(events).toEqual(['prepare-console']);
+  }
   expect(await readFile(file, 'utf8')).toBe(privateConfig);
   const publicConfig = 'console: {url: "https://own.example.test"}\n';
   await writeFile(file, publicConfig, { mode: 0o600 });

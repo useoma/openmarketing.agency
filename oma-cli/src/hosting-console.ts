@@ -36,8 +36,10 @@ export type HostedConsoleDependencies = {
 
 /** What `prepareHostedConsole` needs while OMA is stopped: no owner and no running connector. */
 export type HostedConsolePreparation = Pick<HostedConsoleDependencies, 'request' | 'applied' | 'validate' | 'withOperation' | 'setup'> & {
-  /** Reserve the connector's private address and return it. */
+  /** Reserve the connector's private address and return it. Changes the connector, so only while OMA is stopped. */
   reserveConnector(): Promise<string>;
+  /** The address reserved before, if any. */
+  reservedPeer(): string | undefined;
   stopped(): Promise<boolean>;
 };
 
@@ -129,12 +131,16 @@ export async function prepareHostedConsole(oma: string, deps: HostedConsolePrepa
   const configExisted = !!lstatSync(join(oma, operatorConfigName), { throwIfNoEntry: false });
   const consoleUrl = reservedUrl(await deps.request('prepare-console', {}));
   const applyLocal = async (lockHeld: boolean) => {
-    // Refuse a public installation before anything of the connector is made.
+    // Refuse a public installation, or a running one, before anything of the connector is made or changed.
     hostedSettings(config, consoleUrl, deps.applied());
+    if (!await deps.stopped()) {
+      const reserved = deps.reservedPeer();
+      if (reserved && stagedSettings(config, source, consoleUrl, deps.applied(), reserved).unchanged) return;
+      throw new Error('OMA is running. Use oma console provision, or stop OMA before preparing its Console URL.');
+    }
     const peer = await deps.reserveConnector();
     const { settings, next, unchanged } = stagedSettings(config, source, consoleUrl, deps.applied(), peer);
     if (unchanged) return;
-    if (!await deps.stopped()) throw new Error('OMA is running. Use oma console provision, or stop OMA before preparing its Console URL.');
     await updateConfig(oma, source, next, true, persist => deps.validate(settings, persist), lockHeld);
     try {
       await deps.setup();

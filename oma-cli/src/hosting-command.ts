@@ -244,6 +244,7 @@ export function runHostedConsolePreparation() {
     if (!readHostingEnrollment(oma)) throw new Error('Run oma hosting enroll before preparing the Console URL.');
     const { confirmManagedSetupReservation } = await import('./hosting-managed-setup');
     const { prepareEnrolledConnector } = await import('./managed-tunnel-connector');
+    const { readManagedTunnelPeer } = await import('./managed-tunnel-peer');
     const { docker, stopped } = await hostingTarget(dir);
     const deps = await installedHostingOperations(dir);
     return prepareHostedConsole(oma, { ...deps, stopped,
@@ -253,6 +254,7 @@ export function runHostedConsolePreparation() {
         return response;
       },
       reserveConnector: () => prepareEnrolledConnector(oma, docker),
+      reservedPeer: () => readManagedTunnelPeer(oma),
     });
   });
 }
