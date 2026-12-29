@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Context } from '../src/app-manager/core/context';
 import { Manifest } from '../src/app-manager/schemas';
-import { provisionHostedConsole, type HostedConsoleDependencies } from '../src/hosting-console';
+import { prepareHostedConsole, provisionHostedConsole, type HostedConsoleDependencies, type HostedConsolePreparation } from '../src/hosting-console';
 import { enrollHosting, hostingRequest, readHostingEnrollment } from '../src/hosting-enrollment';
 import { enrolledTunnelPort } from '../src/managed-tunnel-peer';
 import { resolveNativeSettings } from '../src/native-compose';
@@ -50,6 +50,46 @@ test('publishes only after applying the locked origin with the verified connecto
   events.splice(0);
   await provisionHostedConsole(oma, deps);
   expect(events).toEqual(['owner', 'prepare-console', 'activate-console']);
+}));
+
+const preparation = (deps: HostedConsoleDependencies, events: string[], change: Partial<HostedConsolePreparation> = {}): HostedConsolePreparation => ({ ...deps,
+  async reserveConnector() { events.push('reserve'); return peer; },
+  async stopped() { return true; }, ...change });
+
+test('a Console URL applied before the first start needs no owner, publishes nothing, and leaves nothing to restart', () => fixture(async ({ oma, deps, events }) => {
+  const before = preparation({ ...deps, hasOwner: async () => false, connector: async () => ({ state: 'missing' }) }, events);
+  expect(await prepareHostedConsole(oma, before)).toEqual({ consoleUrl });
+  expect(events).toEqual(['prepare-console', 'reserve', 'validate', 'setup']);
+  expect(readOperatorConfig(oma)).toMatchObject({ console: { url: consoleUrl, platformManaged: true, registrationEnabled: false, cookieSecure: true },
+    ingress: { mode: 'tunnel', bindAddress: '127.0.0.1' }, ports: { console: 3400 } });
+  // A repeat changes nothing, also on a stack that runs by then.
+  events.splice(0);
+  await prepareHostedConsole(oma, { ...before, stopped: async () => false });
+  expect(events).toEqual(['prepare-console', 'reserve']);
+  events.splice(0);
+  expect(await provisionHostedConsole(oma, deps)).toEqual({ consoleUrl, status: 'live' });
+  expect(events).toEqual(['owner', 'prepare-console', 'activate-console']);
+}));
+
+test('preparing refuses a running stack and one with its own public Console', () => fixture(async ({ oma, file, deps, events }) => {
+  await expect(prepareHostedConsole(oma, preparation(deps, events, { stopped: async () => false }))).rejects.toThrow(/OMA is running/);
+  expect(events).toEqual(['prepare-console', 'reserve']);
+  expect(await readFile(file, 'utf8')).toBe(privateConfig);
+  const publicConfig = 'console: {url: "https://own.example.test"}\n';
+  await writeFile(file, publicConfig, { mode: 0o600 });
+  events.splice(0);
+  await expect(prepareHostedConsole(oma, preparation(deps, events))).rejects.toThrow(/will not replace/);
+  expect(events).toEqual(['prepare-console']);
+  expect(await readFile(file, 'utf8')).toBe(publicConfig);
+}));
+
+test('a failed preparation restores the private config without starting anything', () => fixture(async ({ oma, file, deps, events }) => {
+  let failOnce = true;
+  const setup = async () => { if (failOnce) { failOnce = false; throw new Error('fixture setup failed'); } return deps.setup(); };
+  await expect(prepareHostedConsole(oma, preparation(deps, events, { setup }))).rejects.toThrow('fixture setup failed');
+  expect(await readFile(file, 'utf8')).toBe(privateConfig);
+  expect(events).toEqual(['prepare-console', 'reserve', 'validate', 'setup']);
+  expect(deps.applied().platformManaged).toBeFalsy();
 }));
 
 test('no owner or connector means no provider action or staged configuration', () => fixture(async ({ oma, file, deps, events }) => {

@@ -73,7 +73,7 @@ async function releaseStep<T>(description: string, work: () => Promise<T>, signa
     throw error;
   }
 }
-const active = (state: string) => ['running', 'restarting', 'paused', 'active', 'activating', 'deactivating', 'refreshing', 'reloading', 'maintenance'].includes(state);
+export const active = (state: string) => ['running', 'restarting', 'paused', 'active', 'activating', 'deactivating', 'refreshing', 'reloading', 'maintenance'].includes(state);
 const read = (path: string) => {
   const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {

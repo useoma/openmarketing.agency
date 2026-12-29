@@ -34,6 +34,13 @@ export type HostedConsoleDependencies = {
   start(): Promise<void>;
 };
 
+/** What `prepareHostedConsole` needs while OMA is stopped: no owner and no running connector. */
+export type HostedConsolePreparation = Pick<HostedConsoleDependencies, 'request' | 'applied' | 'validate' | 'withOperation' | 'setup'> & {
+  /** Reserve the connector's private address and return it. */
+  reserveConnector(): Promise<string>;
+  stopped(): Promise<boolean>;
+};
+
 function reservedUrl(response: unknown) {
   const parsed = reservation.safeParse(response);
   if (!parsed.success) throw new Error('Invalid Console reservation from the hosting controller.');
@@ -104,6 +111,47 @@ async function appHostnames(oma: string, consoleUrl: string) {
   return [...hosts].sort();
 }
 
+function stagedSettings(config: OperatorConfig, source: string, consoleUrl: string, previous: NativeSettings, peer: string) {
+  const candidate = hostedSettings(config, consoleUrl, previous);
+  const next = isDeepStrictEqual(candidate, config) ? source : serializeOperatorConfig(candidate);
+  const settings = resolveNativeSettings(candidate, false, peer);
+  planConsoleIngress(settings);
+  return { settings, next, unchanged: isApplied(previous, settings, peer) && next === source };
+}
+
+/**
+ * Give an enrolled installation its Console URL while OMA is stopped. Its next start then already serves that URL and
+ * brings the connector up, so `provisionHostedConsole` has nothing left to apply and restarts nothing. Publishes nothing:
+ * the controller only activates the URL once there is an owner, and registration is closed from the start.
+ */
+export async function prepareHostedConsole(oma: string, deps: HostedConsolePreparation): Promise<{ consoleUrl: string }> {
+  const source = readOperatorConfigSource(oma), config = parseOperatorConfig(source);
+  const configExisted = !!lstatSync(join(oma, operatorConfigName), { throwIfNoEntry: false });
+  const consoleUrl = reservedUrl(await deps.request('prepare-console', {}));
+  const applyLocal = async (lockHeld: boolean) => {
+    // Refuse a public installation before anything of the connector is made.
+    hostedSettings(config, consoleUrl, deps.applied());
+    const peer = await deps.reserveConnector();
+    const { settings, next, unchanged } = stagedSettings(config, source, consoleUrl, deps.applied(), peer);
+    if (unchanged) return;
+    if (!await deps.stopped()) throw new Error('OMA is running. Use oma console provision, or stop OMA before preparing its Console URL.');
+    await updateConfig(oma, source, next, true, persist => deps.validate(settings, persist), lockHeld);
+    try {
+      await deps.setup();
+      if (!isApplied(deps.applied(), settings, peer)) throw new Error('Could not verify the prepared Console URL.');
+    } catch (cause) {
+      try {
+        if (next !== source) await updateConfig(oma, next, source, configExisted, undefined, lockHeld);
+        await deps.setup();
+      } catch { throw new Error('Could not prepare the Console URL or restore the previous local settings; run oma reconfigure.'); }
+      throw cause;
+    }
+  };
+  if (deps.withOperation) await deps.withOperation(() => applyLocal(true));
+  else await applyLocal(false);
+  return { consoleUrl };
+}
+
 /** The caller serializes hosting operations. The controller only activates after applied local proof. */
 export async function provisionHostedConsole(oma: string, deps: HostedConsoleDependencies): Promise<HostedPublication> {
   if (!await deps.hasOwner()) throw new Error('Create the first Console owner privately before provisioning.');
@@ -121,10 +169,7 @@ export async function provisionHostedConsole(oma: string, deps: HostedConsoleDep
     }
   };
   const applyLocal = async (lockHeld: boolean) => {
-    const previous = deps.applied(), candidate = hostedSettings(config, consoleUrl, previous);
-    const next = isDeepStrictEqual(candidate, config) ? source : serializeOperatorConfig(candidate);
-    const settings = resolveNativeSettings(candidate, false, peer);
-    planConsoleIngress(settings);
+    const { settings, next, unchanged } = stagedSettings(config, source, consoleUrl, deps.applied(), peer);
     const restart = async () => {
       await deps.stop();
       await deps.setup();
@@ -132,7 +177,7 @@ export async function provisionHostedConsole(oma: string, deps: HostedConsoleDep
     };
     let stopped = false, staged = false;
     try {
-      if (!isApplied(previous, settings, peer) || next !== source) {
+      if (!unchanged) {
         await updateConfig(oma, source, next, true, persist => deps.validate(settings, persist), lockHeld);
         staged = next !== source;
         stopped = true;

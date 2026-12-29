@@ -9,11 +9,11 @@ import { now } from './app-manager/core/fs';
 import { acquireLock } from './app-manager/core/lock';
 import { stageConsoleIngress } from './catalog-runtime';
 import { checkoutArtifacts, isCheckout, validateCheckout } from './checkout-runtime';
-import { provisionHostedConsole, type HostedConsoleDependencies } from './hosting-console';
+import { prepareHostedConsole, provisionHostedConsole, type HostedConsoleDependencies } from './hosting-console';
 import type { HostingChange, HostingSettingsControl, HostingStatus } from './hosting-settings';
 import { inInstallationDirectory, stackProjectDirectory, validateStackProjectDirectory } from './installation-directory';
 import { nativeDeploymentSettings } from './native-compose';
-import { installedCatalogDocker, installedNative, installedTunnelSettings } from './native-stack';
+import { active, installedCatalogDocker, installedNative, installedTunnelSettings } from './native-stack';
 import { progress, trackProgress } from './progress';
 import { lifecycle, stackStatus, withHostingLifecycle, type HostingLifecycle } from './stack';
 
@@ -106,6 +106,7 @@ export async function hostingTarget(directory = stackProjectDirectory()) {
     lifecycle: (verb: 'stop' | 'setup' | 'start') => lifecycle(verb, undefined, dir),
     withLifecycle: <T>(work: (run: HostingLifecycle) => Promise<T>) => withHostingLifecycle(dir, work),
     ready: () => inInstallationDirectory(dir, async () => (await stackStatus()).ready),
+    stopped: () => inInstallationDirectory(dir, async () => !(await stackStatus()).services.some(service => active(service.state))),
   };
 }
 
@@ -224,6 +225,35 @@ export function runHostedTunnelStart() {
     const { startEnrolledConnector } = await import('./managed-tunnel-connector');
     await startEnrolledConnector(oma, target.docker, target.settings());
     return { state: 'ready' as const };
+  });
+}
+
+/** Download what a managed tunnel runs, without enrolling or starting anything. */
+export function runHostedImagePull() {
+  return hostingOperation('hosting-pull', async ({ dir, oma }) => {
+    const { docker } = await hostingTarget(dir);
+    const { pullConnectorImages } = await import('./managed-tunnel-connector');
+    await pullConnectorImages(oma, docker);
+    return { pulled: true as const };
+  });
+}
+
+export function runHostedConsolePreparation() {
+  return hostingOperation('hosting-console-prepare', async ({ dir, oma }) => {
+    const { readHostingEnrollment } = await import('./hosting-enrollment');
+    if (!readHostingEnrollment(oma)) throw new Error('Run oma hosting enroll before preparing the Console URL.');
+    const { confirmManagedSetupReservation } = await import('./hosting-managed-setup');
+    const { prepareEnrolledConnector } = await import('./managed-tunnel-connector');
+    const { docker, stopped } = await hostingTarget(dir);
+    const deps = await installedHostingOperations(dir);
+    return prepareHostedConsole(oma, { ...deps, stopped,
+      request: async (action, body) => {
+        const response = await deps.request(action, body);
+        confirmManagedSetupReservation(oma, response);
+        return response;
+      },
+      reserveConnector: () => prepareEnrolledConnector(oma, docker),
+    });
   });
 }
 

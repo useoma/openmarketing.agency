@@ -778,19 +778,21 @@ export function nativeAgent(options: NativeAgentOptions, dependencies: NativeAge
             env: { ...baseEnv, ...settings }, log: logFiles[i] });
           started.push(service);
         }
-        let ready = false;
-        while (remaining() > 0) {
-          dependencies.signal?.throwIfAborted();
-          const state = foreground.state(service);
-          if (state === 'active' && remaining() && await probe(service, tokens[service], Math.min(1_800, remaining()))) {
-            ready = true;
-            break;
-          }
-          if (state === 'failed') break;
-          await sleep(Math.min(250, remaining()));
-        }
-        if (!ready) throw new Error(`Native OMA ${service} did not become ready; check oma logs ${service}.`);
       }
+      // Each takes seconds to load and none needs another to become ready: Kanban looks for the Gateway again until it
+      // answers, and leaves starting one to this supervisor.
+      const waiting = new Set<NativeAgentService>(nativeAgentServices);
+      const notReady = (service: NativeAgentService) => new Error(`Native OMA ${service} did not become ready; check oma logs ${service}.`);
+      while (waiting.size && remaining() > 0) {
+        dependencies.signal?.throwIfAborted();
+        await Promise.all([...waiting].map(async service => {
+          const state = foreground.state(service);
+          if (state === 'failed') throw notReady(service);
+          if (state === 'active' && await probe(service, tokens[service], Math.min(1_800, remaining()))) waiting.delete(service);
+        }));
+        if (waiting.size) await sleep(Math.min(250, remaining()));
+      }
+      for (const service of waiting) throw notReady(service);
       return { credentialsChanged };
     } catch (error) {
       const failed = await stopWorkers(started);

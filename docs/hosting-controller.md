@@ -51,6 +51,19 @@ Execute each step from the installation directory. Initial native installation m
 | 4b (optional) | `sudo oma configure-agents --settings-stdin --output json` | For a hosting service that supplies the model: send one line of JSON on stdin with `provider`, `modelId`, an HTTPS `baseUrl`, `modelKey` and optionally `reasoningEffort`, `composioUrl`, `composioKey` and `composioHeader` (`x-api-key` or `x-consumer-api-key`, for keys without an `ak_`/`ck_` prefix) and `hostKeys` (`true` when your service supplies the keys: the Console then asks the owner for none and keeps your model, OMA never asks the owner to turn on Composio Instant, add wallet credits or enter app credentials in Composio, so look after those yourself, and you can run this again to replace the keys while the agents still use your model). Both agents get the model and the default agent gets Composio, the same as saving the Console's agent setup, and the owner skips that screen. Success is `{"configured":true,"kept":false}`; `{"configured":false,"kept":true}` means the owner already finished setup and their settings were left alone. Requires a registered owner. Use keys scoped to this installation: the owner can read them in the agents' settings. |
 | 5 | `sudo oma console provision --output json` | Requires a running Console with an owner and a ready connector. The command prepares the hostname, applies secure cookies and a managed URL, closes registration, may restart the stack, and verifies the local route before asking Cloud to activate it. Record the returned `consoleUrl` and `status`; `pending` is not a completed installation. |
 
+**Without a restart.** In the order above, step 5 restarts the whole stack, because OMA only learns its Console URL then. To avoid that on a new machine, enroll between installing and starting, and run `sudo oma console prepare --output json` before the first `sudo oma start`:
+
+1. `sudo oma install <stack-version>`
+2. `sudo oma hosting enroll …`, as in step 2
+3. `sudo oma console prepare --output json`. No stdin. It asks the controller for the reserved hostname (`.../console/prepare`), reserves the connector's private address, and applies the managed URL with secure cookies and registration closed. Success is `{"consoleUrl":"https://…"}`. It starts and publishes nothing, needs no owner, refuses a running stack, and changes nothing when repeated.
+4. `sudo oma start`, which also starts the connector. Step 3 of the table is not needed.
+5. Register the owner and configure the agents, as in steps 4 and 4b.
+6. `sudo oma console provision --output json`, as in step 5. It finds the URL applied and only asks the controller to activate it.
+
+The Console has no public route until the controller accepts that activation, which OMA requests only once there is an owner. If `oma console prepare` fails, it restores the private settings: start OMA and continue with the order in the table.
+
+`sudo oma hosting pull --output json` downloads the images the connector runs, without enrolling. Run it while making a VM image, so that a new machine doesn't download them during setup.
+
 Enrollment locks the hosting mode and Console URL in the interactive Console and CLI even if connector start or publication fails. Keep following the same reservation on retry; do not change modes. The [interactive setup flow](hosting-modes.md#5-managed-tunnel--connect-a-hosting-controller-managed-tunnel) does not replace these separate automation steps.
 
 For local development, run the same worker and SSH command contract against a disposable Linux `sshd` with a controller fixture over TLS. Only the SSH target/transport configuration changes; do not replace production SSH command handling with a different HTTP workflow.

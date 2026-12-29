@@ -7,7 +7,7 @@ import { parse } from 'yaml';
 import { Context } from '../src/app-manager/core/context';
 import { CLOUDFLARED_IMAGE } from '../src/app-manager/tunnel';
 import { HELPER_IMAGE } from '../src/app-manager/docker/images';
-import { prepareManagedConnector, managedConnectorStatus, disableManagedConnector, connectorPeerMatches, startEnrolledConnector, startManagedConnector, stopManagedConnector } from '../src/managed-tunnel-connector';
+import { prepareManagedConnector, managedConnectorStatus, disableManagedConnector, connectorPeerMatches, prepareEnrolledConnector, pullConnectorImages, startEnrolledConnector, startManagedConnector, stopManagedConnector } from '../src/managed-tunnel-connector';
 import { readManagedConnectorState, readManagedTunnelPeer } from '../src/managed-tunnel-peer';
 import { planOwnTunnel, stageOwnTunnel } from '../src/hosting-own-tunnel';
 import { createHostingSettingsControl } from '../src/hosting-settings';
@@ -525,6 +525,34 @@ test('enrollment enables an isolated connector before public Console provisionin
     await startManagedConnector(oma, docker, initial);
     expect(edge.running()).toBe(false);
   } finally { enrollment(); }
+}));
+
+test('an enrolled connector prepared while OMA is stopped starts with the stack, already on its Console URL', () => fixture(async f => {
+  const { oma, docker, calls } = f;
+  const edge = await enrolledFixture(f);
+  await expect(prepareEnrolledConnector(oma, docker)).rejects.toThrow(/enrolled/);
+  const enrollment = await edge.enroll();
+  try {
+    const peer = await prepareEnrolledConnector(oma, docker);
+    expect(readManagedTunnelPeer(oma)).toBe(peer);
+    expect(edge.running()).toBe(false);
+    expect(calls.some(call => call.includes('--token-file') || call[0] === 'ps')).toBe(false);
+    expect(await prepareEnrolledConnector(oma, docker)).toBe(peer);
+    const settings = resolveNativeSettings({ console: { url: 'https://c-7.console.example.test', platformManaged: true, registrationEnabled: false, cookieSecure: true },
+      ingress: { mode: 'tunnel', bindAddress: '127.0.0.1', httpPort: 18080 } }, false, peer);
+    await edge.reserve('c-7.console.example.test', peer);
+    await startManagedConnector(oma, docker, settings);
+    expect(await managedConnectorStatus(oma, docker)).toMatchObject({ state: 'ready', peer });
+    expect(edge.probedHosts).toContain('c-7.console.example.test');
+    expect(calls.some(call => call.includes(fixtureToken))).toBe(false);
+  } finally { enrollment(); }
+}));
+
+test('pulling the connector images downloads only what is missing and starts nothing', () => fixture(async ({ oma, docker, calls, respond }) => {
+  respond(args => args[0] === 'image' && args[2] === CLOUDFLARED_IMAGE ? { code: 1 } : args[0] === 'pull' ? {} : undefined);
+  await pullConnectorImages(oma, docker);
+  expect(calls.filter(call => call[0] === 'pull')).toEqual([['pull', CLOUDFLARED_IMAGE]]);
+  expect(calls.every(call => call[0] === 'pull' || call[0] === 'image')).toBe(true);
 }));
 
 test.skipIf(process.geteuid?.() === 0)('the connector runs as root unless the daemon denies root the owner-only token', () => fixture(async f => {

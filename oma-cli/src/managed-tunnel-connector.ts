@@ -734,6 +734,32 @@ export async function startManagedConnector(oma: string, docker: DockerOptions |
   });
 }
 
+/** The enrolled connector's own network address and credential. The caller holds the connector lock. */
+async function prepareEnrolledLocked(local: Installation) {
+  const enrollment = readHostingEnrollment(local.oma);
+  if (!enrollment) throw new Error('This OMA installation is not enrolled.');
+  const current = readState(local);
+  if (current && current.mode !== 'cloud') throw new Error('Refusing to replace a legacy managed connector.');
+  if (current && !matchesEnrollment(local, current)) throw new Error('Refusing to replace another installation’s managed connector.');
+  const token = readHostingConnectorToken(local.oma);
+  const state: CloudState = current ?? { version: 1, mode: 'cloud', owner: randomUUID(), enabled: false, ...enrollment };
+  if (!current) await saveState(local, state);
+  return prepareLocked(local, state, token);
+}
+
+/** Enable an enrolled connector while OMA is stopped: the next start brings it up. Returns the address its origin trusts. */
+export async function prepareEnrolledConnector(oma: string, docker: DockerOptions): Promise<string> {
+  const local = installation(oma, docker);
+  await initializeHome(local);
+  return locked(local, 'prepare-enrolled-connector', async () => (await prepareEnrolledLocked(local)).peer);
+}
+
+/** Have the images an enrolled connector runs on this host, so that connecting later downloads nothing. */
+export async function pullConnectorImages(oma: string, docker: DockerOptions): Promise<void> {
+  const local = installation(oma, docker);
+  await Promise.all([ensureImage(local, CLOUDFLARED_IMAGE), ensureImage(local, HELPER_IMAGE)]);
+}
+
 /** Enable and prove an enrolled connector without authenticating to any management API. */
 export async function startEnrolledConnector(oma: string, docker: DockerOptions, settings: NativeSettings): Promise<void> {
   if (!readHostingEnrollment(oma)) throw new Error('Enroll this OMA installation before starting its managed connector.');
@@ -742,16 +768,7 @@ export async function startEnrolledConnector(oma: string, docker: DockerOptions,
     const local = installation(oma, docker);
     await initializeHome(local);
     await locked(local, 'start-enrolled-connector', async () => {
-      const enrollment = readHostingEnrollment(oma);
-      if (!enrollment) throw new Error('This OMA installation is not enrolled.');
-      const current = readState(local);
-      if (current && current.mode !== 'cloud') throw new Error('Refusing to replace a legacy managed connector.');
-      if (current && !matchesEnrollment(local, current)) throw new Error('Refusing to replace another installation’s managed connector.');
-      const token = readHostingConnectorToken(oma);
-      const state = current ?? { version: 1, mode: 'cloud', owner: randomUUID(), enabled: false, ...enrollment };
-      if (!current) await saveState(local, state);
-      const prepared = await prepareLocked(local, state, token);
-      await startLocked(local, prepared, settings, undefined, true);
+      await startLocked(local, await prepareEnrolledLocked(local), settings, undefined, true);
     });
   });
 }

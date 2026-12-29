@@ -371,12 +371,14 @@ function lifecycleFixture(initial: NativeAgentService[] = [], healthy = true, br
       active.add(service);
     },
     async stop(service: NativeAgentService) { operations.push(`stop ${service}`); active.delete(service); },
-    state: (service: NativeAgentService) => active.has(service) ? 'active' as const : 'inactive' as const,
+    state: (service: NativeAgentService) => control.failed.has(service) ? 'failed' as const : active.has(service) ? 'active' as const : 'inactive' as const,
   };
+  const control = { failed: new Set<NativeAgentService>(), answers: (_path: string) => true };
   const request = async (url: string, options: RequestInit) => {
     const { pathname } = new URL(url);
     const headers = new Headers(options.headers);
     probes.push(pathname);
+    if (!control.answers(pathname)) return new Response(null, { status: 503 });
     expect(options.redirect).toBe('error');
     expect(options.signal).toBeInstanceOf(AbortSignal);
     if (pathname === '/v1/models') {
@@ -397,11 +399,11 @@ function lifecycleFixture(initial: NativeAgentService[] = [], healthy = true, br
     ports: { ...f.options.ports, ...(bridge ? { appManager: 8644 } : {}) } };
   const agent = nativeAgent(options, { adminUid: f.administrator, callerOwned: localDev, run: f.run, foreground, request, portAvailable: async () => true,
     now: () => time, sleep: async ms => { time += ms * (healthy ? 1 : 100); } });
-  return { ...f, options, agent, operations, probes, active, launches };
+  return Object.assign(control, { ...f, options, agent, operations, probes, active, launches });
 }
 
 describe('native lifecycle', () => {
-  test('starts workers in dependency order after setup and probes authenticated shapes', async () => {
+  test('starts every worker after setup and probes authenticated shapes', async () => {
     const f = lifecycleFixture();
     try {
       expect(await f.agent.start()).toEqual({ credentialsChanged: true });
@@ -639,6 +641,27 @@ describe('native lifecycle', () => {
       replace(consoleAdmin, f.workspace);
       await expect(f.agent.start()).rejects.toThrow('audiences must use different keys');
       expect(f.launches).toHaveLength(0);
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
+
+  test('loads the workers together: none waits for another to become ready', async () => {
+    const f = lifecycleFixture();
+    try {
+      // The Gateway answers only once the Workspace, the last to be started, was asked.
+      f.answers = path => path !== '/v1/models' || f.probes.includes('/health');
+      await f.agent.start();
+      expect(f.operations).toEqual(['start gateway', 'start kanban', 'start workspace']);
+      expect(f.probes).toEqual(['/v1/models', '/api/plugins/kanban/boards', '/health', '/v1/models']);
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
+
+  test('a worker that fails while the others load stops them all', async () => {
+    const f = lifecycleFixture();
+    try {
+      f.answers = () => { f.failed.add('kanban'); return false; };
+      await expect(f.agent.start()).rejects.toThrow('Native OMA kanban did not become ready');
+      expect(f.operations.slice(3)).toEqual(['stop workspace', 'stop kanban', 'stop gateway']);
+      expect([...f.active]).toEqual([]);
     } finally { rmSync(f.root, { recursive: true, force: true }); }
   });
 
