@@ -62,23 +62,59 @@ export function lastLook({ checkedAgo, looking, state, paused }: AppDomainStatus
   if (looking) return "OMA is looking at your record now.";
   if (checkedAgo === undefined) return;
   const minutes = Math.round(checkedAgo / 60), hours = Math.round(minutes / 60);
-  const ago = minutes < 1 ? "less than a minute ago" : hours < 1 ? `${minutes} minute${minutes === 1 ? "" : "s"} ago` : hours === 1 ? "about an hour ago" : `about ${hours} hours ago`;
+  const ago = minutes < 1 ? "less than a minute ago" : minutes < 60 ? `${minutes} minute${minutes === 1 ? "" : "s"} ago` : hours === 1 ? "about an hour ago" : `about ${hours} hours ago`;
   return `Last checked ${ago}. OMA keeps checking by itself.`;
 }
 
-/** Whether a list read after a check's answer was lost has what that check found. */
-export const lookedJustNow = ({ checkedAgo, state }: AppDomainStatus) => state === "live" || checkedAgo !== undefined && checkedAgo <= 30;
-export const LATE = "This takes a little longer. The result shows here by itself.";
-
 /** What "Check now" found, for a hosting service's domain. Without it, a record that still isn't right looks as if nothing happened. */
-export function checkResult({ state, problem, found, proxied, looking }: AppDomainStatus): string {
+export function checkResult({ state, problem, found, proxied }: AppDomainStatus): string {
   if (state === "live") return "Checked just now: it’s live.";
-  if (looking) return LATE;
   if (problem === "record_missing" || state === "waiting" && !problem) return "Checked just now: the record isn’t there yet. It can take a few minutes.";
   if (problem === "record_elsewhere") return `Checked just now: the domain still leads to ${found ?? "another place"}.`;
   if (problem === "record_hidden") return proxied ? "Checked just now: Cloudflare’s proxy is still on." : "Checked just now: other records are still in the way.";
   if (state === "connecting" && !problem) return "Checked just now: your record is right. The rest happens by itself.";
   return "Checked just now. OMA keeps trying by itself.";
+}
+
+/**
+ * Where a check of one domain is, on a hosting service. `since`: when its owner asked, so that an older look isn't
+ * taken for the answer. `at`: when this was said. `of`: how the domain stood then.
+ */
+export type DomainCheck = { host: string } & ({ state: "running" } | { state: "done"; text: string; of: string; at: number }
+  | { state: "late"; since: number } | { state: "failed"; since: number; at: number } | { state: "refused"; text: string; at: number });
+/** How long "just now" is true, and how long a late answer is waited for. */
+const JUST_NOW_MS = 60_000;
+const standing = ({ state, problem, step, found, looking }: AppDomainStatus) => [state, problem, step, found, looking].join(" ");
+
+/** What a check's own answer says. It comes without a result when the look took too long. */
+export function checkAnswer(domain: AppDomainStatus, since: number, now: number): DomainCheck {
+  const { host, looking } = domain;
+  return looking ? { host, state: "late", since } : { host, state: "done", text: checkResult(domain), of: standing(domain), at: now };
+}
+
+/** What is left to say about a check once the list was read again. A late one ends with its result, or with a failure after a while. */
+export function afterLook(check: DomainCheck | undefined, domains: AppDomainStatus[], now: number): DomainCheck | undefined {
+  if (!check || check.state === "running") return check;
+  const domain = domains.find(({ host }) => host === check.host);
+  if (!domain) return;
+  if (check.state === "late" || check.state === "failed") {
+    // Whole seconds, so a look right after the click may seem up to one older.
+    const looked = domain.state === "live" || domain.checkedAgo !== undefined && (domain.checkedAgo - 1) * 1000 <= now - check.since;
+    if (looked) return checkAnswer(domain, check.since, now);
+    if (check.state === "late") return now - check.since < JUST_NOW_MS ? check : { ...check, state: "failed", at: now };
+  }
+  return now - check.at < JUST_NOW_MS ? check : undefined;
+}
+
+/** The sentence on the domain's card. An answer stays only while the domain still is as it said. */
+export function checkText(check: DomainCheck | undefined, domain: AppDomainStatus): string | undefined {
+  switch (check?.state) {
+    case "running": return "Looking up your domain. This takes a few seconds.";
+    case "late": return "This takes a little longer. The result shows here by itself.";
+    case "failed": return "OMA didn’t get an answer. Try again in a minute.";
+    case "refused": return check.text;
+    case "done": return check.of === standing(domain) ? check.text : undefined;
+  }
 }
 
 export function domainView(domain: AppDomainStatus, around: Around): DomainView {

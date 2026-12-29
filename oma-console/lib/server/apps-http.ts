@@ -558,7 +558,8 @@ export async function appsResponse(request: Request, path: string[], session: ()
       const body = await readJson(request, 1024);
       const check = appDomainCheck.safeParse(body);
       if (check.success) {
-        return json(await managerRequest(await appManager(), domainPath, appDomainsStatus, check.data, { errors: DOMAIN_ERRORS, timeoutMs: DOMAIN_STATUS_TIMEOUT_MS }));
+        return json(await managerRequest(await appManager(), domainPath, appDomainsStatus, check.data,
+          { errors: DOMAIN_ERRORS, reason: DOMAIN_REASON, timeoutMs: DOMAIN_STATUS_TIMEOUT_MS }));
       }
       const change = appDomainChange.safeParse(body);
       if (!change.success) return json({ error: DOMAIN_ERRORS[422] }, 422);

@@ -1,7 +1,7 @@
 /**
  * An app's web addresses (Settings → Apps → Domains): each domain with how far it is, the one thing its owner still
  * has to do, and a field to add another. The same dialog serves a self-hosted OMA and one on a hosting service;
- * lib/apps/app-domains.ts has the words. It looks again by itself while something can still change. On a hosting
+ * lib/app-domains.ts has the words. It looks again by itself while something can still change. On a hosting
  * service nearly all of the work happens elsewhere, so there each domain also shows its steps and what a check found.
  */
 
@@ -12,7 +12,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { HarborDialog, Cushion } from "@/components/design-system";
-import { checkResult, cleanDomain, LATE, lookedJustNow, domainsMoving, domainView, lastLook, recordName, type DomainHelp, type DomainStep } from "@/lib/app-domains";
+import { afterLook, checkAnswer, checkText, cleanDomain, domainsMoving, domainView, lastLook, recordName, type DomainCheck, type DomainHelp, type DomainStep } from "@/lib/app-domains";
 import type { AppDomainChange, AppDomains, AppDomainsStatus, AppDomainStatus, LocalApp } from "@/lib/apps";
 import { appsClient, AppsApiError, appsError } from "@/lib/apps-client";
 import { usePublicAccessPolling } from "@/lib/public-access-polling";
@@ -44,7 +44,7 @@ function CopyValue({ label, value, bare = false }: { label: string; value: strin
   </div>;
 }
 
-function DomainHelpBox({ host, help }: { host: string; help: DomainHelp }) {
+function DomainHelpBox({ host, help, paused }: { host: string; help: DomainHelp; paused?: boolean }) {
   if (help.kind === "command") return <dl className="domain-help"><CopyValue label="Command" value={help.command} bare /></dl>;
   if (help.kind === "tunnel") return <div className="domain-help">
     <p>Open your tunnel, choose <strong>Routes</strong>, <strong>Add route</strong>, <strong>Published application</strong>, and enter:</p>
@@ -60,7 +60,7 @@ function DomainHelpBox({ host, help }: { host: string; help: DomainHelp }) {
       <CopyValue label="Value" value={value} />
     </dl>)}
     <p>{short ? <>If your provider already adds “.{domain}” to the name, enter only <strong>{short}</strong>.</>
-      : <>Many providers want <strong>@</strong> as the name here.</>} You can close this window: OMA looks for the record by itself.</p>
+      : <>Many providers want <strong>@</strong> as the name here.</>}{!paused && " You can close this window: OMA looks for the record by itself."}</p>
   </div>;
 }
 
@@ -75,19 +75,10 @@ function DomainSteps({ steps, busy }: { steps: DomainStep[]; busy: boolean }) {
   </ol>;
 }
 
-/** Where a check of one domain is, on a hosting service. `of`: how the domain stood when the answer came, `at`. `late` and `failed` last until the next look. */
-export type DomainCheck = { host: string } & ({ state: "running" } | { state: "done"; text: string; of: string; at: number } | { state: "late" | "failed"; text: string });
-/** "Checked just now" is true for so long; after that the card says when OMA last looked. */
-const JUST_NOW_MS = 60_000;
-/** An answer stays only while the domain still is as it said. */
-const standing = (domain?: AppDomainStatus) => domain ? [domain.state, domain.problem, domain.step, domain.found, domain.looking].join(" ") : "";
-
 function CheckLine({ check, domain }: { check?: DomainCheck; domain: AppDomainStatus }) {
-  const text = check?.state === "running" ? "Looking up your domain. This takes a few seconds."
-    : check && (check.state !== "done" || check.of === standing(domain)) ? check.text : undefined;
-  const look = lastLook(domain);
+  const text = checkText(check, domain), look = lastLook(domain);
   return <>
-    <p className={text ? "domain-checked" : "sr-only"} data-tone={check?.state === "failed" ? "warn" : undefined} role="status">{text}</p>
+    <p className={text ? "domain-checked" : "sr-only"} data-tone={check?.state === "failed" || check?.state === "refused" ? "warn" : undefined} role="status">{text}</p>
     {!text && look && <p className="domain-checked">{look}</p>}
   </>;
 }
@@ -130,7 +121,7 @@ function DomainCard({ row, status, app, failed, editable, disabled, check, onChe
     </div>
     {!leaving && <div className="domain-note"><p>{view.note}</p>{settled && remove}</div>}
     {"steps" in view && view.steps && !leaving && <DomainSteps steps={view.steps} busy={domain?.state === "connecting"} />}
-    {view.help && !leaving && <DomainHelpBox host={host} help={view.help} />}
+    {view.help && !leaving && <DomainHelpBox host={host} help={view.help} paused={domain?.paused} />}
     {leaving && <div className="domain-leave" role="group" aria-label={`Remove ${host}`}>
       <p>{live ? `Remove it? ${host} stops opening ${app}.` : `Remove ${host}?`}</p>
       <Cushion type="button" size="xs" disabled={disabled} onClick={() => setLeaving(false)}>Keep</Cushion>
@@ -236,6 +227,8 @@ export function AppDomainsDialog({ app, onClose, restoreFocus }: {
   const [asked, setAsked] = useState<DomainCheck>();
   const { app_id, name } = app;
   const known = useRef<AppDomainsStatus>(undefined);
+  const lastAsked = useRef<DomainCheck>(undefined);
+  const say = useCallback((check?: DomainCheck) => { lastAsked.current = check; setAsked(check); }, []);
 
   const readStatus = useCallback((signal?: AbortSignal) => appsClient.domainsStatus({ app_id }, signal), [app_id]);
   const accept = useCallback((next: AppDomainsStatus) => {
@@ -244,20 +237,20 @@ export function AppDomainsDialog({ app, onClose, restoreFocus }: {
     known.current = next;
     setStatus(next);
     setFailed(false);
-    // What this list says now is newer than an answer that didn't come, or one from a while ago.
-    const now = Date.now();
-    setAsked((current) => !current || current.state === "running" || current.state === "done" && now - current.at < JUST_NOW_MS ? current : undefined);
+    const check = afterLook(lastAsked.current, next.domains, Date.now());
+    say(check);
     if (arrived) setNotice(`${arrived.host} is live.`);
-    return domainsMoving(next);
-  }, []);
+    return domainsMoving(next) || check?.state === "late";
+  }, [say]);
   const checking = asked?.state === "running";
-  const cancelPolling = usePublicAccessPolling(!saving && !checking && (domainsMoving(status) || failed), readStatus, accept);
+  const cancelPolling = usePublicAccessPolling(!saving && !checking && (domainsMoving(status) || failed || asked?.state === "late"), readStatus, accept);
 
   const look = useCallback(async (signal?: AbortSignal) => {
     try {
       const next = await readStatus(signal);
       if (!signal?.aborted) accept(next);
-    } catch { if (!signal?.aborted) setFailed(true); }
+      return true;
+    } catch { if (!signal?.aborted) setFailed(true); return false; }
   }, [accept, readStatus]);
   const load = useCallback(async (signal?: AbortSignal) => {
     setError(undefined);
@@ -282,7 +275,7 @@ export function AppDomainsDialog({ app, onClose, restoreFocus }: {
     if (saving) return false;
     cancelPolling();
     setSaving(true);
-    setAsked(undefined);
+    say(undefined);
     setError(undefined);
     setNotice(undefined);
     try { setNotice(await run()); return true; }
@@ -305,17 +298,18 @@ export function AppDomainsDialog({ app, onClose, restoreFocus }: {
     cancelPolling();
     setError(undefined);
     setNotice(undefined);
-    setAsked({ host, state: "running" });
-    const answer = (next: AppDomainsStatus, lost = false) => {
+    say({ host, state: "running" });
+    const since = Date.now();
+    try {
+      const next = await appsClient.checkDomain(app, { action: "check", route, host });
       accept(next);
       const domain = next.domains.find((item) => item.host === host);
-      setAsked(domain && (lost && !lookedJustNow(domain) ? { host, state: "late", text: LATE } : { host, state: "done", text: checkResult(domain), of: standing(domain), at: Date.now() }));
-    };
-    try { answer(await appsClient.checkDomain(app, { action: "check", route, host })); }
-    catch (err) {
-      try { answer(await readStatus(), true); }
-      // Only a refusal is written for the owner here; the rest is about the server, which the hosting service runs.
-      catch { setAsked({ host, state: "failed", text: err instanceof AppsApiError && err.status === 422 ? err.message : "OMA couldn’t check this just now. It tries again by itself." }); }
+      say(domain && checkAnswer(domain, since, Date.now()));
+    } catch (err) {
+      // Only a refusal is written for the owner; anything else is about the server, which the hosting service runs.
+      const refused = err instanceof AppsApiError && err.status === 422;
+      say(refused ? { host, state: "refused", text: err.message, at: Date.now() } : { host, state: "late", since });
+      if (!await look() && !refused) say({ host, state: "failed", since, at: Date.now() });
     }
   }
   const check = ({ route, host }: { route: string; host: string }) => status?.mode === "cloud" ? checkHosted({ route, host }) : act(async () => {

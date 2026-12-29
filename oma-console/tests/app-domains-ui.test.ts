@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { AppDomainsView, type DomainCheck } from "../components/app-domains";
-import { checkResult, cleanDomain, domainsMoving, domainView, lastLook, lookedJustNow, recordName } from "../lib/app-domains";
+import { AppDomainsView } from "../components/app-domains";
+import { afterLook, checkAnswer, checkResult, checkText, cleanDomain, domainsMoving, domainView, lastLook, recordName, type DomainCheck } from "../lib/app-domains";
 import { appDomainsStatus, type AppDomains, type AppDomainsStatus, type AppDomainStatus } from "../lib/apps";
 
 const HOST = "blog.example.test", SERVER = "console.example.test", GIVEN = "wordpress-k3x9.apps.example.test", REVISION = "a".repeat(64);
@@ -87,14 +87,15 @@ test("a check says on the domain's own card that it runs, and then what it found
   assert.match(running, /aria-busy="true"[^>]*>.*Checking…/);
   assert.match(running, /role="status">Looking up your domain/);
   assert.doesNotMatch(running, /Check now|Last checked/);
-  const found: DomainCheck = { host: HOST, state: "done", text: checkResult(missing), of: "waiting record_missing   ", at: Date.now() };
+  const found = checkAnswer(missing, 0, 5_000);
   assert.match(card(found), /role="status">Checked just now: the record isn’t there yet/);
   // It has got on since: what was found then is over.
   const on = card(found, domain({ state: "connecting", step: "certificate" }));
   assert.doesNotMatch(on, /isn’t there yet/);
   assert.match(on, /Your record is right/);
-  assert.match(card({ host: HOST, state: "failed", text: "OMA couldn’t check this just now." }), /data-tone="warn" role="status">OMA couldn’t check this just now/);
-  assert.doesNotMatch(card({ host: "other.example.test", state: "failed", text: "Not this one." }), /Not this one/);
+  assert.match(card({ host: HOST, state: "failed", since: 0, at: 0 }), /data-tone="warn" role="status">OMA didn’t get an answer\. Try again in a minute/);
+  assert.match(card({ host: HOST, state: "refused", text: "That domain was already removed.", at: 0 }), /data-tone="warn" role="status">That domain was already removed/);
+  assert.doesNotMatch(card({ host: "other.example.test", state: "refused", text: "Not this one.", at: 0 }), /Not this one/);
 });
 
 test("every answer to a check is a sentence of its own", () => {
@@ -103,14 +104,47 @@ test("every answer to a check is a sentence of its own", () => {
   assert.match(words({ problem: "record_hidden", proxied: true }), /proxy is still on/);
   assert.match(words({ state: "connecting" }), /your record is right/);
   assert.match(words({ state: "live" }), /it’s live/);
-  // Nobody has looked yet, so nothing is said about the record.
-  assert.doesNotMatch(words({ problem: "record_missing", looking: true }), /Checked|record/);
-  // After a lost answer the list tells whether that check was made, unless the hosting service doesn't say when it looked.
-  assert.deepEqual([{ checkedAgo: 6 }, { checkedAgo: 900 }, { looking: true }, {}, { state: "live" }].map((extra) => lookedJustNow(domain(extra as Partial<AppDomainStatus>))), [true, false, false, false, true]);
   assert.equal(lastLook(domain({ checkedAgo: 20 })), "Last checked less than a minute ago. OMA keeps checking by itself.");
+  assert.equal(lastLook(domain({ checkedAgo: 1800 })), "Last checked 30 minutes ago. OMA keeps checking by itself.");
+  assert.equal(lastLook(domain({ checkedAgo: 3540 })), "Last checked 59 minutes ago. OMA keeps checking by itself.");
   assert.equal(lastLook(domain({ checkedAgo: 3600 })), "Last checked about an hour ago. OMA keeps checking by itself.");
+  assert.equal(lastLook(domain({ checkedAgo: 7200 })), "Last checked about 2 hours ago. OMA keeps checking by itself.");
   assert.equal(lastLook(domain({ looking: true })), "OMA is looking at your record now.");
   for (const extra of [{}, { state: "live", checkedAgo: 5 }, { paused: true, checkedAgo: 5 }] as const) assert.equal(lastLook(domain(extra)), undefined);
+});
+
+test("a domain nobody looks for any more doesn't say that the window can be closed", () => {
+  const waiting = { problem: "record_missing", records: record(GIVEN) } as const;
+  assert.match(one("cloud", domain(waiting)), /You can close this window/);
+  const paused = one("cloud", domain({ ...waiting, paused: true }));
+  assert.match(paused, /Add it, then press Check now/);
+  assert.doesNotMatch(paused, /You can close this window|by itself/);
+});
+
+test("a check without its answer is waited for, and ends with a result or a plain failure", () => {
+  const asked = 1_000_000, late: DomainCheck = { host: HOST, state: "late", since: asked };
+  const after = (extra: Partial<AppDomainStatus>, seconds: number, check: DomainCheck = late) => afterLook(check, [domain({ problem: "record_missing", ...extra })], asked + seconds * 1000);
+  // The look took too long for the answer: nothing is said about the record yet.
+  assert.deepEqual(checkAnswer(domain({ problem: "record_missing", looking: true }), asked, asked + 9_000), late);
+  assert.match(checkText(late, domain({})) ?? "", /The result shows here by itself/);
+  // A look from before the click isn't the answer, however recent, nor is a list that doesn't say.
+  for (const extra of [{ checkedAgo: 28 }, { checkedAgo: 900 }, { looking: true }, {}, { paused: true }] as const) assert.equal(after(extra, 5), late);
+  // The one after it is, also when it comes with a later reading.
+  for (const [ago, seconds] of [[3, 5], [5, 5], [20, 40]] as const) assert.match(checkText(after({ checkedAgo: ago }, seconds), domain({ problem: "record_missing" })) ?? "", /^Checked just now: the record isn’t there yet/);
+  assert.equal(after({ state: "live", problem: undefined }, 5)?.state, "done");
+  // It isn't waited for without end, and a failure still gives way to a result that comes after all.
+  const failed = after({ paused: true }, 61);
+  assert.deepEqual(failed, { host: HOST, state: "failed", since: asked, at: asked + 61_000 });
+  assert.equal(after({ paused: true }, 100, failed), failed);
+  assert.equal(after({ checkedAgo: 2 }, 100, failed)?.state, "done");
+  // What was said just now is over after a minute, and with the domain itself.
+  for (const check of [failed, { host: HOST, state: "refused", text: "No.", at: asked }, checkAnswer(domain({}), asked, asked)] as DomainCheck[]) {
+    assert.equal(after({}, 30 + (check === failed ? 61 : 0), check), check);
+    assert.equal(after({}, 130, check), undefined);
+    assert.equal(afterLook(check, [], asked), undefined);
+  }
+  const running: DomainCheck = { host: HOST, state: "running" };
+  assert.equal(after({ checkedAgo: 0 }, 500, running), running);
 });
 
 test("a self-hosted OMA's window stays as it was", () => {

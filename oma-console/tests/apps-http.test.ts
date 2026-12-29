@@ -252,7 +252,7 @@ async function fixture(t: import("node:test").TestContext, camofox?: { status: n
       res.end(JSON.stringify({ url: body?.url ?? "http://localhost:3000", applied: !body, internal: key }));
       return;
     }
-    if (path === `/apps${domainsPath}/status` || path === `/apps${domainsPath}` && body?.action === "check") {
+    if (path === `/apps${domainsPath}/status` || path === `/apps${domainsPath}` && body?.action === "check" && !/^(refused|leaking)/.test(body.host)) {
       res.end(JSON.stringify({ ...domainsStatus, internal: key }));
       return;
     }
@@ -410,9 +410,11 @@ test("how far each domain is comes from the host, for the signed-in owner only",
 
 test("a host that can't use a domain says why, but only in a plain sentence", async (t) => {
   await fixture(t);
-  const refused = async (host: string) => (await (await call(domainsPath, { action: "add", route: "web", host })).json()).error;
-  assert.equal(await refused("refused.example.test"), "You are using all of your domains. Remove one first.");
-  assert.equal(await refused("leaking.example.test"), "That isn’t a domain OMA can use. Enter one like blog.example.com.");
+  for (const action of ["add", "check"]) {
+    const refused = async (host: string) => (await (await call(domainsPath, { action, route: "web", host })).json()).error;
+    assert.equal(await refused("refused.example.test"), "You are using all of your domains. Remove one first.", action);
+    assert.equal(await refused("leaking.example.test"), "That isn’t a domain OMA can use. Enter one like blog.example.com.", action);
+  }
 });
 
 test("domain requests cannot bypass Apps session, origin, or input validation", async (t) => {

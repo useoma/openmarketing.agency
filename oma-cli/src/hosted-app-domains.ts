@@ -22,7 +22,7 @@ const reply = z.object({
     problem: z.enum(domainProblems).nullable().catch('service'), detail: z.string().nullable().catch(null), paused: z.boolean().optional(),
     // Newer than the rest: a controller may leave them out, and one that says something else is no reason to show nothing.
     step: z.enum(['certificate', 'app']).nullish().catch(null), proxied: z.boolean().optional().catch(undefined),
-    checkedAgo: z.number().int().min(0).nullable().optional().catch(undefined),
+    checkedAgo: z.number().min(0).transform(Math.round).nullable().optional().catch(undefined),
   })).max(128),
 });
 type HostedDomains = z.infer<typeof reply>;
