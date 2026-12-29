@@ -40,6 +40,13 @@ export type DomainStatus = {
   given?: true;
   /** Nobody is looking any more until someone asks. */
   paused?: true;
+  /** From a hosting controller: what a connecting domain waits for, its certificate and then the app. */
+  step?: 'certificate' | 'app';
+  /** From a hosting controller: Cloudflare's proxy hides the record ("Proxied" instead of "DNS only"). */
+  proxied?: true;
+  /** From a hosting controller: seconds since it last looked, or that a look is due and nothing is known yet. */
+  checkedAgo?: number;
+  looking?: true;
 };
 export type DomainsStatus = {
   mode: 'cloud' | 'local' | AliasTarget['mode'];

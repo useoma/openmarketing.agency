@@ -20,6 +20,9 @@ const reply = z.object({
   domains: z.array(z.object({
     hostname, target: hostname, state: z.enum(['waiting', 'connecting', 'live', 'broken', 'removing']),
     problem: z.enum(domainProblems).nullable().catch('service'), detail: z.string().nullable().catch(null), paused: z.boolean().optional(),
+    // Newer than the rest: a controller may leave them out, and one that says something else is no reason to show nothing.
+    step: z.enum(['certificate', 'app']).nullish().catch(null), proxied: z.boolean().optional().catch(undefined),
+    checkedAgo: z.number().int().min(0).nullable().optional().catch(undefined),
   })).max(128),
 });
 type HostedDomains = z.infer<typeof reply>;
@@ -74,9 +77,11 @@ export function hostedDomains(oma: string, request: HostedRequest = body => host
       const { address, limit, used, domains } = known;
       const [app, { routes }] = await Promise.all([ctx.app(id), listDomains(ctx, id)]);
       const route = routes[0]!.name;
-      const owned = domains.map(({ hostname: host, target, state, problem, detail, paused }): DomainStatus => ({
+      const owned = domains.map(({ hostname: host, target, state, problem, detail, paused, step, proxied, checkedAgo }): DomainStatus => ({
         route, host, url: `https://${host}`, state,
         ...(problem ? { problem } : {}), ...(paused ? { paused: true as const } : {}),
+        ...(state === 'connecting' && step ? { step } : {}), ...(problem === 'record_hidden' && proxied ? { proxied: true as const } : {}),
+        ...(typeof checkedAgo === 'number' ? { checkedAgo } : checkedAgo === null ? { looking: true as const } : {}),
         ...(problem && detail && RECORD_PROBLEMS.has(problem) && /^[a-z0-9.:-]{1,253}$/.test(detail) ? { found: detail } : {}),
         ...(state !== 'live' && state !== 'removing' && problem !== 'bare_domain' ? { records: [{ type: 'CNAME' as const, name: host, value: target }] } : {}),
       }));

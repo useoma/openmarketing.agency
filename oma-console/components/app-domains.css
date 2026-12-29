@@ -11,6 +11,21 @@
 .domain-note { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
 .domain-note p { margin: 0; color: var(--ds-muted); font-size: 13.5px; line-height: 1.45; }
 
+/* On a hosting service: the way from the DNS record to visitors, and what the last check found. */
+.domain-steps { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 4px 0 0; padding: 0; list-style: none; color: var(--ds-muted); font-size: 13px; }
+.domain-steps li { display: inline-flex; align-items: center; gap: 6px; }
+.domain-steps li > span:first-child { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: var(--ds-well); }
+.domain-steps i { width: 6px; height: 6px; border-radius: 50%; background: #a3adb1; }
+.domain-steps [data-state="now"] { color: var(--ds-ink); font-weight: 600; }
+.domain-steps [data-state="now"] > span:first-child { background: #efeaff; color: #6a55cf; }
+.domain-steps [data-state="now"] i { background: #8670e6; }
+.domain-steps [data-state="done"] { color: #1f6b45; }
+.domain-steps [data-state="done"] > span:first-child { background: #d3f3df; }
+.domain-checked { margin: 0; color: var(--ds-muted); font-size: 13px; line-height: 1.45; }
+.domain-checked[data-tone="warn"] { color: #a3401f; }
+.domain-spin { flex: none; animation: ds-spin 0.9s linear infinite; }
+.domain-actions .ds-quiet[aria-busy] { display: inline-flex; align-items: center; gap: 6px; }
+
 /* What to enter elsewhere: a label, the value and its copy button. */
 .domain-help { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 2px; padding: 12px 14px; border-radius: 12px; background: #faf8f5; color: var(--ds-muted); font-size: 13px; line-height: 1.45; }
 .domain-help dl { display: flex; flex-direction: column; gap: 6px; margin: 0; }
@@ -51,4 +66,8 @@
 @media (max-width: 520px) {
   .domain-top { flex-wrap: wrap; }
   .domain-value { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .domain-spin { animation: none; }
 }

@@ -9,7 +9,9 @@ import type { AppDomainsStatus, AppDomainStatus, DomainRecord } from "./apps";
 export type DomainTone = "good" | "busy" | "plain" | "warn";
 /** What helps under the sentence: the DNS record, the settings of a Cloudflare tunnel, or a command for the server. */
 export type DomainHelp = { kind: "records"; records: DomainRecord[] } | { kind: "tunnel"; service: string } | { kind: "command"; command: string };
-export type DomainView = { tone: DomainTone; label: string; note: string; help?: DomainHelp };
+/** One of the three things between adding a domain and visitors opening it, on a hosting service. */
+export type DomainStep = { label: string; state: "done" | "now" | "next" };
+export type DomainView = { tone: DomainTone; label: string; note: string; help?: DomainHelp; steps?: DomainStep[] };
 
 /** Endings such as `co.uk`, under which `customer.co.uk` is a domain of its own. */
 const SHARED_ENDING = /^(?:ac|co|com|edu|gob|gov|net|or|org)\.[a-z]{2}$/;
@@ -43,7 +45,49 @@ function help({ host, records }: AppDomainStatus, { mode, service }: Around): Do
   if (mode === "controller") return { kind: "command", command: "oma console provision" };
 }
 
+/**
+ * On a hosting service everything after the DNS record happens elsewhere, so its owner sees how far that is. Nothing
+ * for a domain that is live, on its way out or held up: its sentence says what matters then.
+ */
+function steps({ state, problem, step, given, paused }: AppDomainStatus, app: string): DomainStep[] | undefined {
+  if (given || paused || state !== "waiting" && (state !== "connecting" || problem)) return;
+  if (state === "waiting" && problem && !["record_missing", "record_elsewhere", "record_hidden", "unknown"].includes(problem)) return;
+  const now = state === "waiting" ? 0 : step === "app" ? 2 : 1;
+  return ["DNS record", "Secure connection", `Open ${app}`].map((label, index) => ({ label, state: index < now ? "done" : index === now ? "now" : "next" }));
+}
+
+/** When a hosting service last looked, in words that don't change with every second. */
+export function lastLook({ checkedAgo, looking, state, paused }: AppDomainStatus): string | undefined {
+  if (paused || !["waiting", "broken"].includes(state)) return;
+  if (looking) return "OMA is looking at your record now.";
+  if (checkedAgo === undefined) return;
+  const minutes = Math.round(checkedAgo / 60), hours = Math.round(minutes / 60);
+  const ago = minutes < 1 ? "less than a minute ago" : hours < 1 ? `${minutes} minute${minutes === 1 ? "" : "s"} ago` : hours === 1 ? "about an hour ago" : `about ${hours} hours ago`;
+  return `Last checked ${ago}. OMA keeps checking by itself.`;
+}
+
+/** Whether a list read after a check's answer was lost has what that check found. */
+export const lookedJustNow = ({ checkedAgo, state }: AppDomainStatus) => state === "live" || checkedAgo !== undefined && checkedAgo <= 30;
+export const LATE = "This takes a little longer. The result shows here by itself.";
+
+/** What "Check now" found, for a hosting service's domain. Without it, a record that still isn't right looks as if nothing happened. */
+export function checkResult({ state, problem, found, proxied, looking }: AppDomainStatus): string {
+  if (state === "live") return "Checked just now: it’s live.";
+  if (looking) return LATE;
+  if (problem === "record_missing" || state === "waiting" && !problem) return "Checked just now: the record isn’t there yet. It can take a few minutes.";
+  if (problem === "record_elsewhere") return `Checked just now: the domain still leads to ${found ?? "another place"}.`;
+  if (problem === "record_hidden") return proxied ? "Checked just now: Cloudflare’s proxy is still on." : "Checked just now: other records are still in the way.";
+  if (state === "connecting" && !problem) return "Checked just now: your record is right. The rest happens by itself.";
+  return "Checked just now. OMA keeps trying by itself.";
+}
+
 export function domainView(domain: AppDomainStatus, around: Around): DomainView {
+  const view = describe(domain, around);
+  const shown = around.mode === "cloud" ? steps(domain, around.app) : undefined;
+  return shown ? { ...view, steps: shown } : view;
+}
+
+function describe(domain: AppDomainStatus, around: Around): DomainView {
   const { mode, app, server } = around;
   const cloud = mode === "cloud";
   const missing = help(domain, around);
@@ -63,6 +107,7 @@ export function domainView(domain: AppDomainStatus, around: Around): DomainView 
     case "record_elsewhere":
       return view("warn", "Change the record", `This domain leads to ${domain.found ?? "another place"} now. Change its record to this one:`, true);
     case "record_hidden":
+      if (domain.proxied) return view("warn", "Turn off the proxy", "Cloudflare’s proxy, the orange cloud, hides this record. Open the record in Cloudflare, switch “Proxied” to “DNS only”, and save.", true);
       return view("warn", "Change the record", "Remove this domain’s other records and add this one. In Cloudflare, set it to “DNS only”.", true);
     case "bare_domain":
       return view("warn", "Can’t be used", `Put a name in front of it. Remove this one, then add www.${domain.host} instead.`);
@@ -102,7 +147,8 @@ export function domainView(domain: AppDomainStatus, around: Around): DomainView 
   }
   if (domain.state === "connecting") {
     return view("busy", "Setting up", domain.given ? "OMA is setting this address up. It takes about a minute."
-      : "Your record is right. OMA is making the connection secure, which takes a few minutes.");
+      : domain.step === "app" ? `The connection is secure. OMA is opening ${app} here, which takes less than a minute.`
+      : `Your record is right. OMA is making the connection secure, which ${cloud ? "usually takes 1 to 2 minutes" : "takes a few minutes"}.`);
   }
   if (domain.state === "broken") {
     return view("warn", "Not working", domain.problem === "record_missing" ? "This domain’s record is gone. Add it again and the domain comes back:" : "OMA is checking this domain again.", true);

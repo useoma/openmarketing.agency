@@ -88,6 +88,19 @@ test('only what the controller saw in the DNS reaches the owner, and a problem i
   expect(await status({ paused: true })).toMatchObject({ paused: true });
 });
 
+test('how far a domain is and when it was looked at reach the owner, from a controller that says so', async () => {
+  const { oma, ctx } = await enrolled();
+  const status = async (domain: object) => (await hostedDomains(oma, controller(listed([blog(domain)])).request).status(ctx, 'wordpress')).domains[1]!;
+  expect(await status({ state: 'connecting', problem: null, step: 'certificate', proxied: false, checkedAgo: 4 })).toMatchObject({ step: 'certificate', checkedAgo: 4 });
+  expect(await status({ problem: 'record_hidden', detail: '104.21.3.4', proxied: true, checkedAgo: null })).toMatchObject({ proxied: true, looking: true, found: '104.21.3.4' });
+  // An older controller leaves them out, and one that says something else doesn't cost the owner the list.
+  for (const domain of [{}, { step: 'dns', proxied: 'yes', checkedAgo: 'soon' }]) {
+    const known = await status(domain);
+    expect(known).toMatchObject({ state: 'waiting', problem: 'record_missing' });
+    for (const field of ['step', 'proxied', 'checkedAgo', 'looking']) expect(known).not.toHaveProperty(field);
+  }
+});
+
 test('an app still getting its address says so, unless its owner took the address away', async () => {
   const { oma, ctx } = await enrolled([]);
   const { request } = controller(listed());

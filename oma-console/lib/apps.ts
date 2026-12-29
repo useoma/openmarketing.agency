@@ -87,6 +87,10 @@ const domainStatus = z.object({
   records: z.array(domainRecord).max(8).optional(),
   revision: domainRevision.optional(),
   confirmed: z.literal(true).optional(), given: z.literal(true).optional(), paused: z.literal(true).optional(),
+  // Only a hosting service says these: what a connecting domain waits for, that Cloudflare's proxy hides its record,
+  // and the seconds since the last look, or that one is due.
+  step: z.enum(["certificate", "app"]).optional(), proxied: z.literal(true).optional(),
+  checkedAgo: z.number().int().min(0).optional(), looking: z.literal(true).optional(),
 });
 export type AppDomainStatus = z.infer<typeof domainStatus>;
 /** How far each of an app's domains is, and what its owner still has to do (lib/app-domains.ts puts it into words). */
