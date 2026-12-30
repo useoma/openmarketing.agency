@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'">
+    <title>OMA</title>
+    <link rel="stylesheet" href="welcome.css">
+  </head>
+  <body>
+    <main>
+      <img src="orca-mascot.webp" alt="" width="112" height="112">
+
+      <section id="starting" hidden>
+        <h1>Opening OMA</h1>
+        <p id="step" role="status"></p>
+        <div class="bar" aria-hidden="true"><span></span></div>
+      </section>
+
+      <form id="account" hidden>
+        <h1>Welcome to OMA</h1>
+        <label for="email">Your email</label>
+        <input id="email" type="email" autocomplete="email" required autofocus aria-describedby="email-error risk">
+        <p id="email-error" class="error" role="alert"></p>
+        <button type="submit">Continue</button>
+        <p id="risk" class="note">OMA’s agents run on this computer with your permissions, so they can reach the same files you can.</p>
+      </form>
+
+      <section id="failed" hidden>
+        <h1>OMA couldn’t start</h1>
+        <p id="reason" role="alert"></p>
+        <div class="actions">
+          <button type="button" data-act="retry">Try again</button>
+          <button type="button" class="plain" data-act="logs">Open logs</button>
+          <button type="button" class="plain" data-act="quit">Quit</button>
+        </div>
+      </section>
+    </main>
+    <script src="welcome.js"></script>
+  </body>
+</html>

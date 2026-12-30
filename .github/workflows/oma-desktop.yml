@@ -1,0 +1,30 @@
+name: OMA Desktop
+
+on:
+  pull_request:
+    paths: ['oma-desktop/**', 'oma-console/lib/auth/password-policy.ts', '.github/workflows/oma-desktop.yml']
+  push:
+    branches: [main]
+    paths: ['oma-desktop/**', 'oma-console/lib/auth/password-policy.ts', '.github/workflows/oma-desktop.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: Validate, test, and build
+        working-directory: oma-desktop
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm test
+          npm run build

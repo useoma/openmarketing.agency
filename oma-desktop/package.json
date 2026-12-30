@@ -1,0 +1,25 @@
+{
+  "name": "oma-desktop",
+  "productName": "OMA",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Open Marketing Agency as a desktop app: the Console and the agents run on this computer, without Docker.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "dist/main.js",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "collect": "node scripts/collect.ts",
+    "build": "node scripts/build.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\"",
+    "start": "npm run build && electron ."
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "electron": "45.8.3",
+    "typescript": "5.9.3"
+  }
+}
