@@ -51,6 +51,11 @@ def install_truststore() -> bool:
     try:
         import truststore
 
+        # truststore patches urllib3 and requests through their submodules. A thread importing either package at that
+        # moment takes the same import locks in the opposite order, and Python fails one of the two (_DeadlockError).
+        # Importing the packages first gives every thread the same order.
+        with contextlib.suppress(ImportError):
+            import requests  # Also imports urllib3.
         truststore.inject_into_ssl()
         _memoize_openssl_bundle_reload()
         _installed = True
