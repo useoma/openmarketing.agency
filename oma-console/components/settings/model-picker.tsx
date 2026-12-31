@@ -109,7 +109,9 @@ export function ModelPicker({ idPrefix, catalog, failed, reload, refreshing = fa
   const listed = row?.models ?? [];
   const [customModel, setCustomModel] = useState(false);
   const otherModel = customModel || (Boolean(value.modelId) && !listed.includes(value.modelId));
-  const named = catalog?.providers.filter((item) => item.provider !== "custom") ?? [];
+  // On a server the owner can sign in to these on its command line. The desktop app has none, so only a saved one shows.
+  const named = catalog?.providers.filter((item) => item.provider !== "custom"
+    && !(desktop && item.auth === "unsupported" && item !== row)) ?? [];
   const custom = catalog?.providers.filter((item) => item.provider === "custom" && item.id !== "custom") ?? [];
   const generic = catalog?.providers.find((item) => item.id === "custom");
   const selected = row?.id ?? (value.provider || value.baseUrl ? SAVED : "");

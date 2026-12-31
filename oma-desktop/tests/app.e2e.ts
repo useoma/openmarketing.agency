@@ -22,7 +22,7 @@ import { layout } from '../src/shared/layout';
 
 const root = join(import.meta.dirname, '..'), program = join(root, 'node_modules', 'electron', 'dist', 'Electron.app', 'Contents', 'MacOS', 'Electron');
 // A short path: a socket's path has to fit in 103 characters.
-const dir = realpathSync(mkdtempSync('/private/tmp/oma-app-')), at = layout(dir), fake = join(dir, 'made-up-keys.json');
+const dir = realpathSync(mkdtempSync('/private/tmp/oma-app-')), at = layout(dir);
 const modelKey = 'sk-ant-api03-made-up-for-a-test', composioKey = 'ak_made_up_for_a_test', shots = process.env.OMA_TEST_SHOTS;
 const payload = openPayload(process.env.OMA_DESKTOP_PAYLOAD ?? join(root, 'resources')), browsers = process.env.OMA_TEST_BROWSERS;
 /** The same payload, but its first-start step also names folders that only the agent and the sandbox may choose. */
@@ -37,7 +37,7 @@ function withOtherFolders() {
   return to;
 }
 const env = { HOME: process.env.HOME!, USER: process.env.USER!, TMPDIR: tmpdir(), PATH: '/usr/bin:/bin:/usr/sbin:/sbin', LANG: 'en_US.UTF-8',
-  OMA_DESKTOP_DEV_SETTINGS: fake, OMA_DESKTOP_PAYLOAD: withOtherFolders() };
+  OMA_DESKTOP_PAYLOAD: withOtherFolders() };
 const hasBrowser = Boolean(payload.browser), hasLimits = existsSync(join(payload.agent, 'oma-agent', 'hermes_cli', 'oma_desktop', '__main__.py'));
 for (const folder of browsers ? ['chromium', join('camofox', 'browser')] : []) {
   cpSync(join(browsers!, '.oma', folder), join(at.oma, folder), { recursive: true, verbatimSymlinks: true, mode: constants.COPYFILE_FICLONE });
@@ -68,8 +68,9 @@ async function open(more = {}) {
   app = await _electron.launch({ executablePath: program, args, env: { ...env, ...more }, timeout: 60_000 });
   page = await app.firstWindow();
 }
+const inConsole = () => page.waitForURL(/^http:\/\/127\.0\.0\.1:\d+\//, { timeout: 280_000 });
 async function website() {
-  await page.waitForURL(/^http:\/\/127\.0\.0\.1:\d+\//, { timeout: 280_000 });
+  await inConsole();
   await until('The first question', async () => /website/i.test(await text()));
 }
 /** What the app sent to the person's browser, from the links test on. */
@@ -102,24 +103,49 @@ test('a broken app says that it could not start, also when its log can\'t be mov
   } finally { for (const path of [log, `${log}.1`]) rmSync(path, { recursive: true, force: true }); }
 });
 
-test('without keys it says in plain words that it could not start, and tries again when asked', { timeout: 60_000 }, async () => {
-  await open();
+test('a build that can\'t read the keys it brings says in plain words that it could not start', { timeout: 60_000 }, async () => {
+  await open({ OMA_DESKTOP_DEV_SETTINGS: join(dir, 'no-keys-here.json') });
   await until('The error page', async () => /OMA couldn’t start/.test(await text()), 20_000);
   await shot('1-error');
   assert.doesNotMatch(await text(), /hermes|docker|terminal|key/i);
   assert.equal((await running()).length, 0);
-  writeFileSync(fake, JSON.stringify({ provider: 'anthropic', modelId: 'claude-opus-5-6', baseUrl: 'https://api.anthropic.com', modelKey,
-    composioUrl: 'https://connect.composio.dev/mcp', composioKey, hostKeys: true }), { mode: 0o600 });
+  await quit();
+});
+
+test('it tries again when asked', { timeout: 60_000 }, async () => {
+  const later = join(dir, 'later');
+  await open({ OMA_DESKTOP_PAYLOAD: later });
+  await until('The error page', async () => /OMA couldn’t start/.test(await text()), 20_000);
+  symlinkSync(env.OMA_DESKTOP_PAYLOAD, later);
   await page.getByRole('button', { name: 'Try again' }).click();
   await until('The starting page', async () => /OMA is starting/.test(await text()), 10_000);
   assert.match(await text(), /first start takes/);
   await shot('2-starting');
 });
 
+test('it asks the person for their own model and keys first', { timeout: 300_000 }, async () => {
+  await inConsole();
+  await page.waitForURL(/\/agent-setup$/, { timeout: 30_000 });
+  const provider = page.getByLabel('Provider', { exact: true });
+  await until('The list of providers', async () => await provider.locator('option').count() > 2);
+  await shot('3-keys');
+  assert.doesNotMatch(await text(), /hermes|docker|terminal|sign out|camofox|MCP|agent host/i);
+  assert.equal(existsSync(at.file('owner')), false, 'nothing asked this Mac\'s Keychain');
+  await provider.selectOption('anthropic');
+  const model = page.getByLabel('Model ID', { exact: true });
+  if (await model.evaluate(field => field.tagName) === 'SELECT') await model.selectOption('claude-opus-5-6');
+  else await model.fill('claude-opus-5-6');
+  await page.getByLabel('API key or Claude token').fill(modelKey);
+  await page.getByLabel('Composio API key').fill(composioKey);
+  await shot('4-keys-filled');
+  await page.getByRole('button', { name: 'Sync and continue' }).click();
+  await page.waitForURL(/\/onboarding$/, { timeout: 120_000 });
+});
+
 test('the window is signed in and asks for the website', { timeout: 300_000 }, async () => {
   await website();
   await page.waitForLoadState('networkidle').catch(() => {});
-  await shot('3-website');
+  await shot('5-website');
   assert.doesNotMatch(page.url(), /login|register|agent-setup/);
   assert.doesNotMatch(await text(), /hermes|docker|terminal/i);
   assert.deepEqual(Object.keys(readJson(at.file('power'), {})), ['onBattery', 'batteryPercent', 'asleep', 'resumedAt', 'online']);
@@ -220,7 +246,7 @@ test('a closed window leaves OMA running, and opens again signed in', { timeout:
   await app!.evaluate(({ app }) => { app.emit('activate'); });
   page = await next;
   await website();
-  await shot('4-again');
+  await shot('6-again');
 });
 
 test('a second copy ends at once', { timeout: 60_000 }, async () => {

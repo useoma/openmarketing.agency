@@ -1,5 +1,6 @@
 /**
- * Where OMA's AI and tool keys come from. They are the JSON object that OMA Cloud sends to a new machine
+ * For a build that brings its own AI and tool keys, such as a test build. The usual app has none: the Console asks the person for
+ * their own at the first start. Keys that a build brings are the JSON object that OMA Cloud sends to a new machine
  * (`oma configure-agents --settings-stdin`, docs/hosting-controller.md): a model key and a tools key for this installation only.
  * The app passes it on to the agents and keeps no copy.
  */
@@ -24,7 +25,7 @@ export function checkSettings(text: string): AgentSettings {
   for (const [name, entry] of Object.entries(settings)) {
     if (!names.has(name) || typeof entry !== (name === 'hostKeys' ? 'boolean' : 'string')) throw new Error(`The agent settings have a wrong field: ${name.slice(0, 40)}.`);
   }
-  // OMA never asks a person for these, so without them it can't open.
+  // With these, OMA doesn't ask the person for any. So one that is missing would never be filled in.
   for (const name of ['provider', 'modelId', 'modelKey', 'composioKey']) if (!settings[name]) throw new Error(`The agent settings have no ${name}.`);
   return settings as AgentSettings;
 }
@@ -79,8 +80,8 @@ export function fileKeys(path: string): KeySource {
 }
 
 /**
- * The installed app only knows its server. A test build (packaging/README.md) has `testKeysFile` in its package.json instead: a
- * file in the home folder of the person who tests it. So the app has no key in it, and on any other Mac it doesn't open.
+ * Undefined for the usual app: people give their own keys. A test build (packaging/README.md) has `testKeysFile` in its package.json:
+ * a file in the home folder of the person who tests it. So the app has no key in it, and on any other Mac it doesn't open.
  */
 export function chooseKeySource({ packaged, server, file, testFile, home = homedir() }:
   { packaged: boolean; server?: string; file?: string; testFile?: string; home?: string }): KeySource | undefined {

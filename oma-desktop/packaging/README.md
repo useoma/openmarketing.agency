@@ -21,8 +21,8 @@ into the app. This folder itself decides what is in the app, so the build stops 
 aren't committed. A second build skips what didn't change. `--until <step>` stops after one: `source`, `agent`, `console`, `app`,
 `payload` or `dmg`.
 
-**A test build.** The installed app gets its keys from OMA's server only. Until that server exists, a build for your own Mac can read them
-from a file instead:
+**A test build.** The usual app asks for the person's own AI and Composio keys at its first start. A build for your own Mac can read them from a
+file instead, and then it doesn't ask:
 
 ```sh
 npm run build -- --source <...> --test-keys ~/.config/<folder>/<file>.json

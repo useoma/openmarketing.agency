@@ -11,6 +11,7 @@ import { reasoningOptions, speedLabels, useAgentModelForm } from "@/components/s
 import { CamofoxSettings } from "@/components/settings/camofox-settings";
 import { Cushion } from "@/components/design-system";
 import { keyFieldLabel, ModelPicker } from "@/components/settings/model-picker";
+import { useDesktopMode } from "@/components/shell/desktop-mode";
 import { composioDashboard, defaultComposioUrl } from "@/lib/campaigns/campaign-tools-view";
 import type { Speed } from "@/lib/settings/model-catalog";
 
@@ -32,11 +33,13 @@ function Field({ id, label, hint, wide = false, children }: {
 /**
  * First-run setup asks for everything in one column of panels. Settings → Agents draws the same form as status tiles
  * and a card with a menu of panels (`AgentSettings`); `maintenance` is whether the host's Maintenance agent is on,
- * `hostKeys` whether the hosting service supplies the keys (Settings then asks for none).
+ * `hostKeys` whether the hosting service supplies the keys (Settings then asks for none). The desktop app runs the browser
+ * itself, and its setup asks only for the Composio key: the address is the usual one, and Settings has it.
  */
 export function StandaloneModelSettings({ models, setup = false, maintenance = null, hostKeys = false }: {
   models: StandaloneModels; setup?: boolean; maintenance?: boolean | null; hostKeys?: boolean;
 }) {
+  const desktop = useDesktopMode();
   const form = useAgentModelForm(models, setup);
   if (!setup) return <AgentSettings form={form} maintenance={maintenance} hostKeys={hostKeys} />;
   const { result, action, pending, refreshing, camofoxBusy, setCamofoxBusy, reloadModels, current, selection, setSelection,
@@ -81,8 +84,8 @@ export function StandaloneModelSettings({ models, setup = false, maintenance = n
         <legend className="sr-only">Composio tools</legend>
         <h3 aria-hidden="true">Composio tools</h3>
         <p className="ds-lead">
-          Your agents reach Gmail, Notion, Instagram and your other apps through Composio. Paste your Composio API key;
-          the MCP endpoint is already filled in.{" "}
+          Your agents reach Gmail, Notion, Instagram and your other apps through Composio. Paste your Composio API key{desktop
+            ? "." : "; the MCP endpoint is already filled in."}{" "}
           <a className="ds-quiet" data-tone="link" href={composioDashboard} target="_blank" rel="noreferrer">Open Composio</a>
         </p>
         <div className="ds-two">
@@ -92,14 +95,14 @@ export function StandaloneModelSettings({ models, setup = false, maintenance = n
               placeholder={current.hasComposioKey ? "••••••••" : "ck_…"}
               maxLength={4096} required={composioKeyRequired} aria-describedby="composio-key-hint" />
           </Field>
-          <Field id="composio-url" label="MCP endpoint">
+          {desktop ? <input type="hidden" name="composioUrl" value={composioUrl} /> : <Field id="composio-url" label="MCP endpoint">
             <input className="ds-input" id="composio-url" name="composioUrl" type="url" value={composioUrl}
               onChange={(event) => setComposioUrl(event.target.value)} placeholder={defaultComposioUrl}
               maxLength={2048} spellCheck={false} required />
-          </Field>
+          </Field>}
         </div>
       </fieldset>
-      <CamofoxSettings blocked={pending || refreshing} onBusy={setCamofoxBusy} onSettled={reloadModels} />
+      {!desktop && <CamofoxSettings blocked={pending || refreshing} onBusy={setCamofoxBusy} onSettled={reloadModels} />}
       <div className="ds-savebar">
         {!result.error && <p className="ds-note setup-later">You can change these later in Settings.</p>}
         {result.error && <p className="ds-problem" role="alert">{result.error}</p>}
