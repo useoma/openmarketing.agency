@@ -140,7 +140,10 @@ test('it asks the person for their own model and keys first', { timeout: 300_000
   await page.getByLabel('Composio API key').fill(composioKey);
   await shot('4-keys-filled');
   await page.getByRole('button', { name: 'Sync and continue' }).click();
-  await page.waitForURL(/\/onboarding$/, { timeout: 120_000 });
+  await until('The next step', async () => {
+    assert.deepEqual(await page.locator('.ds-problem').allInnerTexts(), []);
+    return /\/onboarding$/.test(page.url());
+  });
 });
 
 test('the window is signed in and asks for the website', { timeout: 300_000 }, async () => {

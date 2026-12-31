@@ -289,6 +289,30 @@ test("setup starts with the person's own model and keys, unless the build brough
   assert.doesNotThrow(() => ensureAgentSetup("owner"), "an AI client can chat with OMA and read results at once");
 });
 
+test("the first save goes on while the agent still changes its settings, and shows any other error at once", async () => {
+  const { saveFirstModel } = require("../lib/server/desktop/first-setup") as typeof import("../lib/server/desktop/first-setup");
+  /** Settings that change during the first saves, as when the agent installs a plugin. */
+  const agent = (changes: number, error = "An agent configuration changed.") => {
+    let now = 1;
+    const saved: unknown[] = [];
+    const read = async () => ({ records: { standaloneModels: { revision: `r${now}` } } });
+    const save = async (revision?: string) => {
+      saved.push(revision);
+      if (changes-- > 0) now++;
+      else if (error !== "wrong key") return { models: { ...models, revision: "saved" } } as never;
+      return { error, models: { ...models, revision: `r${now}` } } as never;
+    };
+    return { saved, done: saveFirstModel(read, save) };
+  };
+  const busy = agent(2);
+  assert.equal((await busy.done).error, undefined);
+  assert.deepEqual(busy.saved, ["r1", "r2", "r3"]);
+  const wrong = agent(0, "wrong key");
+  assert.deepEqual([(await wrong.done).error, wrong.saved.length], ["wrong key", 1]);
+  const never = agent(99);
+  assert.deepEqual([(await never.done).error, never.saved.length], ["An agent configuration changed.", 5]);
+});
+
 test("the list of providers is asked for again while the agent still loads, only in the app", async () => {
   const { modelCatalogResponse } = require("../lib/server/settings/provider-auth-http") as typeof import("../lib/server/settings/provider-auth-http");
   let asked = 0;
