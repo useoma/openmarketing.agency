@@ -1,4 +1,5 @@
 /** The lines of OMA's menu, apart from the system's own menu so they can be tested. */
+import { appName } from '../shared/name';
 import type { HeavyTask, MenuActions, MenuState } from './types';
 
 export type Line = { type?: 'separator' | 'checkbox'; label?: string; enabled?: boolean; checked?: boolean; click?: () => void };
@@ -18,9 +19,9 @@ export function menuLines({ status, tasks, paused, startAtLogin }: MenuState, ac
     ...(tasks.length || paused ? [{ label: paused ? 'Continue' : 'Pause', click: () => actions.pause(!paused) }] : []),
     ...held.slice(0, 1).map(task => ({ label: 'Start now on battery', click: () => actions.startNow(task.id) })),
     { type: 'separator' },
-    { label: 'Open OMA', click: actions.open },
-    { label: 'Start OMA when I log in', type: 'checkbox', checked: startAtLogin, click: () => actions.startAtLogin(!startAtLogin) },
+    { label: 'Open the window', click: actions.open },
+    { label: 'Start when I log in', type: 'checkbox', checked: startAtLogin, click: () => actions.startAtLogin(!startAtLogin) },
     { type: 'separator' },
-    { label: 'Quit OMA', click: actions.quit },
+    { label: `Quit ${appName}`, click: actions.quit },
   ];
 }

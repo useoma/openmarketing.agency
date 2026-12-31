@@ -1,5 +1,5 @@
 /**
- * Builds the Mac app from one revision of the source: build/dist/OMA-<version>-arm64.dmg. README.md has the details.
+ * Builds the Mac app from one revision of the source: build/dist/Open-Marketing-Agency-<version>-arm64.dmg. README.md has the details.
  *
  *   npm run build -- --source <branch, tag or commit>      default: HEAD
  *   npm run build -- --source <...> --until payload        stops after a step: source, agent, console, app, payload or dmg

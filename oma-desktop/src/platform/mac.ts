@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { app, Menu, nativeImage, powerMonitor, Tray, type MenuItemConstructorOptions } from 'electron';
+import { appName } from '../shared/name';
 import { batteryPercent } from './battery';
 import { menuLines } from './menu';
 import { stopLeftovers } from './processes';
@@ -40,7 +41,7 @@ export const mac = (assets: string): Platform => ({
       const icon = nativeImage.createFromPath(join(assets, 'menuTemplate.png'));
       icon.setTemplateImage(true);
       const tray = new Tray(icon);
-      tray.setToolTip('OMA');
+      tray.setToolTip(appName);
       return {
         update(state: MenuState) { tray.setContextMenu(Menu.buildFromTemplate(menuLines(state, actions) as MenuItemConstructorOptions[])); },
         remove() { tray.destroy(); },

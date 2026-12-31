@@ -13,7 +13,7 @@ npm run build -- --source <branch, tag or commit>
 ```
 
 `--source` is the one setting: the revision that the whole app is made from, the agent, the Console and the app itself. Without it, it is
-`HEAD`. The result is `build/dist/OMA-<version>-arm64.dmg`, and the command prints its size and checksum. The version comes from
+`HEAD`. The result is `build/dist/Open-Marketing-Agency-<version>-arm64.dmg`, and the command prints its size and checksum. The version comes from
 `oma/versions.yaml` of that revision.
 
 The build works in its own copy of the source (`build/source`), so nothing in your folder changes, and only what is committed gets
@@ -106,25 +106,26 @@ The app has no signature of a company yet. It only has a signature that Apple si
 
 **On macOS 15 and later**
 
-1. Open the downloaded file, and drag OMA onto the Applications folder. The copy takes about half a minute.
-2. Open OMA from Applications. After "Verifying", macOS says: *"OMA" Not Opened. Apple could not verify "OMA" is free of malware that may
-   harm your Mac or compromise your privacy.* Click **Done**. The large blue button is "Move to Trash", which deletes OMA.
+1. Open the downloaded file, and drag Open Marketing Agency onto the Applications folder. The copy takes about half a minute.
+2. Open it from Applications. After "Verifying", macOS says: *"Open Marketing Agency" Not Opened. Apple could not verify "Open Marketing
+   Agency" is free of malware that may harm your Mac or compromise your privacy.* Click **Done**. The large blue button is "Move to Trash",
+   which deletes the app.
 3. Open the Apple menu › **System Settings** › **Privacy & Security**, and scroll down to **Security**.
-4. Beside the line about OMA, click **Open Anyway**. The button is there for about an hour after step 2.
-5. Click **Open Anyway** once more, and type the Mac's password. OMA opens, now and every time after.
+4. Beside the line about Open Marketing Agency, click **Open Anyway**. The button is there for about an hour after step 2.
+5. Click **Open Anyway** once more, and type the Mac's password. The app opens, now and every time after.
 
 **On macOS 13 and 14**
 
-1. Open the downloaded file, and drag OMA onto the Applications folder.
-2. In the Finder, open **Applications**. Hold the **Control** key and click OMA, and choose **Open** in the menu. (Not from Launchpad.)
-3. Click **Open** in the window that asks if you are sure. OMA opens, now and every time after.
+1. Open the downloaded file, and drag Open Marketing Agency onto the Applications folder.
+2. In the Finder, open **Applications**. Hold the **Control** key and click Open Marketing Agency, and choose **Open** in the menu. (Not from Launchpad.)
+3. Click **Open** in the window that asks if you are sure. The app opens, now and every time after.
 
 If someone opened it with a double-click first, macOS only says that it can't check the app. Click **Cancel** or **Done**, and do step 2.
 
 **Seen here**, on macOS 26.7, with a copy of the DMG that had the mark of a browser download:
 
 - The DMG opens without a warning. The mark goes on to the app and to every program in it.
-- The window of step 2, with exactly these words and two buttons. OMA does nothing until it is allowed.
+- The window of step 2, with these words, two buttons and the app's name of that day, OMA. OMA does nothing until it is allowed.
 - With the mark that macOS sets after "Open Anyway" (set by hand, on the app of a test copy only), every program in the app starts, and none
   asks again.
 - The app's own copies of the agent and the Console come without the mark, so they start too. That depends on how they are copied: Node's

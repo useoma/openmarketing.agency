@@ -95,7 +95,7 @@ test('a broken app says that it could not start, also when its log can\'t be mov
   writeFileSync(log, ' '.repeat(5_000_001));
   try {
     await open({ OMA_DESKTOP_PAYLOAD: join(dir, 'nothing') });
-    await until('The error page', async () => /OMA couldn’t start/.test(await text()), 20_000);
+    await until('The error page', async () => /Open Marketing Agency couldn’t start/.test(await text()), 20_000);
     assert.match(logs(), /oma-app\.log\.1/);
     assert.match(logs(), /There is no payload/);
     await quit();
@@ -104,14 +104,14 @@ test('a broken app says that it could not start, also when its log can\'t be mov
 
 test('without keys it says in plain words that it could not start, and tries again when asked', { timeout: 60_000 }, async () => {
   await open();
-  await until('The error page', async () => /OMA couldn’t start/.test(await text()), 20_000);
+  await until('The error page', async () => /Open Marketing Agency couldn’t start/.test(await text()), 20_000);
   await shot('1-error');
   assert.doesNotMatch(await text(), /hermes|docker|terminal|key/i);
   assert.equal((await running()).length, 0);
   writeFileSync(fake, JSON.stringify({ provider: 'anthropic', modelId: 'claude-opus-5-6', baseUrl: 'https://api.anthropic.com', modelKey,
     composioUrl: 'https://connect.composio.dev/mcp', composioKey, hostKeys: true }), { mode: 0o600 });
   await page.getByRole('button', { name: 'Try again' }).click();
-  await until('The starting page', async () => /OMA is starting/.test(await text()), 10_000);
+  await until('The starting page', async () => /Open Marketing Agency is starting/.test(await text()), 10_000);
   assert.match(await text(), /first start takes/);
   await shot('2-starting');
 });
@@ -254,7 +254,7 @@ test('after a crash of the helper the app stops what is left and starts all part
   const second = await next;
   await second.waitForURL(/^http:/);
   await crash(helper);
-  await until('The starting page', async () => /OMA is starting/.test(await text()), 20_000);
+  await until('The starting page', async () => /Open Marketing Agency is starting/.test(await text()), 20_000);
   await second.evaluate(() => { location.href = '/home'; });
   await wait(700);
   assert.deepEqual(await opened(), before, 'the Console never opens in the person\'s browser, where nobody is signed in');

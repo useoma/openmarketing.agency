@@ -1,6 +1,6 @@
 {
   "//": "The one place for the app's name. The company name goes here too when signing is added.",
-  "name": "OMA",
+  "name": "Open Marketing Agency",
   "id": "agency.openmarketing.desktop",
   "company": null,
   "minimumMacOS": "13.5"
