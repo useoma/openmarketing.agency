@@ -8,6 +8,7 @@ import { consoleUrl } from '../shared/console-env';
 import { diskIsFull } from '../shared/disk';
 import { readJson, writeJson } from '../shared/files';
 import { layout } from '../shared/layout';
+import { appName } from '../shared/name';
 import { choosePorts } from '../shared/ports';
 import type { StartRequest } from '../shared/protocol';
 import { Engine, onlyWithPerson } from './engine';
@@ -27,7 +28,7 @@ mkdirSync(wanted, { recursive: true, mode: 0o700 });
 const at = layout(realpathSync(wanted));
 for (const folder of [at.oma, at.logs, at.state, at.window]) mkdirSync(folder, { recursive: true, mode: 0o700 });
 app.setPath('userData', at.window);
-app.setName('OMA');
+app.setName(appName);
 const onSecondStart = onlyCopy(app); // It counts for the window's folder, so not earlier. And not later: the log below is the first copy's.
 
 const logFile = join(at.logs, 'oma-app.log');
@@ -52,7 +53,7 @@ function main(onSecondStart: (openWindow: () => void) => void) {
     testFile: built.testKeysFile });
   const windowSession = session.defaultSession;
   const owner = new Owner({ file: at.file('owner'), keysFile: at.file('keys'), secrets: safeStorage, appVersion: app.getVersion(), log });
-  let office: OpenConsole | undefined, keys: AgentSettings | undefined, status = 'OMA is starting…';
+  let office: OpenConsole | undefined, keys: AgentSettings | undefined, status = `${appName} is starting…`;
   const firstStart = () => !existsSync(at.file('installed'));
 
   const signIn = signInAgain({ running: () => office, signIn: async console => keep(await owner.signIn(console)) });
@@ -91,7 +92,7 @@ function main(onSecondStart: (openWindow: () => void) => void) {
     spawn: () => spawn(ownPayload().helper, [], { stdio: 'pipe', cwd: at.dir, env: { HOME: homedir(), PATH: '/usr/bin:/bin:/usr/sbin:/sbin', LANG: 'C' } }),
   }, {
     starting(again) {
-      status = again ? 'OMA is starting again…' : 'OMA is starting…';
+      status = again ? `${appName} is starting again…` : `${appName} is starting…`;
       window.show({ page: 'starting', first: firstStart() });
       refresh();
     },
@@ -105,13 +106,13 @@ function main(onSecondStart: (openWindow: () => void) => void) {
       await keep(token);
     },
     running(request) {
-      status = 'OMA is running';
+      status = `${appName} is running`;
       log('OMA is ready.');
       window.show({ page: 'console', url: consoleUrl(request.ports.console) });
       refresh();
     },
     gaveUp(_, error) {
-      status = 'OMA couldn’t start';
+      status = `${appName} couldn’t start`;
       window.show({ page: 'error', why: diskIsFull(error, at.dir) ? 'space' : firstStart() && !net.isOnline() ? 'offline' : undefined });
       window.open();
       refresh();

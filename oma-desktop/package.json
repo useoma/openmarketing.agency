@@ -1,6 +1,6 @@
 {
   "name": "oma-desktop",
-  "productName": "OMA",
+  "productName": "Open Marketing Agency",
   "//": "Placeholder version; the release version is in oma/versions.yaml.",
   "version": "0.0.0",
   "private": true,

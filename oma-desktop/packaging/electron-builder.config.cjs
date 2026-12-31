@@ -20,7 +20,7 @@ module.exports = {
   electronVersion: json(join(app, 'package.json')).devDependencies.electron,
   directories: { app, output: join(__dirname, 'build', 'dist') },
   files: ['package.json', 'dist/**', 'assets/**'],
-  artifactName: `\${productName}-\${version}-\${arch}${testKeys ? '-test' : ''}.\${ext}`,
+  artifactName: `${product.name.replaceAll(' ', '-')}-\${version}-\${arch}${testKeys ? '-test' : ''}.\${ext}`,
   asar: true,
   npmRebuild: false,
   publish: null,

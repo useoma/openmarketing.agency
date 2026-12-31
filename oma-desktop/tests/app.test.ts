@@ -18,12 +18,20 @@ import { windows } from '../src/platform/windows';
 import { diskIsFull, fullDiskCode } from '../src/shared/disk';
 import { changeJson, readJson, writeJson } from '../src/shared/files';
 import { layout } from '../src/shared/layout';
+import { appName } from '../src/shared/name';
 import { choosePorts } from '../src/shared/ports';
 import { lineReader, portNames } from '../src/shared/protocol';
 
 let dir: string;
 beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'oma-app-test-')); });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+test('the app has one name: in its window and menus, in Electron, in the DMG and on its first pages', () => {
+  const file = (...path: string[]) => readFileSync(join(import.meta.dirname, '..', ...path), 'utf8');
+  assert.equal(appName, 'Open Marketing Agency');
+  assert.deepEqual([JSON.parse(file('package.json')).productName, JSON.parse(file('packaging', 'product.json')).name], [appName, appName]);
+  for (const page of ['starting.html', 'error.html']) assert.match(file('src', 'pages', page), new RegExp(`<title>${appName}</title>[\\s\\S]*<h1>${appName} `), page);
+});
 
 test('a second copy ends, and the first one shows its window, also when it was still starting', () => {
   const copy = (first: boolean) => Object.assign(new EventEmitter(), { requestSingleInstanceLock: () => first });
@@ -189,9 +197,9 @@ test('the menu shows the heavy work and holds it', () => {
     { id: 'c', title: 'x', state: 'unknown' }, null, { title: 'no id', state: 'running' }] });
   const { tasks, paused } = readTasks(at);
   const actions: MenuActions = { open: () => did.push('open'), pause: on => did.push(`pause ${on}`), startNow: id => did.push(`now ${id}`), startAtLogin: on => did.push(`login ${on}`), quit: () => did.push('quit') };
-  const lines = menuLines({ status: 'OMA is running', tasks, paused, startAtLogin: true }, actions);
-  assert.deepEqual(lines.map(({ label, type }) => label ?? type), ['OMA is running', 'Video for Monday: 42%', 'Clip: battery is low, waits for power', 'Pause', 'Start now on battery',
-    'separator', 'Open OMA', 'Start OMA when I log in', 'separator', 'Quit OMA']);
+  const lines = menuLines({ status: 'Open Marketing Agency is running', tasks, paused, startAtLogin: true }, actions);
+  assert.deepEqual(lines.map(({ label, type }) => label ?? type), ['Open Marketing Agency is running', 'Video for Monday: 42%', 'Clip: battery is low, waits for power', 'Pause', 'Start now on battery',
+    'separator', 'Open the window', 'Start when I log in', 'separator', 'Quit Open Marketing Agency']);
   for (const { click } of lines) click?.();
   assert.deepEqual(did, ['pause true', 'now b', 'open', 'login false', 'quit']);
   assert.equal(menuLines({ status: 's', tasks: [], paused: false, startAtLogin: false }, actions).some(({ label }) => label === 'Pause'), false);

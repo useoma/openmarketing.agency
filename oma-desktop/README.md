@@ -4,7 +4,7 @@ OMA as an app on a person's own computer: the same agents and Console as the ser
 terminal. Mac first (Apple silicon). Windows comes later: [WINDOWS.md](WINDOWS.md).
 
 ```
-OMA.app (Electron)            window, menu bar, power, keys, one copy at a time
+Open Marketing Agency.app     Electron: window, menu bar, power, keys, one copy at a time
    │  stdin/stdout, one JSON object for each line
 oma-helper (Bun, compiled)    oma-cli's own modules: prepares, starts, watches and stops the parts below
    ├─ broker                  decides what an agent's command may touch

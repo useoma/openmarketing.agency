@@ -449,8 +449,8 @@ test('a test build names its keys from the home folder, and no other build does'
   writeFileSync(join(app, 'package.json'), JSON.stringify({ devDependencies: { electron: '1.0.0' } }));
   const settings = keys => JSON.parse(execFileSync(process.execPath, ['-e', code], { cwd: here, encoding: 'utf8',
     env: { ...process.env, OMA_DESKTOP_APP: app, OMA_DESKTOP_VERSION: '1.2.3', OMA_DESKTOP_TEST_KEYS: keys } }));
-  assert.deepEqual(settings(''), [{ version: '1.2.3' }, '${productName}-${version}-${arch}.${ext}']);
-  assert.deepEqual(settings('.config/oma/keys.json'), [{ version: '1.2.3', testKeysFile: '.config/oma/keys.json' }, '${productName}-${version}-${arch}-test.${ext}']);
+  assert.deepEqual(settings(''), [{ version: '1.2.3' }, 'Open-Marketing-Agency-${version}-${arch}.${ext}']);
+  assert.deepEqual(settings('.config/oma/keys.json'), [{ version: '1.2.3', testKeysFile: '.config/oma/keys.json' }, 'Open-Marketing-Agency-${version}-${arch}-test.${ext}']);
 });
 
 test('a child that a signal ended counts as finished', { timeout: 20_000 }, async () => {

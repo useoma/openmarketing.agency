@@ -1,6 +1,7 @@
 /** OMA's window: one of the app's two own pages (starting, error) or the local Console, and nothing else. */
 import { BrowserWindow, shell, type BrowserWindowConstructorOptions, type Session, type WebContents } from 'electron';
 import { join } from 'node:path';
+import { appName } from '../shared/name';
 import { targetOf } from './links';
 
 export type Page = { page: 'starting'; first: boolean; done?: number } | { page: 'error'; why?: 'offline' | 'space' } | { page: 'console'; url: string };
@@ -9,6 +10,8 @@ export const isOwnPage = (url: string) => url.startsWith('file:');
 
 const safe = { contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, spellcheck: true } as const;
 const allowed = new Set(['clipboard-sanitized-write', 'fullscreen']);
+/** Over the window is the app's name, and not the one that the Console gives a page for a browser's tab. */
+const keepName = (window: BrowserWindow) => { window.on('page-title-updated', event => event.preventDefault()); };
 
 export class MainWindow {
   private window: BrowserWindow | undefined;
@@ -46,9 +49,10 @@ export class MainWindow {
       this.window.focus();
       return;
     }
-    const window = this.window = new BrowserWindow({ width: 1280, height: 840, minWidth: 420, minHeight: 480, title: 'OMA', backgroundColor: '#edeeef',
+    const window = this.window = new BrowserWindow({ width: 1280, height: 840, minWidth: 420, minHeight: 480, title: appName, backgroundColor: '#edeeef',
       show: false, webPreferences: { ...safe, session: this.options.session, preload: join(pages, 'preload.js') } });
     window.once('ready-to-show', () => window.show());
+    keepName(window);
     // The Dock icon goes with the window; OMA stays in the menu bar.
     window.on('closed', () => { this.window = undefined; this.options.visible(false); });
     this.guard(window.webContents);
@@ -102,12 +106,13 @@ export class MainWindow {
       if (target !== 'inside' && target !== 'blank') { outside(url); return { action: 'deny' }; }
       // The Console opens an empty tab during a click and sends it to a sign-in page a moment later. It stays hidden: its
       // address then opens in the person's browser.
-      const options: BrowserWindowConstructorOptions = { width: 1100, height: 800, title: 'OMA', show: target === 'inside',
+      const options: BrowserWindowConstructorOptions = { width: 1100, height: 800, title: appName, show: target === 'inside',
         webPreferences: { ...safe, session: this.options.session, preload: undefined } };
       return { action: 'allow', overrideBrowserWindowOptions: options };
     });
     contents.on('did-create-window', (window, { url }) => {
       this.guard(window.webContents, window);
+      keepName(window);
       if (targetOf(url, this.origin) === 'blank') {
         const late = setTimeout(() => { if (!window.isDestroyed() && !window.isVisible()) window.destroy(); }, 120_000);
         window.once('closed', () => clearTimeout(late));
