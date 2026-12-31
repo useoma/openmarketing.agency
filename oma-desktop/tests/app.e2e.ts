@@ -110,6 +110,7 @@ test('a build that can\'t read the keys it brings says in plain words that it co
   assert.doesNotMatch(await text(), /hermes|docker|terminal|key/i);
   assert.equal((await running()).length, 0);
   await quit();
+  rmSync(at.file('owner')); // Only a build that brings keys has an installation of its own, so the next ones must not make it.
 });
 
 test('it tries again when asked', { timeout: 60_000 }, async () => {
@@ -130,7 +131,7 @@ test('it asks the person for their own model and keys first', { timeout: 300_000
   await until('The list of providers', async () => await provider.locator('option').count() > 2);
   await shot('3-keys');
   assert.doesNotMatch(await text(), /hermes|docker|terminal|sign out|camofox|MCP|agent host/i);
-  assert.equal(existsSync(at.file('owner')), false, 'nothing asked this Mac\'s Keychain');
+  assert.equal(existsSync(at.file('owner')), false, 'without keys of its own, the app asks nothing of this Mac\'s Keychain');
   await provider.selectOption('anthropic');
   const model = page.getByLabel('Model ID', { exact: true });
   if (await model.evaluate(field => field.tagName) === 'SELECT') await model.selectOption('claude-opus-5-6');
