@@ -56,11 +56,8 @@ function main(onSecondStart: (openWindow: () => void) => void) {
   const firstStart = () => !existsSync(at.file('installed'));
 
   const signIn = signInAgain({ running: () => office, signIn: async console => keep(await owner.signIn(console)) });
-  const readKeys = (stopped: AbortSignal) => onlyWithPerson(() => {
-    const source = keySource();
-    if (!source) throw new Error('There is no key source.');
-    return source.read(owner.installation(), stopped);
-  });
+  /** Undefined when this build brings no keys. Then the Console asks the person for their own. */
+  const readKeys = (stopped: AbortSignal) => onlyWithPerson(async () => keySource()?.read(owner.installation(), stopped));
   /** The cookie the Console's own sign-in sets (oma-console/lib/server/identity). */
   const keep = (token: string) => windowSession.cookies.set({ url: consoleUrl(ports()), name: 'oma_access', value: token, path: '/',
     httpOnly: true, sameSite: 'lax', expirationDate: Date.now() / 1000 + 30 * 86_400 });
@@ -72,7 +69,7 @@ function main(onSecondStart: (openWindow: () => void) => void) {
     log, sweep: () => system.processes.stopLeftovers(at.dir, log),
     async prepare(signal): Promise<StartRequest> {
       const first = firstStart(), payload = await onlyWithPerson(ownPayload);
-      // Before anything heavy starts: when the server says no, the person knows in seconds.
+      // Before anything heavy starts: when there is a key server and it says no, the person knows in seconds.
       if (owner.needsKeys()) keys = await readKeys(signal);
       const sandbox = system.sandbox.find(payload);
       // Agents still think, write and use their tools, but no command of theirs runs without it.

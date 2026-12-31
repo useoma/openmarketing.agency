@@ -6,6 +6,7 @@ import { providerAuthRequest, providerAuthStarted, providerAuthStatus } from "@/
 import type { ModelCatalog } from "@/lib/settings/model-catalog";
 import { loadModelCatalog, workspaceRequest, WorkspaceRequestError } from "@/lib/server/agent/agent-workspace";
 import { ApiError } from "@/lib/server/shared/api-error";
+import { isDesktop } from "@/lib/server/shared/desktop";
 import { json, readJson, sameOriginPost } from "@/lib/server/shared/http";
 
 type Owner = () => Promise<{ id: string } | null>;
@@ -46,6 +47,11 @@ export async function modelCatalogResponse(
   getOwner: Owner, load: (refresh: boolean) => Promise<ModelCatalog | undefined> = loadModelCatalog, refresh = false,
 ) {
   if (!await getOwner()) return json({ error: "Sign in to choose a model." }, 401);
-  const catalog = await load(refresh);
+  let catalog = await load(refresh);
+  // The desktop app shows this list seconds after its first start, while the agent may still be loading its parts.
+  for (let more = refresh || !isDesktop() ? 0 : 5; !catalog && more > 0; more--) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    catalog = await load(refresh);
+  }
   return catalog ? json(catalog) : json({ error: "The agent couldn’t list its providers. Check that it’s running." }, 503);
 }

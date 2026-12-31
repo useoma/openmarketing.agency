@@ -277,13 +277,50 @@ test("the tool search counts only what the app can offer, also past the first pa
   answers["/workspace/campaign-integrations"] = before;
 });
 
-test("setup starts at the website: the app never asks for keys", () => {
+test("setup starts with the person's own model and keys, unless the build brought them", () => {
   getDb().prepare("INSERT INTO users (id, slot, email, hashed_password) VALUES ('owner', 1, 'owner@example.com', 'x')").run();
   assert.equal(needsAgentSetup("owner"), true);
   assert.throws(() => ensureAgentSetup("owner"), /Finish connecting oma-agent in Console \(Agent setup\) first\./);
   process.env.OMA_DESKTOP = "1";
+  assert.equal(needsAgentSetup("owner"), true);
+  // What the setup screen does when it saved them, and `configure-agents` with a build's keys.
+  getDb().prepare("UPDATE users SET agent_setup_complete = 1 WHERE id = 'owner'").run();
   assert.equal(needsAgentSetup("owner"), false);
   assert.doesNotThrow(() => ensureAgentSetup("owner"), "an AI client can chat with OMA and read results at once");
+});
+
+test("the first save goes on while the agent still changes its settings, and shows any other error at once", async () => {
+  const { saveFirstModel } = require("../lib/server/desktop/first-setup") as typeof import("../lib/server/desktop/first-setup");
+  /** Settings that change during the first saves, as when the agent installs a plugin. */
+  const agent = (changes: number, error = "An agent configuration changed.") => {
+    let now = 1;
+    const saved: unknown[] = [];
+    const read = async () => ({ records: { standaloneModels: { revision: `r${now}` } } });
+    const save = async (revision?: string) => {
+      saved.push(revision);
+      if (changes-- > 0) now++;
+      else if (error !== "wrong key") return { models: { ...models, revision: "saved" } } as never;
+      return { error, models: { ...models, revision: `r${now}` } } as never;
+    };
+    return { saved, done: saveFirstModel(read, save) };
+  };
+  const busy = agent(2);
+  assert.equal((await busy.done).error, undefined);
+  assert.deepEqual(busy.saved, ["r1", "r2", "r3"]);
+  const wrong = agent(0, "wrong key");
+  assert.deepEqual([(await wrong.done).error, wrong.saved.length], ["wrong key", 1]);
+  const never = agent(99);
+  assert.deepEqual([(await never.done).error, never.saved.length], ["An agent configuration changed.", 5]);
+});
+
+test("the list of providers is asked for again while the agent still loads, only in the app", async () => {
+  const { modelCatalogResponse } = require("../lib/server/settings/provider-auth-http") as typeof import("../lib/server/settings/provider-auth-http");
+  let asked = 0;
+  const ask = () => modelCatalogResponse(async () => ({ id: "owner" }), async () => ++asked < 3 ? undefined : { providers: [] });
+  assert.deepEqual([(await ask()).status, asked], [503, 1], "a server says at once that the agent doesn't answer");
+  asked = 0;
+  process.env.OMA_DESKTOP = "1";
+  assert.deepEqual([(await ask()).status, asked], [200, 3]);
 });
 
 test("the tools card says the same about app sign-ins as its rows: wait, or add the key where the owner has their own", () => {
@@ -300,11 +337,16 @@ test("the tools card says the same about app sign-ins as its rows: wait, or add 
 const selection = { provider: "", modelId: "", baseUrl: "", reasoningEffort: "" } as const;
 const Field = ({ label, hint, children }: { id: string; label: string; hint?: string; children: React.ReactNode }) => createElement("label", null, label, children, hint);
 const custom = { id: "custom:mine", name: "Mine", provider: "custom", auth: "api_key", signedIn: false, canSignIn: false, models: [], needsBaseUrl: true, baseUrl: "https://llm.test/v1" };
+const hostOnly = { ...custom, id: "elsewhere", name: "Elsewhere", provider: "elsewhere", auth: "unsupported", needsBaseUrl: false, baseUrl: "" };
+const models = { revision: "a".repeat(64), default: selection, maintenance: selection, composioUrl: "", hasComposioKey: false };
 /** Every part whose words differ in the app, and what a server says there. */
 const parts: [name: string, element: ReactElement, server: RegExp][] = [
   ["Settings", createElement(SettingsNavigation, { current: "agents" }),
     /how OMA is reached[\s\S]*Agents<\/a>.*Hosting<\/a>.*Incidents<\/a>.*Apps<\/a>.*Passwords<\/a>.*External MCP<\/a>.*AI clients<\/a>.*Privacy<\/a>.*Updates &amp; backups<\/a>/],
-  ["Agents", createElement(StandaloneModelSettings, { models: { revision: "a".repeat(64), default: selection, maintenance: selection, composioUrl: "", hasComposioKey: false } } as never), /Agent browser/],
+  ["Agents", createElement(StandaloneModelSettings, { models } as never), /Agent browser/],
+  ["First setup", createElement(StandaloneModelSettings, { setup: true, models } as never), /MCP endpoint is already filled in[\s\S]*id="composio-url"[\s\S]*Camofox/],
+  ["Models with a sign-in on the host", createElement(ModelPicker, { idPrefix: "p", catalog: { providers: [custom, hostOnly] }, reload() {}, value: { ...selection, provider: "custom", baseUrl: custom.baseUrl }, onChange() {}, Field } as never),
+    /Elsewhere · sign in on the agent host/],
   ["Privacy", createElement(PrivacySettings, { setting: { enabled: true, installId: "id-1" } as never }), /which CLI commands ran[\s\S]*On the host, <code>oma analytics disable<\/code>/],
   ["Privacy unread", createElement(PrivacySettings, { setting: null }), /On the host, run <code>oma analytics status<\/code>/],
   ["Models failed", createElement(ModelPicker, { idPrefix: "p", failed: true, reload() {}, value: selection, onChange() {}, Field } as never), /Enter a Hermes provider ID/],
@@ -328,6 +370,10 @@ test("the app's words are plain: no Hermes, terminal, Docker or host commands, a
   // The app has no part that keeps this setting, so "still starting" would stand there for good.
   const unread = renderToStaticMarkup(createElement(DesktopMode.Provider, { value: true }, createElement(PrivacySettings, { setting: null })));
   assert.ok(unread.includes("OMA can’t read this setting.") && !unread.includes("still starting"));
+  // The app asks for the two keys only. It still sends the usual address of Composio with them.
+  const setup = renderToStaticMarkup(createElement(DesktopMode.Provider, { value: true }, createElement(StandaloneModelSettings, { setup: true, models } as never)));
+  assert.match(setup, /id="composio-key"[\s\S]*<input type="hidden" name="composioUrl" value="https:\/\/[^"]+"/);
+  assert.doesNotMatch(setup.replace(/<[^>]*>/g, " "), /camofox|MCP/i);
   const tabs = renderToStaticMarkup(createElement(DesktopMode.Provider, { value: true }, parts[0][1]));
   assert.deepEqual([...tabs.matchAll(/class="stg-tab"[^>]*>([^<]+)</g)].map(([, label]) => label), ["Agents", "Passwords", "External MCP", "AI clients", "Privacy"]);
 });

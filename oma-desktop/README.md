@@ -41,6 +41,8 @@ npm run stage -- --agent <unpacked bundle> --console ../oma-console
 OMA_DESKTOP_DIR=/private/tmp/oma-dev OMA_DESKTOP_DEV_SETTINGS=<private JSON file> npm start
 ```
 
+Without `OMA_DESKTOP_DEV_SETTINGS` it asks for your keys, as the installed app does.
+
 OMA copies the agent and the Console once for each build of them. After a change of something else in them, such as only
 `.owner-bootstrap`, start with a new `OMA_DESKTOP_DIR`, or the old copy runs.
 
@@ -83,7 +85,23 @@ Without `sandboxRuntime` agents can think and write, but none of their commands 
 
 ## Keys
 
-People never see a question about AI or tool keys. At the first start the app asks for them once:
+People use their own keys. At the first start the Console shows the server version's setup screen (`/agent-setup`): the provider and the
+model, its key or a sign-in, and a Composio key. Later all of it is in Settings -> Agents. The keys go to the agents, as on a server, and
+the app never sees them.
+
+**A build that brings its own keys** doesn't ask. A test build does this, with a file of the one person who tests it
+(`packaging/README.md`), and so does a start from the source with `OMA_DESKTOP_DEV_SETTINGS`. The file is the JSON object that OMA Cloud sends
+to a new machine with `oma configure-agents` (`docs/hosting-controller.md`), up to 4 KB. With `hostKeys` Settings doesn't show the
+model and the keys:
+
+```json
+{"provider": "…", "modelId": "…", "baseUrl": "https://…", "modelKey": "…", "composioUrl": "https://…", "composioKey": "…", "hostKeys": true}
+```
+
+The app hands these keys to the agents at the first start and keeps no copy. When it can't read them, it shows "OMA couldn't start" with "Try
+again", never an empty OMA.
+
+**A key server**, with `keyServer` in `package.json`, is a third way. No build uses it, and no such server exists. The app would ask it once:
 
 ```
 POST <keyServer>/v1/desktop/installations
@@ -91,22 +109,11 @@ Authorization: Bearer <a random secret of this installation, 64 hexadecimal char
 {"installationId": "<UUID>", "appVersion": "1.0.0", "platform": "darwin", "arch": "arm64"}
 ```
 
-`200` has the JSON object that OMA Cloud sends to a new machine with `oma configure-agents` (`docs/hosting-controller.md`), up to 4 KB:
-
-```json
-{"provider": "…", "modelId": "…", "baseUrl": "https://…", "modelKey": "…", "composioUrl": "https://…", "composioKey": "…", "hostKeys": true}
-```
-
-**This server doesn't exist yet.** It has to keep the first secret it sees for an installation and refuse another one, give each installation
-keys of its own with a spending limit, and answer the same request again with the same keys, because the first answer can get
-lost. When an installation loses its secret, for example because the person didn't let a new version use the Keychain, it makes a new
-secret and a new `installationId` together. The server then sees one more installation that it doesn't know, never the old one with
-another secret, and can't tell it from a new computer. The app asks again only when its agents have no keys yet. The request proves only that it is the same installation as before, not who the person is. Who may get keys, for example
-after a sign-in or a payment, is still to be decided.
-
-The app hands the keys to the agents and keeps no copy. When the server can't be reached, for example because the Wi-Fi isn't up yet
-after a login, or answers 408, 425, 429 or 5xx, the app asks three more times, after 1, 5 and 15 seconds. Then, and at once after any
-other answer without keys, it shows "OMA couldn't start" with "Try again", never an empty OMA.
+`200` has the same JSON object. The server has to keep the first secret it sees for an installation and refuse another one, give each
+installation keys of its own with a spending limit, and answer the same request again with the same keys, because the first answer can get
+lost. An installation that loses its secret makes a new secret and a new `installationId` together, so the server sees one more installation
+and never an old one with another secret. When the server can't be reached or answers 408, 425, 429 or 5xx, the app asks three more times,
+after 1, 5 and 15 seconds. Any other answer without keys leads to the error page at once.
 
 ## Usage data
 
@@ -124,8 +131,8 @@ password that it doesn't keep, and signs the window in at each start. For that i
 the session as the Console's own sign-in does. So the owner may change the email and the password: the app never needs them, and never
 sets them back. A new password ends every connection that the owner made to OMA, so that is only the owner's to do.
 
-The installation's secret (see Keys) is in the system's key store (Electron `safeStorage`). The app needs it only until the agents have
-their keys, so later starts don't ask the key store. When the key store doesn't give the secret back, the app makes a new installation and
+The installation's secret is only for a build that brings its own keys (see Keys). It is in the system's key store (Electron
+`safeStorage`). The app needs it only until the agents have their keys, so later starts don't ask the key store. When the key store doesn't give the secret back, the app makes a new installation and
 asks the key store to keep that one. If it refuses that too, the secret is kept in `.oma/desktop/owner.json`, which only this user can
 read, like the agents' own keys. So after "Deny" the app asks at most once more, and never again at a later start.
 

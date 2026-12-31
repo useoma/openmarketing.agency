@@ -11,10 +11,12 @@ import { skippedLine } from "@/lib/publications/skip-reasons";
 import type { ComposioSignIn } from "@/lib/campaigns/campaign-tools-view";
 import { completeAgentSetup, needsAgentSetup, requireAgentSetup } from "@/lib/server/agent/agent-setup";
 import { hostKeysMessage, hostSuppliesKeys } from "@/lib/server/settings/host-keys";
+import { isDesktop } from "@/lib/server/shared/desktop";
 import { addCampaignToolWithConnection, applyCampaignInstructions, readInstructionsVersion, requestComposioSignIn, saveCampaignInstructions, saveCampaignIntegrationConnection, undoCampaignInstructions, updateCampaignAppLogin, updateCampaignIntegrations, type CampaignInstructions, type InstructionsVersionDetail, type IntegrationBinding } from "@/lib/server/agent/agent-workspace";
 import { isProjectSetupComplete, readProjectSetup } from "@/lib/server/onboarding/project-setup";
 import { prepareCampaignDashboard } from "@/lib/server/results/analytics";
-import { changeCampaignRunState, saveCampaignPlan, syncCampaignAgents, syncCampaignTools, workspaceId, approveWorkspacePublication, listWorkspacePublications, publicationRevision, brandUpdate, knowledgeUpdate, playbookUpdate, saveCampaignConfiguration, saveCampaignMode, saveStandaloneModel, saveWorkspaceRecord, WorkspaceRequestError, type CampaignConfigurationResult, type StandaloneModelResult, type WorkspaceEdit } from "@/lib/server/agent/agent-workspace";
+import { changeCampaignRunState, loadAgentWorkspace, saveCampaignPlan, syncCampaignAgents, syncCampaignTools, workspaceId, approveWorkspacePublication, listWorkspacePublications, publicationRevision, brandUpdate, knowledgeUpdate, playbookUpdate, saveCampaignConfiguration, saveCampaignMode, saveStandaloneModel, saveWorkspaceRecord, WorkspaceRequestError, type CampaignConfigurationResult, type StandaloneModelResult, type WorkspaceEdit } from "@/lib/server/agent/agent-workspace";
+import { saveFirstModel } from "@/lib/server/desktop/first-setup";
 
 export async function saveWorkspaceEdit(
   collection: WorkspaceEdit,
@@ -409,13 +411,14 @@ export async function saveStandaloneModelAction(
 ): Promise<StandaloneModelResult> {
   const user = await requireUser();
   if (hostSuppliesKeys()) return { error: hostKeysMessage };
-  const result = await saveStandaloneModel({
-    revision: form.get("revision"), provider: form.get("provider"), modelId: form.get("modelId"), baseUrl: form.get("baseUrl"),
+  const save = (revision: unknown = form.get("revision")) => saveStandaloneModel({
+    revision, provider: form.get("provider"), modelId: form.get("modelId"), baseUrl: form.get("baseUrl"),
     modelKey: form.get("modelKey"),
     reasoningEffort: form.get("reasoningEffort"),
     speed: form.get("speed") ?? undefined,
     composioUrl: form.get("composioUrl") ?? "", composioKey: form.get("composioKey") ?? "",
   }, { requireKey: setup || needsAgentSetup(user.id), requireComposio: true });
+  const result = await (setup && isDesktop() ? saveFirstModel(loadAgentWorkspace, save) : save());
   if (result.models && !result.error) {
     completeAgentSetup(user.id);
     revalidatePath("/settings");

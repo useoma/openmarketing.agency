@@ -7,7 +7,7 @@
   "description": "Open Marketing Agency for the desktop",
   "license": "Apache-2.0",
   "main": "dist/main/main.js",
-  "//keyServer": "The https:// address that gives an installation its keys (README.md). Empty: only a developer's start works.",
+  "//keyServer": "The https:// address that gives an installation its keys (README.md). Empty: the person gives their own.",
   "keyServer": "",
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/copy-pages.mjs",
