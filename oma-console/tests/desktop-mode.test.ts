@@ -289,6 +289,16 @@ test("setup starts with the person's own model and keys, unless the build brough
   assert.doesNotThrow(() => ensureAgentSetup("owner"), "an AI client can chat with OMA and read results at once");
 });
 
+test("the list of providers is asked for again while the agent still loads, only in the app", async () => {
+  const { modelCatalogResponse } = require("../lib/server/settings/provider-auth-http") as typeof import("../lib/server/settings/provider-auth-http");
+  let asked = 0;
+  const ask = () => modelCatalogResponse(async () => ({ id: "owner" }), async () => ++asked < 3 ? undefined : { providers: [] });
+  assert.deepEqual([(await ask()).status, asked], [503, 1], "a server says at once that the agent doesn't answer");
+  asked = 0;
+  process.env.OMA_DESKTOP = "1";
+  assert.deepEqual([(await ask()).status, asked], [200, 3]);
+});
+
 test("the tools card says the same about app sign-ins as its rows: wait, or add the key where the owner has their own", () => {
   const row = { id: "reddit", name: "Reddit", composio: "reddit", local: false, binding: null, explicit: false, deployments: [], external_endpoints: [], applied: true };
   const card = (more: object) => widget("tool-connections", { configured: false, campaign_id: "demo", revision: "a".repeat(64), connections: {}, integrations: [row], ...more }).words();

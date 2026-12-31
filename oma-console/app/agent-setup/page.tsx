@@ -11,7 +11,7 @@ import { Suspense } from "react";
 
 import { logoutAction } from "@/app/actions/auth";
 import { OmaLogo } from "@/components/shared/oma-logo";
-import { DesktopMode } from "@/components/shell/desktop-mode";
+import { DesktopModeProvider } from "@/components/shell/desktop-mode";
 import { StandaloneModelSettings } from "@/components/settings/standalone-model-settings";
 import { requireUser } from "@/lib/auth/dal";
 import { needsAgentSetup } from "@/lib/server/agent/agent-setup";
@@ -37,7 +37,7 @@ async function AgentSetup() {
       <p className="ds-warn" data-tone="bad" role="alert">{error ?? plain("Both agents must be available. Check that oma-agent is running and reload this page.")}</p>
     );
   }
-  return <DesktopMode.Provider value={isDesktop()}><StandaloneModelSettings setup models={records.standaloneModels} /></DesktopMode.Provider>;
+  return <DesktopModeProvider value={isDesktop()}><StandaloneModelSettings setup models={records.standaloneModels} /></DesktopModeProvider>;
 }
 
 export default function AgentSetupPage() {
