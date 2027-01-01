@@ -3,7 +3,7 @@
 "use client";
 
 import { useId, useState, useSyncExternalStore } from "react";
-import { Select, type SelectOption } from "@/components/design-system";
+import { DateField, Select, type SelectOption } from "@/components/design-system";
 import {
   isOneTimeSchedule, localScheduleInput, readScheduleDraft, scheduleFromDraft, scheduleUnits, scheduleWeekdays,
   type ScheduleDraft,
@@ -79,13 +79,13 @@ export function CampaignJobScheduleFields({ job, disabled }: {
       }} />
     </div>
     {"time" in draft && <label className={labelClass}>Time of day
-      <input className="ds-input" type="time" required value={draft.time} onChange={(event) => setDraft({ ...draft, time: event.target.value })} />
+      <DateField className="ds-input" timeOnly required value={draft.time} onChange={(time) => setDraft({ ...draft, time })} />
     </label>}
     {draft.kind === "weekly" && <fieldset className="grid gap-1.5" aria-describedby={dayError ? `${id}-days-error` : undefined}>
       <legend className="text-sm font-medium">Days of the week</legend>
       <div className="grid grid-cols-2 gap-1 text-sm sm:grid-cols-3">
         {scheduleWeekdays.map((day, index) => <label key={day} className="flex min-h-11 items-center gap-2">
-          <input type="checkbox" className="size-4 accent-primary" checked={draft.days.includes(index)}
+          <input type="checkbox" className="size-4" checked={draft.days.includes(index)}
             ref={index === 0 ? (input) => { input?.setCustomValidity(dayError); } : undefined}
             onChange={(event) => {
               const days = event.target.checked ? [...draft.days, index].sort((a, b) => a - b) : draft.days.filter((day) => day !== index);
@@ -115,10 +115,10 @@ export function CampaignJobScheduleFields({ job, disabled }: {
     {draft.kind === "delay" && <p className={helpClass}>The delay starts when the schedule is applied to the agent. The job can expire while the campaign is paused.</p>}
     {draft.kind === "once" && <div className="grid gap-1.5">
       <label className={labelClass}>Run date and time
-        <input className="ds-input" type="datetime-local" step={1} required value={localTime} aria-invalid={invalidLocalTime || undefined}
+        <DateField className="ds-input" step={1} required value={localTime} aria-invalid={invalidLocalTime || undefined}
           aria-describedby={`${id}-local-time${invalidLocalTime ? ` ${id}-local-error` : ""}`}
           ref={(input) => { input?.setCustomValidity(invalidLocalTime ? localTimeError : ""); }}
-          onChange={(event) => setDraft({ ...draft, localTime: event.target.value })} />
+          onChange={(value) => setDraft({ ...draft, localTime: value })} />
       </label>
       <p id={`${id}-local-time`} className={helpClass}>If a time occurs twice when clocks change, use a UTC offset in Custom schedule.</p>
       {invalidLocalTime && <p id={`${id}-local-error`} className="text-sm text-destructive">{localTimeError}</p>}

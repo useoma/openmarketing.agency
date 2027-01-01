@@ -222,7 +222,14 @@
         "owner",
         "skip"
       ],
-      "description": "Directories that list the product for free only while their badge is on its site, as the owner chose before the first start: OMA adds every badge with one pull request to the site's repository through GitHub (github), the owner adds each badge from the code on its listing's approval card (owner), or OMA leaves those directories out (skip). Not set: badge directories wait for GitHub."
+      "description": "Directories that list the product for free only while their badge is on its site, as the owner chose before the first start: OMA adds the badges with pull requests of up to five to the site's repository through GitHub (github), the owner adds each badge from the code on its listing's approval card (owner), or OMA leaves those directories out (skip). Not set: badge directories wait for GitHub."
+    },
+    "badge_limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 10,
+      "description": "The most directory badges OMA adds to the product's site, the directories with the highest Domain Rating first. Directories past it are left out."
     },
     "lifecycle_state": {
       "enum": [

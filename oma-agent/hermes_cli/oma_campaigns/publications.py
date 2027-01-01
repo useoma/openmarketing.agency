@@ -68,6 +68,8 @@ CAPTCHA_DIRECTORIES = ("ask", "skip")
 # request through GitHub (github), the owner adds each from its listing's approval card (owner), or OMA leaves them
 # out (skip). Not chosen: they wait for GitHub, as before the choice existed.
 BADGE_DIRECTORIES = ("github", "owner", "skip")
+# The most directory badges on the product's site, until the owner sets another number.
+DEFAULT_BADGE_LIMIT, MAX_BADGE_LIMIT = 10, 50
 REPLY_APPROVAL = ("approve", "auto")
 # Brand facts a person supplied for listing forms, shared by every directory in the campaign.
 LISTING_FACTS = "listing-facts.json"
@@ -1457,12 +1459,20 @@ def _try_enqueue(home: Path, directory: Path, config: dict, record: dict) -> dic
     return record
 
 
+def _card_badges(config: dict) -> str:
+    """The badge route a listing's card follows. In the listings play GitHub badges go in batches, never card by card."""
+    route = badge_route(config)
+    # As kickoff.campaign_play: the saved play, else the one the campaign's ID names.
+    play = str(config.get("play") or "") or re.sub(r"-\d+$", "", str(config.get("id") or ""))
+    return "batch" if route == "github" and play == "directory-listings" else route
+
+
 def card_body(config: dict, view: dict) -> str:
     """What a delivery card tells its publisher about sending this publication."""
     listing, media = view["kind"] in SUBMISSION_KINDS, view["content"].get("media") or []
     return _task_body(view["id"], view["revision"], directory_listing=listing, web_listing=listing and not _routed_listing(view),
                       launch_platform=view["platform"] if view["kind"] == LAUNCH_KIND else None, listing_platform=view["platform"],
-                      captcha=config.get("captcha_directories", "ask"), badges=badge_route(config),
+                      captcha=config.get("captcha_directories", "ask"), badges=_card_badges(config),
                       pull_request=view["kind"] == PULL_REQUEST_KIND, message=mail_guard.route(view),
                       film_upload=launch_film.film_item(view) is not None, film_cover=any(item.get("role") == "cover" for item in media),
                       campaign_files=any(item.get("preview") for item in media))
@@ -1939,12 +1949,17 @@ def captcha_directories(home: Path, campaign_id: str) -> str:
 
 
 def badge_route(config: dict) -> str:
-    """How badge directories go now: ``github`` (GitHub connected, so one badge pull request), ``wait`` (GitHub
+    """How badge directories go now: ``github`` (GitHub connected, so badges go in pull requests), ``wait`` (GitHub
     chosen or nothing chosen, and GitHub not connected yet), ``owner`` or ``skip``."""
     value = config.get("badge_directories")
     if value in ("owner", "skip"):
         return value
     return "github" if "github" in _connected_platforms(config) else "wait"
+
+
+def badge_limit(config: dict) -> int:
+    value = config.get("badge_limit")
+    return value if type(value) is int and 1 <= value <= MAX_BADGE_LIMIT else DEFAULT_BADGE_LIMIT
 
 
 def campaign_badge_route(home: Path, campaign_id: str) -> str:
@@ -1957,7 +1972,7 @@ def campaign_badge_route(home: Path, campaign_id: str) -> str:
 
 def with_publishing(config: dict, settings: dict) -> dict:
     """The campaign record with these publishing settings (``replies``, ``captcha_directories``,
-    ``badge_directories``). Choosing GitHub for badges adds it to the campaign's tools, so the campaign's Connections
+    ``badge_directories``, ``badge_limit``). Choosing GitHub for badges adds it to the campaign's tools, so the campaign's Connections
     ask for it before the badge pull request is needed."""
     from hermes_cli.oma_campaigns.connection_state import selected_ids
 

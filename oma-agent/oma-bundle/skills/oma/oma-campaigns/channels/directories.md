@@ -29,7 +29,10 @@ channel: see [launch boards](launch_directories.md).
   the brand's agent, from approved copy.
 
 ## Limits
+- A GitHub list is a directory whose listing is a pull request: one per list, one a day at most, by its contributing guide
+  ([GitHub lists](../plays/directory-listings/rules.md#github-lists)).
 - One listing per directory; corrections through the directory's edit page with OMA's own account.
+- Badges only for directories worth one, on the site's "Featured on" page ([badges and images](../plays/directory-listings/rules.md#badges-and-images)).
 - Badges and backlinks on the product site only through a pull request saved for approval, after OMA has reached the
   directory's submit page.
 

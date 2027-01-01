@@ -14,6 +14,7 @@ The app contains these programs, each under its own license. The full texts are 
 | sandbox-runtime | Apache-2.0, `sandbox-runtime.txt` | https://github.com/anthropics/sandbox-runtime |
 | FFmpeg, FFprobe (with x264 and x265) | GPL-3.0, `ffmpeg.txt` | https://ffmpeg.org/download.html, build scripts: https://git.martin-riedl.de/ffmpeg/build-script |
 | Git | GPL-2.0, `git.txt` | https://github.com/git/git, build scripts: https://github.com/desktop/dugite-native |
+| PowerShell (on Windows) | MIT, `powershell.txt`, and others in its `ThirdPartyNotices.txt` | https://github.com/PowerShell/PowerShell |
 | uv | Apache-2.0 or MIT, `uv.txt` | https://github.com/astral-sh/uv |
 | ripgrep | MIT or Unlicense | https://github.com/BurntSushi/ripgrep |
 | GitHub CLI | MIT | https://github.com/cli/cli |

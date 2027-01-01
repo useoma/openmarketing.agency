@@ -1,4 +1,4 @@
-"""Behaviour contracts of physical-product-video's storyboard: every mistake is found at once and said with its fix, and a good
+"""Behaviour contracts of product-video's storyboard: every mistake is found at once and said with its fix, and a good
 storyboard becomes a plan whose cuts sit on the beat. No network, no picture library, no render."""
 
 import copy
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-FUNCTION = Path(__file__).resolve().parents[2] / "oma-bundle" / "skills" / "functions" / "physical-product-video"
+FUNCTION = Path(__file__).resolve().parents[2] / "oma-bundle" / "skills" / "functions" / "product-video"
 sys.path.insert(0, str(FUNCTION / "scripts"))
 
 from sv import brand as brands
@@ -342,7 +342,7 @@ def test_a_stretch_of_music_with_a_long_pause_is_not_used(tmp_path):
 
 
 def test_the_skill_documents_every_scene_and_its_example_passes():
-    text = (FUNCTION / "SKILL.md").read_text(encoding="utf-8")
+    text = (FUNCTION / "references/scenes.md").read_text(encoding="utf-8")
     for name in [*sb.KINDS, *sb.ACTIONS]:
         assert f"`{name}`" in text
     data = json.loads(re.search(r"```json\n(.*?)```", text, re.DOTALL).group(1))
@@ -353,9 +353,9 @@ def test_the_skill_documents_every_scene_and_its_example_passes():
 def test_every_type_made_with_scenes_has_a_recipe_whose_storyboards_pass():
     """The table and the recipes name the same types, and an agent that starts from a recipe starts from a storyboard
     that can be made: it opens on the point in five words or fewer and closes with the brand."""
-    table = (FUNCTION / "SKILL.md").read_text(encoding="utf-8").split("## Video types\n")[1].split("\n## ")[0]
+    table = (FUNCTION / "references/kinds/physical.md").read_text(encoding="utf-8").split("## Video types\n")[1].split("\n## ")[0]
     made_with_scenes = {name for name, how in re.findall(r"(?m)^\| `([\w-]+)` \| ([^|]+) \|", table) if "scenes" in how}
-    recipes = {file.stem: file.read_text(encoding="utf-8") for file in (FUNCTION / "references" / "types").glob("*.md")}
+    recipes = {file.stem: file.read_text(encoding="utf-8") for file in (FUNCTION / "references/types/physical").glob("*.md")}
     assert made_with_scenes and made_with_scenes <= set(recipes)
     assert set(recipes) <= set(re.findall(r"(?m)^\| `([\w-]+)` \|", table))
     for name in made_with_scenes:

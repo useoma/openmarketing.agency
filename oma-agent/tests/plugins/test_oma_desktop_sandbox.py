@@ -40,7 +40,7 @@ RUNTIME = next((path for path in (Path(os.environ.get("OMA_DESKTOP_SRT") or REPO
 pytestmark = [pytest.mark.platforms("macos"),
               pytest.mark.skipif(RUNTIME is None, reason="run `npm ci` in oma-desktop/packaging/sandbox-runtime first")]
 
-if sys.platform == "darwin":
+if sys.platform in ("darwin", "win32"):  # the Windows tests have the same world
     import hermes_cli.oma_broker as broker_package
     from agent.terminal_env_provider import ShellScript
     from hermes_cli.oma_broker import addresses, audit, webproxy
@@ -138,7 +138,7 @@ class Mac:
     def __init__(self, patch: pytest.MonkeyPatch, temp: Path | None = None) -> None:
         """The sessions get their folders in *temp*, or in a folder of its own."""
         # The name of a socket may have 104 characters, and some temporary folders are long.
-        short = None if len(tempfile.gettempdir()) < 60 else "/tmp"  # no-tmp: ok — see above
+        short = None if sys.platform == "win32" or len(tempfile.gettempdir()) < 60 else "/tmp"  # no-tmp: ok — see above
         self.folder = Path(tempfile.mkdtemp(prefix="oma-d-", dir=short)).resolve()
         self.patch, self.root = patch, self.folder / "OMA data" / ".oma" / "agent"  # as on a Mac, with a space
         self.temp, self.state = temp or self.folder / "t", self.folder / "state"
@@ -184,9 +184,12 @@ class Mac:
         self.gate_port, self.proxy_port = _free_port(), _free_port()
         self.broker = Broker(self.folder / "run", root=self.root, gate_port=self.gate_port, proxy_port=self.proxy_port)
         self.broker.start()
-        self.launcher = DesktopLauncher(self.settings(), slot_wait=0)
+        self.launcher = self.make_launcher()
         patch.setattr(provider_module, "launcher", lambda: self.launcher)
         self.shells: list = []
+
+    def make_launcher(self) -> DesktopLauncher:
+        return DesktopLauncher(self.settings(), slot_wait=0)
 
     def settings(self, **changes) -> DesktopSettings:
         from pm import installed_package

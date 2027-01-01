@@ -170,7 +170,7 @@ class Linter:
         inproc = LINTERS_INPROC.get(ext)
         if inproc is not None:
             if content is None:
-                read_result = self.shell.run(f"cat {self.shell.quote(path)} 2>/dev/null")
+                read_result = self.shell.cat(path)
                 if read_result.exit_code != 0:
                     return LintResult(skipped=True, message=f"Failed to read {path} for lint")
                 content = read_result.stdout or ""

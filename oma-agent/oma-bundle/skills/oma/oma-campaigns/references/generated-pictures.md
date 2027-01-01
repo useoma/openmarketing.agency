@@ -2,7 +2,7 @@
 
 New pictures for a still post, made by a connected tool from the brand's real photos. The play's rules and limits win over this file. Prices, models and tool names were read on 1 January 2027 in public documentation. No picture was made or paid for with them: try a new model on one picture first.
 
-**Gemini, two ways.** `GEMINI_GENERATE_IMAGE` takes only words: use it for every picture without the product, and never for the product itself. Google's own picture models, called Nano Banana, do take photos when a connected tool runs them, and are a good first choice there.
+**Gemini, two ways.** `GEMINI_GENERATE_IMAGE` takes only words. Use it only when the owner picked Gemini for pictures, for pictures without the product, and never for the product itself. Otherwise the tool they picked makes those too. Google's own picture models, called Nano Banana, do take photos when a connected tool runs them, and are a good first choice there.
 
 ## Before the go-ahead
 1. **The connection:** the tool the owner picked for pictures at the setup, which may be another than the one for videos. With more than one, the same order as for [videos](generated-video.md#which-connection).

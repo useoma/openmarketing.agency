@@ -61,9 +61,9 @@ plays:
     api_posts_only: []
     path: plays/clips/play.yaml
   - id: directory-listings
-    version: 9
+    version: 10
     name: Public Directory Listings
-    summary: List the product on every free public directory that fits it, highest Domain Rating first, with nothing for the owner to do but approve. OMA finds where the product is already listed, builds the shortlist from the catalog and a web search, writes one checked copy deck and then each directory's own form from it in different words, makes the logo, cover and screenshot kit from real captures, keeps one account per directory on the brand's inbox, clears confirmations, codes and CAPTCHAs itself, submits five listings on the first day and three a day after, corrects existing listings, and checks every week that each listing is live and links to the product.
+    summary: List the product on every free public directory that fits it, highest Domain Rating first, with nothing for the owner to do but approve. OMA finds where the product is already listed, builds the shortlist from the catalog and a web search, writes one checked copy deck and then each directory's own form from it in different words, makes the logo, cover and screenshot kit from real captures, keeps one account per directory on the brand's inbox, clears confirmations, codes and CAPTCHAs itself, submits five listings on the first day and three a day after, corrects existing listings, and checks every week that each listing is live and links to the product. Badges go only to directories worth one, ten at most, on a "Featured on" page. It never runs out, because OMA keeps searching for more places in nine ways, among them GitHub lists that take new entries as pull requests.
     product_types:
       - saas
       - devtool
@@ -132,7 +132,7 @@ plays:
     api_posts_only: []
     path: plays/product-hunt-launch/play.yaml
   - id: product-social
-    version: 22
+    version: 27
     name: Social Videos & Posts
     summary: Show what a brand sells (a physical product, an app or files, or work done for people) in vertical videos (Reels, Shorts and TikToks), carousels and single images. A scout finds the formats and posts that are rising now, also at competitors, and each video, carousel and image is the brand's own version of one. Videos are made from the brand's own photos, clips, files and screens and from generated pictures and clips, by a connected video tool when there is one. Every video starts from a finished script, moves, has licensed music and is compared with the brand's own pictures before it is saved for approval. Answer the comments, send orders, bookings and refunds to private support, change the mix by what people watch and save.
     product_types:

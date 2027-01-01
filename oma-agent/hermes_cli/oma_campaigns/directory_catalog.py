@@ -9,6 +9,7 @@ browser like a catalog entry.
 from copy import deepcopy
 from datetime import datetime, timezone, UTC
 from functools import lru_cache
+from hashlib import sha256
 from importlib.resources import files
 import json
 import os
@@ -99,16 +100,44 @@ def _https(url: object, what: str) -> tuple[str, str]:
     return url, host.removeprefix("www.")
 
 
+# A list on GitHub that takes new entries as pull requests. GitHub holds many, so each goes by its repository.
+PULL_REQUEST = "pull_request"
+# GitHub's own pages, which look like an owner's name in an address.
+_GITHUB_PAGES = {"about", "apps", "collections", "contact", "customer-stories", "enterprise", "events", "explore", "features",
+                 "issues", "login", "marketplace", "notifications", "orgs", "pricing", "pulls", "search", "security",
+                 "settings", "site", "sponsors", "stars", "team", "topics", "trending", "users"}
+_REPOSITORY = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}")
+
+
+def takes_pull_requests(directory_id: object) -> bool:
+    """Whether this directory is a list on GitHub, so its listing is a pull request and it has no account or form."""
+    return isinstance(directory_id, str) and (get_directory(directory_id) or {}).get("submits_by") == PULL_REQUEST
+
+
+def _github_list(url: str) -> dict:
+    """What an added GitHub list has of its own. GitHub marks the links in a README nofollow."""
+    repository = "/".join(urlsplit(url).path.strip("/").split("/")[:2]).removesuffix(".git")
+    if not _REPOSITORY.fullmatch(repository) or repository.split("/")[1] in (".", "..") or (
+            repository.split("/")[0].lower() in _GITHUB_PAGES):
+        raise ValueError("Give the list's repository, such as https://github.com/owner/awesome-tools.")
+    return {"id": "github-" + "--".join(re.sub(r"[^a-z0-9]+", "-", part).strip("-") for part in repository.lower().split("/")), "name": repository,
+            "website": f"https://github.com/{repository}", "submits_by": PULL_REQUEST, "free_terms": {"nofollow": True}}
+
+
 def add_directory(url: str, *, name: str | None = None, submission_url: str | None = None,
                   notes: str | None = None, domain_rating: int | None = None, cost: str = "unknown") -> dict:
-    """Add a directory that is not in the catalog, or one the catalog left out, so OMA can list there."""
+    """Add a directory that is not in the catalog, or one the catalog left out, so OMA can list there. A GitHub
+    repository is a list that takes pull requests."""
     url, host = _https(url, "directory's address")
+    github = _github_list(url) if host == "github.com" else {}
+    if github:
+        url, domain_rating = github["website"], None  # GitHub's own rating says nothing about one list
     submit = _https(submission_url, "submit page")[0] if submission_url else url
-    directory_id = re.sub(r"[^a-z0-9]+", "-", host.lower()).strip("-")
+    directory_id = github.get("id") or re.sub(r"[^a-z0-9]+", "-", host.lower()).strip("-")
     for directory in _catalog()["directories"]:
         if directory["id"] == directory_id:
             return deepcopy(directory)
-    label = (name or host).strip()
+    label = (name or github.get("name") or host).strip()
     if not label or len(label) > 120 or not label.isprintable():
         raise ValueError("Give the directory's name in at most 120 characters.")
     if notes is not None and (len(notes) > 500 or not notes.isprintable()):
@@ -124,9 +153,18 @@ def add_directory(url: str, *, name: str | None = None, submission_url: str | No
              "agent_api": None, "notes": notes or "", "added": True,
              "evidence": {"checked_on": datetime.now(UTC).date().isoformat(), "url": submit,
                           "source": "added by a campaign"}}
+    entry.update({key: github[key] for key in ("website", "submits_by", "free_terms") if github})
     path = _added_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     additions = added_directories()
+    if github:
+        # One saved under the ID an earlier version gave it keeps that ID, so its listing is never sent twice.
+        directory_id = next((key for key, saved in additions.items()
+                             if str(saved.get("website")).casefold() == github["website"].casefold()), directory_id)
+        taken = str(additions.get(directory_id, {}).get("website") or github["website"])
+        if taken.casefold() != github["website"].casefold():  # "a.b" and "a-b" read the same in an ID
+            directory_id += "-" + sha256(github["website"].casefold().encode()).hexdigest()[:8]
+        entry["id"] = directory_id
     additions[directory_id] = {**additions.get(directory_id, {}), **entry}
     temporary = path.with_name(f".{path.name}.{uuid4().hex}")
     temporary.write_text(json.dumps(additions, indent=2, sort_keys=True), encoding="utf-8")
@@ -148,6 +186,27 @@ def social_sign_in_only(directory: dict) -> bool:
     account cannot use."""
     methods = {str(method).strip().casefold() for method in directory.get("sign_in") or []}
     return bool(methods) and methods <= _SOCIAL_SIGN_IN
+
+
+# A badge is a link on the owner's site for good, so a badge directory has to give something back. shortlist.py has the
+# same rules (it runs alone, without OMA's modules).
+BADGE_MIN_RATING = 50
+BADGE_MAX_WAIT_DAYS = 30
+
+
+def badge_not_worth(directory: dict) -> str | None:
+    """Why this directory's listing is not worth its badge on the product's site, or None when it is."""
+    rating, terms = directory.get("domain_rating"), directory.get("free_terms") or {}
+    if type(rating) is not int or rating < BADGE_MIN_RATING:
+        return f"its Domain Rating is under {BADGE_MIN_RATING}" if type(rating) is int else "its Domain Rating is not known"
+    wait = terms.get("wait_days")
+    if type(wait) is int and wait > BADGE_MAX_WAIT_DAYS:
+        return f"its free queue is {wait} days long"
+    if terms.get("nofollow"):
+        return "its link to the product is nofollow"
+    if not directory.get("automation") and social_sign_in_only(directory):
+        return "it signs in only with an outside account"
+    return None
 
 
 def _words(value: str) -> list[str]:

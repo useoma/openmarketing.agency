@@ -3,7 +3,7 @@
  * leave it, and ends with the helper, also when the helper is ended by force. So nothing of an earlier run can be left once its helper is
  * gone, and what is still there under that name is certainly OMA's own.
  */
-import { claimFolder, Job } from '../../oma-cli/src/windows';
+import { claimFolder, Job, takeDriveLetters } from '../../oma-cli/src/windows';
 import { installName } from '../src/shared/layout';
 
 const nameOf = (dir: string) => `Local\\${installName(dir)}`;
@@ -28,6 +28,9 @@ export async function stopEarlierRun(dir: string, patienceMs = 8_000) {
   await until(5_000);
   return found;
 }
+
+/** After every part has stopped. Agents' commands see OMA's folder as a drive of its own, which would stay in Explorer until the computer restarts. */
+export const endRun = (dir: string) => takeDriveLetters(dir);
 
 /** Before any part starts. Without a closed folder or its own job, OMA doesn't start. */
 export function beginRun(dir: string) {

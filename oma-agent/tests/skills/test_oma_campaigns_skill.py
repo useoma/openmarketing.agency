@@ -2064,7 +2064,7 @@ def test_product_social_videos_come_from_a_role_that_can_make_them_and_reads_no_
     play = yaml.safe_load((folder / "play.yaml").read_text(encoding="utf-8"))
     roles = {role["role"]: role for role in play["roster"]}
     maker, writer = roles["video-maker"], roles["writer"]
-    assert maker["skills"][0] == "physical-product-video" and {"cinetic", "cinetic-studio"} <= set(maker["skills"])
+    assert maker["skills"][0] == "product-video" and {"cinetic", "cinetic-studio"} <= set(maker["skills"])
     assert {"terminal", "vision", "integrations"} <= set(maker["toolsets"]) and maker["untrusted_input"] is False
     assert not maker.get("reads") and not {"web", "browser"} & set(maker["toolsets"])
     rules = (folder / "rules.md").read_text(encoding="utf-8")
@@ -2085,7 +2085,7 @@ def test_product_social_videos_come_from_a_role_that_can_make_them_and_reads_no_
         frontmatter = (bundle_skills / "functions" / name / "SKILL.md").read_text(encoding="utf-8").split("---\n")[1]
         assert yaml.safe_load(frontmatter)["version"] == version, name
         assert any(name in role.get("skills", []) for role in roles.values()), name
-    formats = runpy.run_path(str(bundle_skills / "functions/physical-product-video/scripts/sv/storyboard.py"))["FORMATS"]
+    formats = runpy.run_path(str(bundle_skills / "functions/product-video/scripts/sv/storyboard.py"))["FORMATS"]
     limits = play["limits"]
     short = (limits["min_short_video_seconds"], limits["max_short_video_seconds"])
     least, most = formats["reel"].seconds
@@ -2097,8 +2097,8 @@ def _markdown_anchors(text):
             for line in text.splitlines() if line.startswith("#")}
 
 
-@pytest.mark.parametrize("function", ["physical-product-video", "digital-product-video", "service-video"])
-def test_every_product_social_video_type_can_be_made_by_the_roles_that_plan_write_and_make_it(function):
+@pytest.mark.parametrize("kind", ["physical", "digital", "service"])
+def test_every_product_social_video_type_can_be_made_by_the_roles_that_plan_write_and_make_it(kind):
     """The three roles that need the table of types all load the function. Every type names a source that the shared
     guide explains, and a type made with a skill names one the maker has. A play that draws or models has a limit for it."""
     import hermes_yaml as yaml
@@ -2107,9 +2107,9 @@ def test_every_product_social_video_type_can_be_made_by_the_roles_that_plan_writ
     campaigns = skills / "oma/oma-campaigns"
     play = yaml.safe_load((campaigns / "plays/product-social/play.yaml").read_text(encoding="utf-8"))
     roles = {role["role"]: set(role.get("skills", [])) for role in play["roster"]}
-    assert all(function in roles[role] for role in ("orchestrator", "writer", "video-maker"))
+    assert all("product-video" in roles[role] for role in ("orchestrator", "writer", "video-maker"))
 
-    text = (skills / "functions" / function / "SKILL.md").read_text(encoding="utf-8")
+    text = (skills / "functions/product-video/references/kinds" / f"{kind}.md").read_text(encoding="utf-8")
     guide = (campaigns / "references/video-types.md").read_text(encoding="utf-8")
     section = text.split("## Video types\n")[1].split("\n## ")[0]
     types = re.findall(r"(?m)^\| `([\w-]+)` \| ([^|]+) \|", section)
@@ -2146,7 +2146,7 @@ def test_product_social_tells_stories_as_often_as_the_owner_wants_and_in_a_lengt
     assert ideas_a_month / limits["video_ideas_per_story"] <= limits["max_2d_videos_per_month"]
     assert ideas_a_month / limits["video_ideas_per_story_story_led"] <= limits["max_2d_videos_per_month_story_led"]
     assert limits["max_2d_videos_per_month_story_led"] <= limits["max_cinetic_videos_per_month"]
-    formats = runpy.run_path(str(skills / "functions/physical-product-video/scripts/sv/storyboard.py"))["FORMATS"]
+    formats = runpy.run_path(str(skills / "functions/product-video/scripts/sv/storyboard.py"))["FORMATS"]
     vertical = formats["reel"].seconds
     assert vertical[0] <= limits["min_story_video_seconds"] < limits["max_short_video_seconds"] <= vertical[1]
     assert f"{limits['min_story_video_seconds']} to {limits['max_short_video_seconds']} seconds for a Reel, Short or TikTok" in rules
@@ -2233,21 +2233,21 @@ def test_every_play_that_posts_video_shares_one_count_and_one_answering_team_per
         assert lock["play_version"] == play["version"] and "media-shelf" in lock["functions"], play_id
 
 
-@pytest.mark.parametrize("function", ["physical-product-video", "digital-product-video", "service-video"])
-def test_every_video_type_has_a_recipe_with_a_script_the_writer_could_save(function):
+@pytest.mark.parametrize("kind", ["physical", "digital", "service"])
+def test_every_video_type_has_a_recipe_with_a_script_the_writer_could_save(kind):
     """The table of types and the recipes name the same types. A recipe's script keeps the play's rules for a script:
     the point in five words, lines a phone can show, and a picture from its own material for every beat."""
-    folder = Path(__file__).resolve().parents[2] / "oma-bundle/skills/functions" / function
-    text = (folder / "SKILL.md").read_text(encoding="utf-8")
+    folder = Path(__file__).resolve().parents[2] / "oma-bundle/skills/functions/product-video"
+    text = (folder / "references/kinds" / f"{kind}.md").read_text(encoding="utf-8")
     types = set(re.findall(r"(?m)^\| `([\w-]+)` \|", text.split("## Video types\n")[1].split("\n## ")[0]))
-    recipes = {file.stem: file.read_text(encoding="utf-8") for file in (folder / "references/types").glob("*.md")}
-    assert set(recipes) == types and "references/types/<type>.md" in text
+    recipes = {file.stem: file.read_text(encoding="utf-8") for file in (folder / "references/types" / kind).glob("*.md")}
+    assert set(recipes) == types and f"references/types/{kind}/<type>.md" in text
     for name, recipe in recipes.items():
         assert all(f"## {part}\n" in recipe for part in ("Material", "Beats", "Variations", "Mistakes")), name
         scripts = re.findall(r"```md\n(# Script:.*?)```", recipe, re.DOTALL)
         assert scripts or "```json" in recipe, name
         for script in scripts:
-            assert f"`{function}`, `{name}`" in script and "\nUse: " in script and "\nClosing: " in script, name
+            assert f"`product-video` ({kind}), `{name}`" in script and "\nUse: " in script and "\nClosing: " in script, name
             material = [item.split(" (")[0].strip() for item in re.search(r"(?m)^Material: (.*)$", script)[1].split(",")]
             beats = re.findall(r"(?m)^\| \d+ \| (.*?) \| (.*?) \| (.*?) \|$", script)
             assert 4 <= len(beats) <= 8 and len(beats[0][0].split()) <= 5, name
@@ -2262,10 +2262,9 @@ def test_every_video_idea_names_types_that_can_make_it():
     names = [row[0].strip("`") for row in rows]
     assert 20 <= len(rows) <= 40 and len(set(names)) == len(names) and text.count(f"{len(rows)} formats") == 1
     for row in rows:
-        made = [(function, cell.strip("`")) for function, cell in
-                zip(("physical-product-video", "digital-product-video", "service-video"), row[4:]) if cell != "-"]
+        made = [(kind, cell.strip("`")) for kind, cell in zip(("physical", "digital", "service"), row[4:]) if cell != "-"]
         assert len(row) == 7 and made, row[0]
-        assert all((skills / "functions" / function / "references/types" / f"{name}.md").is_file() for function, name in made), row[0]
+        assert all((skills / "functions/product-video/references/types" / kind / f"{name}.md").is_file() for kind, name in made), row[0]
 
 
 @pytest.mark.parametrize("play_id", ["product-social", "ugc"])
@@ -2319,6 +2318,31 @@ def test_product_social_scout_finds_trends_and_the_role_with_a_terminal_never_re
     assert "waits 14 days on its channel" in ideas
     assert "reads no comments, messages or `trends.md`" in rules
     assert "`getanyapi`" in str(play["requires"]) and integration_catalog()["getanyapi"]["instant"] is True
+
+
+def test_the_first_posts_are_reserved_only_after_the_first_trend_list():
+    """A first video was once made an hour before the scout's list was ready, so it had no trend."""
+    _, play, rules = _product_social()
+    cards = play["kickoff"]
+
+    def needs(number):
+        before = set(cards[number - 1]["after"])
+        return before.union(*(needs(card) for card in before))
+
+    research = next(number for number, card in enumerate(cards, start=1) if card["owner"] == "scout")
+    reserving = [number for number, card in enumerate(cards, start=1) if "reserve the first" in card["task"].lower()]
+    assert len(reserving) == 1 and research in needs(reserving[0])
+    # Nothing else the team starts with has to wait for the research.
+    assert [number for number in range(1, len(cards) + 1) if research in needs(number)] == reserving
+    first = rules.split("\n### The first posts\n")[1].split("\n### ")[0]
+    assert "rules, The first posts" in cards[reserving[0] - 1]["task"]
+    assert "blocked" in first and "`parents`" in first, "a failed research or an early planning card has a way on"
+    # A finished research without a usable trend gives a new campaign a video too, and the later rule says so.
+    empty = next(line for line in first.splitlines() if "no entry fits" in line)
+    still_none = next(line for line in rules.splitlines() if "**Still none:** the slot stays free." in line)
+    assert "recipe" in empty and "(#the-first-posts)" in still_none
+    # A review that went on without the list and the card that waited for it don't both reserve the first posts.
+    assert "already planned, saved or published" in cards[reserving[0] - 1]["task"] and "only what is missing" in first
 
 
 @pytest.mark.parametrize("name", ["product-social", "ugc"])
@@ -2377,6 +2401,29 @@ def test_product_social_still_posts_start_from_the_scouts_list_and_fit_the_resea
     assert lower + sums["Posts"][1] + creator_reads <= scan
 
 
+def test_product_social_keeps_more_trends_ready_than_a_week_uses():
+    """A scout once stopped at one still-post trend with most of its money left, so a photo post was made without any."""
+    skills, play, rules = _product_social()
+    limits, references = play["limits"], skills / "oma-campaigns/references"
+    videos, posts = ((references / f"{name}-scouting.md").read_text(encoding="utf-8") for name in ("trend", "post"))
+    most = limits["max_trends_ready_per_list"]
+    for name, guide in (("min_video_trends_ready", videos), ("min_post_trends_ready", posts)):
+        assert 5 < limits[name] <= most and f"at least {limits[name]}" in guide.lower() and f"`{name}`" in guide
+        assert f"at most {most}" in guide and "#a-short-list" in guide
+    a_week = sum(limits[f"max_{kind}_per_week"] for kind in ("reels", "shorts", "tiktok_videos"))
+    assert a_week + 2 <= most, "two more than the week's videos has to fit on the list"
+    assert sum(limits[f"max_{kind}_per_week"] for kind in ("carousels", "images", "tiktok_photo_posts")) <= limits["min_post_trends_ready"]
+    scout = next(role for role in play["roster"] if role["role"] == "scout")
+    first = next(card["task"] for card in play["kickoff"] if card["owner"] == "scout")
+    assert f"{limits['min_video_trends_ready']} to {most} videos" in scout["per_run"] and f"{limits['min_post_trends_ready']} to {most} still posts" in scout["per_run"]
+    assert f"{limits['min_video_trends_ready']} to {most} formats" in first
+    still = rules.split("\n## Posts from trends\n")[1].split("\n## ")[0]
+    chooses = next(line for line in still.splitlines() if "**The entry chooses the format when the owner didn't.**" in line)
+    assert all(f"`max_{kind}_per_week`" in chooses for kind in ("carousels", "images", "tiktok_photo_posts")), "never over the week's own limits"
+    # Nothing sends the scout of the free way, which can't read Instagram, after a number it can't reach.
+    assert "**Without `getanyapi` there is no least number for posts:**" in posts
+
+
 def test_product_social_makes_still_pictures_from_its_own_or_with_a_tool_that_takes_them_as_references():
     """Gemini gets words only, so the product is never its job. A tool that takes photos may show it anew, under the
     monthly limit of the videos, checked beside the photos, and paid pictures wait for the orchestrator."""
@@ -2402,14 +2449,14 @@ def test_product_social_makes_still_pictures_from_its_own_or_with_a_tool_that_ta
 def test_product_social_links_lead_to_files_and_sections_that_exist():
     skills = Path(__file__).resolve().parents[2] / "oma-bundle/skills"
     play = skills / "oma/oma-campaigns/plays/product-social"
-    functions = [skills / "functions" / name for name in ("physical-product-video", "digital-product-video", "service-video", "story-video")]
+    functions = [skills / "functions/product-video", skills / "functions/story-video"]
     sources = [play / "rules.md", play / "example.md", play.parent / "clips/rules.md", play.parent / "tutorials/rules.md",
                skills / "oma/oma-campaigns/references/social-publishing.md", skills / "oma/oma-campaigns/references/video-types.md",
                skills / "oma/oma-campaigns/references/video-ideas.md", skills / "oma/oma-campaigns/references/trend-scouting.md",
                skills / "oma/oma-campaigns/references/video-builds.md",
                skills / "oma/oma-campaigns/references/post-scouting.md", skills / "oma/oma-campaigns/references/generated-pictures.md",
                skills / "oma/oma-campaigns/references/generated-video.md",
-               *(folder / "SKILL.md" for folder in functions)]
+               *(page for folder in functions for page in folder.rglob("*.md"))]
     for source in sources:
         for target, anchor in re.findall(r"\]\((?!https?:)([^)#]*)(?:#([^)]+))?\)", source.read_text(encoding="utf-8")):
             linked = (source.parent / target).resolve() if target else source
@@ -2432,14 +2479,18 @@ def test_product_social_has_one_recipe_a_tool_and_limits_for_generated_pictures(
 
     recipe = (folder / "rules.md").read_text(encoding="utf-8").split("### Generated pictures and clips\n")[1].split("\n## ")[0]
     card = (skills / "oma/oma-onboarding/references/cards/campaign.md").read_text(encoding="utf-8")
-    assert "`gemini`" in recipe and "`gemini`" in card and integration_catalog()["gemini"]["instant"] is True
+    assert "`gemini`" in recipe and integration_catalog()["gemini"]["instant"] is True
+    # Gemini costs the owner money, so nothing but their own pick brings it in.
+    assert "**Gemini only when the owner picked it for pictures,**" in recipe and "GEMINI_GENERATE_VIDEOS" not in recipe
+    assert "leave `gemini` out of the integrations" in card
     readers = [campaigns / "references/video-types.md",
-               *(skills / "functions" / name / "SKILL.md" for name in ("physical-product-video", "digital-product-video", "service-video"))]
+               skills / "functions/product-video/SKILL.md",
+               *(skills / "functions/product-video/references/kinds" / f"{kind}.md" for kind in ("digital", "service"))]
     assert all("rules.md#generated-pictures-and-clips" in reader.read_text(encoding="utf-8") for reader in readers)
 
 
 def test_product_social_never_waits_for_a_video_tool_nobody_connected_and_caps_what_one_may_spend():
-    """One that is connected makes the videos and Gemini is the fallback. The product is copied from its real photos."""
+    """One that is connected makes the videos. The product is copied from its real photos."""
     import hermes_yaml as yaml
 
     campaigns = Path(__file__).resolve().parents[2] / "oma-bundle/skills/oma/oma-campaigns"
@@ -2449,7 +2500,7 @@ def test_product_social_never_waits_for_a_video_tool_nobody_connected_and_caps_w
     assert group["needed"] == "none" and "gemini" not in group["integrations"]
     assert set(group["integrations"]) <= integration_catalog().keys()
     recipe = (folder / "rules.md").read_text(encoding="utf-8").split("### Generated pictures and clips\n")[1].split("\n## ")[0]
-    assert "**A connected video tool makes the videos.**" in recipe and "when no video tool is connected" in recipe
+    assert "**A connected video tool makes the videos.**" in recipe and "nothing waits for one that isn't connected" in recipe
     films = recipe.split("### Whole films\n")[1]
     assert "generated-video.md#the-whole-film-in-one-job" in films and "The product is copied, never invented." in films
     jobs = play["limits"]["max_paid_jobs_per_whole_film"]
@@ -2532,9 +2583,9 @@ def test_the_video_tool_gets_the_whole_script_from_the_team_lead_and_makes_all_o
     low, high = map(int, re.search(r"in (\d+) to (\d+) words", story).groups())
     assert low <= len(example.split()) <= high and "No subtitles" in example and "**always a `duration`:**" in story
     assert "REFERENCE SHEET. The first frame is not part of the film" in story and "generated-video.md#two-ways-to-ask-for-it" in rules
-    assert (skills / "functions/physical-product-video/scripts/finish_film.py").is_file() and "finish_film.py" in guide
+    assert (skills / "functions/product-video/scripts/finish_film.py").is_file() and "finish_film.py" in guide
     brand = guide.split("### Logo, words and card go on in the finish\n")[1].split("\n### ")[0]
-    assert (skills / "functions/physical-product-video/scripts/brand_refs.py").is_file() and "brand_refs.py" in brand
+    assert (skills / "functions/product-video/scripts/brand_refs.py").is_file() and "brand_refs.py" in brand
     assert "The tool never gets `logo.png` or `card.png`." in brand and "generated-video.md#logo-words-and-card-go-on-in-the-finish" in rules
     play = yaml.safe_load((folder / "play.yaml").read_text(encoding="utf-8"))
     paid = [card for card in play["kickoff"] if "video tool make each version" in card["task"]]
@@ -2547,7 +2598,7 @@ def test_the_reference_sheet_has_no_logo_after_the_guides_command(tmp_path):
     skills = Path(__file__).resolve().parents[2] / "oma-bundle/skills"
     guide = (skills / "oma/oma-campaigns/references/generated-video.md").read_text(encoding="utf-8")
     top, height = map(int, re.search(r"drawbox=y=(\d+):h=(\d+):color=black", guide).groups())
-    source = (skills / "functions/physical-product-video/scripts/brand_refs.py").read_text(encoding="utf-8")
+    source = (skills / "functions/product-video/scripts/brand_refs.py").read_text(encoding="utf-8")
     gap, strip, most = (int(re.search(rf"(?m)^{name} = (\d+)", source)[1]) for name in ("GAP", "STRIP", "MOST"))
     assert top + height == 1920
     for photos in range(1, most + 1):
@@ -2562,11 +2613,34 @@ def test_a_trend_reaches_the_script_with_its_payoff_and_its_way_of_filming():
     product was also chosen before anybody looked whether a photo shows what the format needs."""
     campaigns = Path(__file__).resolve().parents[2] / "oma-bundle/skills/oma/oma-campaigns"
     entry = (campaigns / "references/trend-scouting.md").read_text(encoding="utf-8").split("```md\n")[1].split("```")[0]
-    assert {"Payoff", "Filmed"} <= set(re.findall(r"(?m)^(\w+): ", entry))
+    assert {"Payoff", "Filmed", "Looks like", "Frames"} <= set(re.findall(r"(?m)^(\w[\w ]*): ", entry))
     rules = (campaigns / "plays/product-social/rules.md").read_text(encoding="utf-8")
     picking, card = rules.split("## From topic to post\n")
     assert "**The photo comes before the choice.**" in picking and "payoff" in picking and "payoff" in card
     assert "Words at: " in card and "Filmed: " in card and "generated-video.md#the-first-two-seconds" in card
+
+
+def test_a_video_is_made_and_checked_beside_the_frames_of_its_trend():
+    """A list of real pages shown by a presenter once came out as toy bricks on a table: the writer had read only the
+    scout's description, and the connected video tool had been chosen before anybody looked."""
+    skills, play, rules = _product_social()
+    guide = (skills / "oma-campaigns/references/trend-scouting.md").read_text(encoding="utf-8")
+    roles = {role["role"]: role for role in play["roster"]}
+    # The scout keeps the frames of a listed video, and the role that opens them can see pictures.
+    kept = next(line for line in guide.splitlines() if "delete folders older than" in line)
+    assert all(f"`{name}`" in kept for name in ("whole.jpg", "opening.jpg")) and "`Frames:`" in kept
+    look = rules.split("### The trend decides how it is filmed\n")[1].split("\n### ")[0]
+    assert "the writer opens `whole.jpg`" in look and "vision" in roles["writer"]["toolsets"]
+    script, post = (rules.split(f"\n### {title}\n")[1] for title in ("1. The script", "3. The post"))
+    assert "\nLooks like: <" in script.split("```")[1]
+    # The trend, not the connected tool, chooses what makes the video, in the play and in the function.
+    makes = rules.split("### What makes it\n")[1].split("\n### ")[0]
+    assert "#whole-films" in makes and "#stories" in makes and "There is no trend" in makes
+    function = (skills.parent / "functions/product-video/SKILL.md").read_text(encoding="utf-8")
+    assert "rules.md#what-makes-it" in function
+    checks = post.split("Then write the words,")[0]
+    points = re.findall(r"(?m)^\d\. (.+)$", checks)
+    assert len(points) == 6 and "all six are true" in checks and "`whole.jpg`" in points[-1]
 
 
 def test_the_trend_decides_how_a_video_is_filmed_and_no_setup_question_lists_kinds():
@@ -2583,7 +2657,7 @@ def test_the_trend_decides_how_a_video_is_filmed_and_no_setup_question_lists_kin
     assert "**Without a video tool, or with its limit used up, the video is still made from the trend,**" in rules and "**Trends are compared with each other.**" in rules
     assert "by video type" not in str(play["jobs"]) and "for each video type" not in rules
     card = (skills / "oma/oma-onboarding/references/cards/campaign.md").read_text(encoding="utf-8")
-    assert "the chosen functions, `ugc-video` and" in card, "a team set up at the onboarding gets it too"
+    assert "the video maker `product-video`, `ugc-video` and" in card, "a team set up at the onboarding gets it too"
     assert "There is no fixed list of kinds." in section and "Trend: <its name in `trends.md`" in rules
     assert 'has the label "AI presenter" in every frame and never plays a customer' in section
     roles = {role["role"]: role.get("skills", []) for role in play["roster"]}
@@ -2621,7 +2695,7 @@ def test_the_credit_line_of_a_tools_own_music_passes_the_video_check():
     skills = Path(__file__).resolve().parents[2] / "oma-bundle/skills"
     guide = (skills / "oma/oma-campaigns/references/generated-video.md").read_text(encoding="utf-8")
     line = re.search(r"`(Music: made for this film[^`]+)`", guide)[1].replace("<tool and model>", "Kling 4.0")
-    check = runpy.run_path(str(skills / "functions/physical-product-video/scripts/check_video.py"))
+    check = runpy.run_path(str(skills / "functions/product-video/scripts/check_video.py"))
     assert check["names_music"](line)
 
 

@@ -14,6 +14,7 @@ from typing import Any, NoReturn
 
 from hermes_cli._startup_fast import project_root_str
 from hermes_cli.oma_broker.protocol import BACKEND, DESKTOP, ENV_REQUIRED, ENV_SANDBOX
+from hermes_platform.host.facts import os_family
 
 HOME = "/home/agent"  # the session container's home; everything else keeps its host path there
 PLUGIN = "oma_session_sandbox"
@@ -34,6 +35,11 @@ def desktop() -> bool:
     """Whether the sandbox is OMA Desktop's own. It has no off: the app forgetting ``OMA_SESSION_SANDBOX`` must not mean
     that commands run on the user's computer."""
     return _launched_with(ENV_SANDBOX) == DESKTOP
+
+
+def powershell() -> bool:
+    """Whether the sandbox's commands are PowerShell and it has no Bash: in OMA Desktop on Windows."""
+    return os_family() == "win32" and desktop()
 
 
 def _launched_with(name: str) -> str | None:

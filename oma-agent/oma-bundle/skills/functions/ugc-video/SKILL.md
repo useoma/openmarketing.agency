@@ -1,6 +1,6 @@
 ---
 name: ugc-video
-version: 6
+version: 7
 description: >-
   Makes a creator-style vertical video of a product, 12 to 60 seconds: hands or a presenter show it and explain one
   true thing, as one whole generated film or from the brand's own clips, with 2 or 3 openings when they
@@ -8,12 +8,12 @@ description: >-
 humanize: false
 ---
 
-# UGC video (v6)
+# UGC video (v7)
 
 Somebody films a small story or answers a question with a phone, and the product has its part in it. A voice tells it, with one true thing about the product. It looks like a person filmed it on a phone, in ordinary light and in real places, not like an advert. It never pretends to be a customer's. When the owner wants to test openings, the same film goes out with 2 or 3 of them, so the brand learns which first 3 seconds make people stay.
 
 - **Use it** for a product people can hold, with clean photos in the brand record and a connection that makes video ([Which connection](../../oma/oma-campaigns/references/generated-video.md#which-connection)), or with real clips of somebody showing it.
-- **Take another function** for product scenes with music and few words (`physical-product-video`), an app or files (`digital-product-video`), work done for people (`service-video`), or a whole task on a screen (`screen-tutorial`).
+- **Take another function** for product scenes with music and few words, an app or files, or work done for people (`product-video`), or a whole task on a screen (`screen-tutorial`).
 - **Never** for health, money or legal claims, or for a product with no real photo.
 
 ## Two versions of one script
@@ -27,7 +27,7 @@ Somebody films a small story or answers a question with a phone, and the product
 - Never put a generated voice or new words on a real person.
 
 ## Video types
-Never the same type twice in a row on a channel. Before the product is chosen, look whether one photo shows all that the type needs, in the pose, down to the edge and from the side that will be seen ([how](../../oma/oma-campaigns/references/generated-video.md#the-product-in-the-picture)). If none does, take another product or another type. "Scenes" are those of `physical-product-video`; [which tool](#the-film) says when they are enough.
+Never the same type twice in a row on a channel. Before the product is chosen, look whether one photo shows all that the type needs, in the pose, down to the edge and from the side that will be seen ([how](../../oma/oma-campaigns/references/generated-video.md#the-product-in-the-picture)). If none does, take another product or another type. "Scenes" are those of `product-video`; [which tool](#the-film) says when they are enough.
 
 | Type | Source, made with | What happens | Needs | Not for |
 |---|---|---|---|---|
@@ -77,7 +77,7 @@ The role with a terminal never reads what strangers wrote, and uses connected ap
 **`video-maker`** (terminal, vision and the video tool)
 1. **Collect the references** and put them at a public link when the tool needs one ([how](../../oma/oma-campaigns/references/generated-video.md#references-need-a-public-link)). A script with a gap goes back: invent nothing.
 2. **Make the film** with the connected video tool, from the whole script in one job when the budget holds it, else in single takes: [how to write them](references/takes.md), and the shared guide for the tool, the model and the price. **Ask for high quality:** take the best model that the budget and the plan hold, in 1080p or 720p ([The best model first](../../oma/oma-campaigns/references/generated-video.md#the-best-model-first)). Never over the sum on the card. Write each call in the ledger and record what was paid.
-3. **Download it** at once into the campaign's `generated/` folder, under its name. Make the sheet with `social_video.py clips <files> --out OUT/clips.jpg`, in the scripts of `physical-product-video`, and the transcript. Hand them to the writer.
+3. **Download it** at once into the campaign's `generated/` folder, under its name. Make the sheet with `social_video.py clips <files> --out OUT/clips.jpg`, in the scripts of `product-video`, and the transcript. Hand them to the writer.
 4. **Finish the film** ([below](#the-film)), once for each opening. Only seconds that the verdict names are used.
 5. **Run the check** on every file and make the frame sheets ([below](#the-check)).
 6. **Hand over.** This function does not post.
@@ -94,7 +94,7 @@ The role with a terminal never reads what strangers wrote, and uses connected ap
 | The film has | Make it with |
 |---|---|
 | One whole film from the tool, with or without another opening | `finish_film.py` |
-| Single takes: words on screen, and a product scene between two clips | The scenes of `physical-product-video`, takes as `clip` |
+| Single takes: words on screen, and a product scene between two clips | The scenes of `product-video`, takes as `clip` |
 | Single takes: a presenter, or clips one after another | `cinetic`; load it and `cinetic-studio`. The `clip` scene plays no sound of its own, allows no two clips in a row, and has no place for the label or captions. |
 
 **With `cinetic`:** a take goes in as `<Footage>`, which is picture only. A presenter's own voice is saved as a file and placed with `<Cues>` on the same frame:
@@ -110,7 +110,7 @@ Its rule against generated pictures doesn't count for approved takes. Keep the o
 - **Sound:** a whole film keeps the voice, music and effects its tool made. When its music fades after the first shot, a licensed track goes under it (`--under`). A `hands` film from single takes gets its music in the edit, and its voice after it with `lay_voice.py` ([Making the voice](../../oma/oma-campaigns/references/video-types.md#making-the-voice)), once for each opening. The voice leads; the music sits about 10 dB under it. All openings on one account share one track. From a single take, use only the speech. Never a silent film.
 
 ## The check
-1. `check_video.py <video> --format reel --credits CREDITS.md --cover cover.jpg`, in the scripts of `physical-product-video` (`short` for Shorts and TikTok), on every cut. For a FAIL, change the film and make it again. It cannot see a wrong product, a wrong hand or a missing label. Then look at [the first two seconds](../../oma/oma-campaigns/references/generated-video.md#the-first-two-seconds) of every cut: its picture, its level, and whether the music goes on after it.
+1. `check_video.py <video> --format reel --credits CREDITS.md --cover cover.jpg`, in the scripts of `product-video` (`short` for Shorts and TikTok), on every cut. For a FAIL, change the film and make it again. It cannot see a wrong product, a wrong hand or a missing label. Then look at [the first two seconds](../../oma/oma-campaigns/references/generated-video.md#the-first-two-seconds) of every cut: its picture, its level, and whether the music goes on after it.
 2. **The frame sheets, the joins and the closing** of every cut, frame by frame ([how](../../oma/oma-campaigns/references/video-types.md#the-check-by-somebody-else)).
 3. **Only the opening differs:** `ffmpeg -hide_banner -nostats -ss 4 -i a.mp4 -ss 4 -i b.mp4 -lavfi ssim -an -f null -`. `All` has to be 0.98 or higher. Lower: the body moved, so render it again.
 4. **The honesty check,** by the writer. Every answer is yes, or the film goes back:
@@ -129,7 +129,7 @@ Its rule against generated pictures doesn't count for approved takes. Keep the o
 For each opening: `video.mp4`, `cover.jpg`, `frames-*.jpg`, a full-size frame of each line on screen, `joins-*.jpg`, `closing.jpg` and the lines of the check. Once for the film: `CREDITS.md` (the music, every generated take with its model, "The presenter is made with AI"), the ledger, the paths of the real photos and clips it shows, what differs between the openings, and whether the AI setting has to be on.
 
 ## When there is no take
-No connection, no budget left, or a second failed take: use the brand's clips and photos, with a clip as the opening, and change the beat, not the truth. With fewer than 2 good clips left, give the slot to `physical-product-video`. [When it does not work](../../oma/oma-campaigns/references/generated-video.md#when-it-does-not-work) has the rest.
+No connection, no budget left, or a second failed take: use the brand's clips and photos, with a clip as the opening, and change the beat, not the truth. With fewer than 2 good clips left, give the slot to `product-video`. [When it does not work](../../oma/oma-campaigns/references/generated-video.md#when-it-does-not-work) has the rest.
 
 ## Failure modes
 - A film about nothing: the product is lifted, turned and used to music.

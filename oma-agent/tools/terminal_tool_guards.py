@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from approval.detection.shell_heredoc import strip_inert_heredoc_bodies
+from terminal_backends.sandbox_files import files_of
 
 logger = logging.getLogger("tools.terminal_tool")
 
@@ -71,6 +72,8 @@ _SHELL_LEVEL_BACKGROUND_RE = re.compile(
 )
 _INLINE_BACKGROUND_AMP_RE = re.compile(r"\s&\s")
 _TRAILING_BACKGROUND_AMP_RE = re.compile(r"\s&\s*(?:#.*)?$")
+# PowerShell's ``&`` before a program only starts it. In Bash none of these is anything.
+_CALL_AMP_RE = re.compile(r"(?:^|[=;{(,]|(?<!\|)\|)[ \t]*&(?=\s+\S)", re.MULTILINE)
 
 
 def _strip_quotes(command: str) -> str:
@@ -440,7 +443,7 @@ def _foreground_background_guidance(command: str) -> str | None:
     backgrounding (it should be a managed background session), else None."""
     if _looks_like_help_or_version_command(command):
         return None
-    unquoted = _strip_quotes(command)
+    unquoted = _CALL_AMP_RE.sub(" ", _strip_quotes(command))
     return next((msg for hit, msg in _FOREGROUND_GUIDANCE if hit(unquoted)), None)
 
 
@@ -549,6 +552,9 @@ def _read_script_for_guard(env: Any, guard_cwd: str, script_path: str, max_bytes
     # byte over budget is enough for lifecycle_guard to fail closed. The
     # `< path` redirect keeps leading-dash paths out of argv.
     try:
+        if (files := files_of(env)) is not None:
+            data = files.read(str(Path(guard_cwd) / script_path), most=max_bytes + 1)
+            return None if b"\x00" in data else data.decode("utf-8", errors="replace")
         result = env.execute(f"head -c {max_bytes + 1} < {shlex.quote(script_path)}")
         if result.get("returncode", -1) == 0:
             output = result.get("output", "")

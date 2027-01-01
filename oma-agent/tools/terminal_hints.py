@@ -44,6 +44,33 @@ def _missing_command_hint(missing: str) -> str:
         "or use an absolute path instead of retrying the same command.")
 
 
+# What Bash has and PowerShell 7 writes in another way. Only commands that PowerShell doesn't know get here: ``ls``, ``cat``, ``cp``,
+# ``mv``, ``rm``, ``echo``, ``pwd`` and ``tee`` are there.
+_IN_POWERSHELL = {
+    "grep": "`rg PATTERN` or `Select-String PATTERN FILE`", "egrep": "`rg PATTERN`", "sed": "`(Get-Content -Raw FILE) -replace 'A', 'B'`",
+    "awk": "`ForEach-Object { ($_ -split '\\s+')[0] }`", "head": "`Select-Object -First 20`", "tail": "`Select-Object -Last 20`",
+    "wc": "`(Get-Content FILE | Measure-Object -Line).Lines`", "touch": "`New-Item FILE`", "which": "`(Get-Command NAME).Source`",
+    "export": "`$env:NAME = 'value'`", "unset": "`Remove-Item Env:NAME`", "source": "`. ./FILE.ps1`", "xargs": "`| ForEach-Object { PROGRAM $_ }`",
+    "jq": "`ConvertFrom-Json`", "mktemp": "`New-TemporaryFile`", "cut": "`ForEach-Object { ($_ -split ',')[0] }`", "uniq": "`Select-Object -Unique`",
+    "env": "`Get-ChildItem Env:`", "true": "`$true`", "base64": "`[Convert]::ToBase64String([IO.File]::ReadAllBytes('FILE'))`",
+    "seq": "`1..10`", "printf": "`'{0}' -f $value`", "date": "`Get-Date`", "ln": "a copy: links aren't allowed here",
+    "chmod": "nothing: Windows files need no such right", "sudo": "the same command without sudo: nothing here may use it",
+    "timeout": "the `timeout` of this tool", "nohup": "background=true of this tool", "for": "`foreach ($x in $list) { }`",
+}
+
+
+def _powershell_hint(missing: str) -> str:
+    if re.fullmatch(r"\w+=.*", missing):
+        name = missing.split("=", 1)[0]
+        return f"This is PowerShell 7, not bash. Set a variable for a program with `$env:{name} = 'value'; program`."
+    if missing.endswith((".sh", "bash", "sh", "wsl")):
+        return "This is PowerShell 7 and there is no bash here, so a .sh file can't run. Do its steps with PowerShell commands."
+    if instead := _IN_POWERSHELL.get(missing):
+        return f"This is PowerShell 7, not bash: there is no `{missing}`. Use {instead}."
+    return (f"`{missing}` is not installed or not on PATH. This is PowerShell 7: look with `Get-Command {missing}`, and use another way "
+            "instead of retrying the same command.")
+
+
 # Ordered by production frequency — first match wins.
 _OUTPUT_HINTS: list[Callable[[str, str], Optional[str]]] = [
     # gh version drift; gh already prints the valid field list.
@@ -56,6 +83,20 @@ _OUTPUT_HINTS: list[Callable[[str, str], Optional[str]]] = [
                 "commit the merge) — or abort with `--abort`.", re.MULTILINE),
     _regex_hint(r"(?:bash: line \d+: |bash: |sh: \d*:? ?)?([\w.+-]+): command not found",
                 _missing_command_hint),
+    # OMA Desktop on Windows (``terminal_backends.powershell``). PowerShell may break a long line of its errors.
+    _regex_hint(r"The term '([^'\n]+)' is not\s+recognized as a name of a cmdlet", _powershell_hint),
+    _regex_hint(r"Missing file specification after redirection operator|The '<' operator is reserved",
+                "This is PowerShell 7, which has no `<` and no here-document (`<<`). Put the text in a here-string and pipe it: a line "
+                "`@'`, the text, and a line that starts with `'@ | python -`."),
+    _regex_hint(r"cannot lock ref '[^'\n]*': unable to create directory for [A-Za-z]:",
+                "This sandbox can only change branches that git keeps in the newer way. Run `git refs migrate --ref-format=reftable` "
+                "once in this repository, then run the command again."),
+    _regex_hint(r"fatal error - NtCreateDirectoryObject",
+                "git's own bash and Unix tools can't run in this sandbox, so its hooks can't either. Use PowerShell. Where a "
+                "hook of this repository is in the way, do its steps yourself first and then use `--no-verify`."),
+    _regex_hint(r"Access to the path '([^'\n]+)' is denied|(?:Permission denied|EACCES|EPERM)[^\n]*?'([A-Za-z]:[^'\n]+)'",
+                "No access to that path, or another program has it open. Use a folder you may write to: your work folder, or $env:TEMP "
+                "for temporary files."),
     # Almost always a venv-activation slip, not a missing dependency.
     _regex_hint(r"(?:ModuleNotFoundError|ImportError): No module named '?([\w.]+)",
                 "Python cannot import '{0}'. Most often the wrong interpreter is running: "

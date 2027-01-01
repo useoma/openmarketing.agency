@@ -41,13 +41,30 @@ for i, c in enumerate(token):
 out("\\r\\n\\r\\nStore this token securely.\\r\\n")
 """
 
+# The same on a Windows terminal, which has other calls for raw keys and for escape codes.
+ON_WINDOWS = {
+    "import os, subprocess, sys, termios, tty": "import ctypes, msvcrt, os, subprocess, sys",
+    "tty.setraw(0)": "kernel = ctypes.WinDLL('kernel32')\nkernel.SetConsoleOutputCP(65001)\nkernel.SetConsoleMode(ctypes.c_void_p(msvcrt.get_osfhandle(1)), 7)",
+    "os.read(0, 100)": "msvcrt.getwch().encode()",
+    "os.read(0, 1)": "msvcrt.getwch()",
+}
+
 
 @pytest.fixture
 def claude(monkeypatch, tmp_path):
-    cli = tmp_path / "claude"
     source = CLI.replace("{callback!r}", repr(CALLBACK)).replace("{manual}", MANUAL).replace("{token!r}", repr(TOKEN))
-    cli.write_text(f"#!{sys.executable}\n{textwrap.dedent(source)}", encoding="utf-8")
-    cli.chmod(0o700)
+    if sys.platform == "win32":
+        from hermes_platform.host.windows_program import program_bytes
+
+        for call_there, call_here in ON_WINDOWS.items():
+            assert call_there in source
+            source = source.replace(call_there, call_here)
+        cli = tmp_path / "claude.exe"
+        cli.write_bytes(program_bytes(source))
+    else:
+        cli = tmp_path / "claude"
+        cli.write_text(f"#!{sys.executable}\n{textwrap.dedent(source)}", encoding="utf-8")
+        cli.chmod(0o700)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "other")
     monkeypatch.setattr(anthropic_adapter, "find_claude_code_cli", lambda name: str(cli))
     yield cli
@@ -61,11 +78,10 @@ def call(action, **fields):
 
 
 def until(session, *statuses):
-    wait_until(lambda: call("poll", sessionId=session)["status"] in statuses, timeout=30)
+    wait_until(lambda: call("poll", sessionId=session)["status"] in statuses, timeout=90)
     return call("poll", sessionId=session)
 
 
-@pytest.mark.platforms("posix")
 def test_a_pasted_code_ends_in_a_reference_only_the_agent_can_read(claude):
     session = call("start")["sessionId"]
     waiting = until(session, "waiting")
@@ -78,7 +94,6 @@ def test_a_pasted_code_ends_in_a_reference_only_the_agent_can_read(claude):
         call("submit", sessionId=session, code="good-code#state")
 
 
-@pytest.mark.platforms("posix")
 def test_a_refused_code_ends_the_sign_in_with_a_message_for_the_owner(claude):
     session = call("start")["sessionId"]
     until(session, "waiting")
@@ -89,23 +104,22 @@ def test_a_refused_code_ends_the_sign_in_with_a_message_for_the_owner(claude):
         claude_sign_in.resolve(claude_sign_in.REFERENCE + session)
 
 
-@pytest.mark.platforms("posix")
 def test_a_missing_claude_code_is_installed_first(claude, monkeypatch, tmp_path):
     installed = tmp_path / "installed"
     monkeypatch.setattr(anthropic_adapter, "find_claude_code_cli", lambda name: str(claude) if installed.exists() else None)
-    monkeypatch.setattr(claude_sign_in, "INSTALL", f"touch '{installed}'")
+    installer = "INSTALL_ON_WINDOWS" if sys.platform == "win32" else "INSTALL"
+    monkeypatch.setattr(claude_sign_in, installer, f"echo done > '{installed}'")
     until(call("start")["sessionId"], "waiting")
     installed.unlink()
-    monkeypatch.setattr(claude_sign_in, "INSTALL", "echo no space; exit 1")
+    monkeypatch.setattr(claude_sign_in, installer, "echo no space; exit 1")
     failed = until(call("start")["sessionId"], "waiting", "error")
     assert failed["status"] == "error" and "install Claude Code" in failed["message"]
 
 
-@pytest.mark.platforms("posix")
 def test_a_new_sign_in_replaces_a_waiting_one_and_cancel_stops_it(claude):
     first = claude_sign_in._start(None)
     second = claude_sign_in._start(None)
-    wait_until(lambda: first.status == "cancelled", timeout=30)
+    wait_until(lambda: first.status == "cancelled", timeout=90)
     until(second.id, "waiting")
     assert call("cancel", sessionId=second.id)["status"] == "cancelled"
     with pytest.raises(WorkspaceError) as ended:

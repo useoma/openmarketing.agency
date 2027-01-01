@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { basename, delimiter, dirname, join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
-import { installCopies, openPayload, payloadSettings } from '../src/main/payload';
+import { inAgentCopy, installCopies, openPayload, payloadSettings } from '../src/main/payload';
 import { layout } from '../src/shared/layout';
 import { forgetOldCopies } from '../src/shared/old-copies';
 import { systemPath } from '../src/shared/system-env';
@@ -14,7 +14,7 @@ const put = (path: string, text: string) => { mkdirSync(dirname(join(root, path)
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'oma-payload-'));
   root = join(dir, 'payload');
-  put('payload.json', JSON.stringify({ agent: 'agent', console: 'console', node: 'bin/node', path: 'bin', ca: 'ca/all.pem', sandboxRuntime: 'sandbox',
+  put('payload.json', JSON.stringify({ agent: 'agent', console: 'console', node: 'bin/node', path: 'bin', ca: 'ca/all.pem', sandboxRuntime: 'sandbox', shell: 'powershell/pwsh.exe',
     sessionFiles: 'session', tools: ['git', 'ffprobe'], browser: 'browser', camofox: 'browser/server' }));
   put('agent/manifest.json', '{}');
   put('agent/oma-source-revision', 'one');
@@ -58,7 +58,22 @@ test('the settings come from the payload and from its first-start step', async (
   put('start/first-start.mjs', 'export const prepare = async ({ payload, data, onProgress }) => { onProgress({ step: "browser", done: 0.5 }); return { env: { PATH: payload, OMA_DESKTOP_TOOLS: data } }; };');
   assert.deepEqual(await read(), { ...settings, PATH: root, OMA_DESKTOP_TOOLS: dir });
   assert.deepEqual(seen, [0.5]);
+  assert.equal(openPayload(root).shell, join(root, 'powershell/pwsh.exe'));
   assert.throws(() => openPayload(dir), /no payload/);
+});
+
+test('on Windows the agent finds what its sessions need in its own copy', async () => {
+  put('payload.json', JSON.stringify({ agent: 'agent', console: 'console', node: 'agent/tools/node/node.exe', path: ['agent/tools/node', 'agent/tools/git/cmd', 'bin'],
+    ca: 'agent/desktop/ca/cacert.pem', shell: 'agent/desktop/powershell/pwsh.exe', sessionFiles: 'agent/desktop/session' }));
+  for (const file of ['tools/node/node.exe', 'desktop/ca/cacert.pem', 'desktop/powershell/pwsh.exe', 'desktop/session/lib/oma_client.py']) put(`agent/${file}`, file);
+  const at = layout(join(dir, 'OMA')), payload = openPayload(root), copied = inAgentCopy(payload, at);
+  const { agentDir } = await installCopies(payload, at, new AbortController().signal);
+  assert.equal(readFileSync(copied.shell!, 'utf8'), 'desktop/powershell/pwsh.exe');
+  assert.equal(readFileSync(copied.ca!, 'utf8'), 'desktop/ca/cacert.pem');
+  assert.equal(readFileSync(copied.node, 'utf8'), 'tools/node/node.exe');
+  assert.deepEqual(readdirSync(copied.sessionFiles!), ['lib']);
+  assert.equal(copied.path, [join(agentDir, 'tools/node'), join(agentDir, 'tools/git/cmd'), join(root, 'bin')].join(delimiter));
+  assert.deepEqual([copied.agent, copied.console, copied.tools], [payload.agent, payload.console, undefined]);
 });
 
 test('a payload for development without Node is refused at once', () => {

@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Optional, Union
 
 
 import hermes_constants
+from terminal_backends import sandbox_required
 from terminal_backends.credential_files import to_agent_visible_cache_path
 
 logger = logging.getLogger(__name__)
@@ -1185,8 +1186,9 @@ def cronjob(
 
 
 def _script_description(home: str) -> str:
+    kinds = ".ps1 via PowerShell, else Python" if sandbox_required.powershell() else ".sh/.bash via bash, else Python"
     return (f"Optional script run each tick; stdout is injected into the agent's prompt as context (with no_agent=True "
-            f"the script IS the job). Relative paths resolve under {home}/scripts/; .sh/.bash via bash, else Python. "
+            f"the script IS the job). Relative paths resolve under {home}/scripts/; {kinds}. "
             "On update, '' clears.")
 
 

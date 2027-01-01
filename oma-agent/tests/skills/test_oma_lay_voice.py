@@ -14,7 +14,7 @@ import pytest
 np = pytest.importorskip("numpy")
 
 SKILLS = Path(__file__).resolve().parents[2] / "oma-bundle/skills"
-SCRIPT = SKILLS / "functions/physical-product-video/scripts/lay_voice.py"
+SCRIPT = SKILLS / "functions/product-video/scripts/lay_voice.py"
 RATE = 48000
 pytestmark = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg is not installed")
 
@@ -114,6 +114,6 @@ def test_every_way_to_make_a_film_leads_to_this_command():
     making = guide.split("### Making the voice\n")[1].split("\n## ")[0]
     assert SCRIPT.name in making and "`at`" in making
     pages = [SKILLS / "functions" / page for page in
-             ("physical-product-video/SKILL.md", "physical-product-video/references/sound.md", "story-video/SKILL.md", "ugc-video/SKILL.md")]
+             ("product-video/SKILL.md", "product-video/references/sound.md", "story-video/SKILL.md", "ugc-video/SKILL.md")]
     assert all(SCRIPT.name in page.read_text(encoding="utf-8") for page in pages)
     assert "setup.sh saves/tutorial-kit" in making and "setup.sh saves/tutorial-kit" in pages[2].read_text(encoding="utf-8")

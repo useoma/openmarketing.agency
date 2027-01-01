@@ -28,8 +28,8 @@ goals:
 plans:
   - "Day 1: existing-listing check on the 112 candidates in General startups/SaaS and Software reviews (two found and recorded), product facts from the site and pricing page, captures of the reminder timeline and settings, the copy deck and the listing kit; shortlist.py's first five drafted and in Approvals."
   - "Every day after: shortlist.py's three, free with no badge first and highest Domain Rating first, each read from its own form and written in its own words; the publisher submits with OMA's account on hello@quillmark.example and clears confirmations and CAPTCHAs itself."
-  - "When the shortlist runs low: 10 to 15 more free directories from the catalog and a web search."
-  - "After the free listings: the 14 badge directories behind one pull request on the site's repository; then the two existing listings corrected to the deck (the $7 price to $9)."
+  - "When the shortlist runs low: another search, each time another way, such as GitHub lists for invoicing tools that take pull requests, or where Quillmark's competitors are listed."
+  - "After the free listings: the eight badge directories worth a badge, in two pull requests that add them to quillmark.example/featured-on; then the two existing listings corrected to the deck (the $7 price to $9)."
   - "Every week: linkcheck.py and report.py with Plausible's referral rows."
 kickoff:
   - {owner: researcher, task: "Search the web for quillmark.example and \"Quillmark\" and record the directories found; run directory-existing check on every candidate in General startups/SaaS and Software reviews; save the facts from the home, pricing and integrations pages as dated items."}
@@ -44,7 +44,7 @@ kickoff:
 |---|---|---|---|
 | directory-listings__orchestrator | shortlist.py's picks queued; stuck cards settled; the weekly report.py note | file, web, skills, memory, session_search, kanban, integrations | listing-desk, directory-submissions |
 | directory-listings__researcher | Existing-listing answers; refills of 10 to 15 directories; one directory's form read; product facts | file, web, browser, skills, memory, kanban | directory-submissions, competitors |
-| directory-listings__writer | The copy deck; one listing draft per directory; the badge pull request | file, web, skills, memory, kanban | listing-copy, directory-submissions |
+| directory-listings__writer | The copy deck; one listing draft per directory; the badge pull requests | file, web, skills, memory, kanban | listing-copy, directory-submissions |
 | directory-listings__designer | Captures; the listing kit | file, terminal, web, browser, vision, skills, memory, kanban | product-capture, listing-kit, platform-specs-and-validation |
 | directory-listings__publisher | Each approved listing submitted with its link or review state; corrections; the pull request opened | file, web, skills, memory, kanban, integrations | directory-submissions |
 

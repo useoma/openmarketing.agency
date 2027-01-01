@@ -162,6 +162,7 @@ _BYTES_SENTINEL_PREFIX = "__HERMES_RB_"
 # target - reached via the write path's per-path lock, among others - can't
 # exhaust memory; callers that need a slice should use the paginated read.
 _RAW_READ_MAX_BYTES = 50 * 1024 * 1024
+_NAMES_MOST = 100_000  # of one folder, to find one that is written another way
 
 
 class _TooLarge(ExecuteResult):
@@ -341,6 +342,10 @@ class Shell:
             exit_code = 1
         return ExecuteResult(stdout=output, exit_code=exit_code, cwd_error=cwd_error)
 
+    def cat(self, path: str) -> ExecuteResult:
+        """``cat`` the file with stderr silenced (missing file → non-zero exit)."""
+        return self.run(f"cat {self.quote(path)} 2>/dev/null")
+
     def has_command(self, cmd: str, cwd: str | None = None) -> bool:
         """Check if a command exists in the environment (cached); rg goes through
         the resolver so a mid-session install becomes visible. ``cwd``: see ``run``."""
@@ -498,12 +503,12 @@ class ShellFileOperations(FileOperations):
     ``Searcher`` (rg/grep/find) with zero mixin inheritance.
     """
 
-    def __init__(self, terminal_env, cwd: str | None = None):
+    def __init__(self, terminal_env, cwd: str | None = None, *, shell: Shell | None = None, searcher: type[Searcher] = Searcher):
         self.env = terminal_env
-        self.shell = Shell(terminal_env, cwd)
+        self.shell = shell or Shell(terminal_env, cwd)
         self.cwd = self.shell.init_cwd
         self.linter = Linter(self.shell)
-        self.searcher = Searcher(self.shell)
+        self.searcher = searcher(self.shell)
 
     @property
     def _command_cache(self) -> dict[str, bool]:
@@ -517,8 +522,12 @@ class ShellFileOperations(FileOperations):
         return self.shell.has_command(cmd, cwd=cwd)
 
     def _cat(self, path: str) -> ExecuteResult:
-        """``cat`` the file with stderr silenced (missing file → non-zero exit)."""
-        return self.shell.run(f"cat {self.shell.quote(path)} 2>/dev/null")
+        return self.shell.cat(path)
+
+    def _names(self, dir_path: str, most: int) -> list[str]:
+        """What is in *dir_path*, or nothing when it can't be listed."""
+        ls_result = self._exec(f"ls -1 -- {self._escape_shell_arg(dir_path)} 2>/dev/null | head -{most}")
+        return [entry for entry in _strip_terminal_fence_leaks(ls_result.stdout).splitlines() if entry] if ls_result.exit_code == 0 else []
 
     def _head(self, path: str, nbytes: int) -> ExecuteResult:
         return self.shell.run(f"head -c {nbytes} {self.shell.quote(path)} 2>/dev/null")
@@ -1387,12 +1396,7 @@ class ShellFileOperations(FileOperations):
         if not filename:
             return None
         target = filename_match_key(filename)
-        ls_result = self._exec(f"ls -1 -- {self._escape_shell_arg(dir_path)} 2>/dev/null")
-        if ls_result.exit_code != 0 or not ls_result.stdout.strip():
-            return None
-        candidates = [
-            entry for entry in _strip_terminal_fence_leaks(ls_result.stdout).splitlines()
-            if entry and entry != filename and filename_match_key(entry) == target]
+        candidates = [entry for entry in self._names(dir_path, _NAMES_MOST) if entry != filename and filename_match_key(entry) == target]
         if len(candidates) == 1:
             return os.path.join(dir_path, candidates[0]) if dir_path != "." or "/" in path else candidates[0]
         return None
@@ -1404,33 +1408,29 @@ class ShellFileOperations(FileOperations):
         basename_no_ext = os.path.splitext(filename)[0].lower()
         ext = os.path.splitext(filename)[1].lower()
         lower_name = filename.lower()
-        ls_result = self._exec(f"ls -1 -- {self._escape_shell_arg(dir_path)} 2>/dev/null | head -50")
         scored: list = []  # (score, filepath) — higher is better
-        if ls_result.exit_code == 0 and ls_result.stdout.strip():
-            for f in ls_result.stdout.strip().split('\n'):
-                if not f:
-                    continue
-                lf = f.lower()
-                score = 0
-                if lf == lower_name:
-                    score = 100
-                elif os.path.splitext(f)[0].lower() == basename_no_ext:  # config.yml vs config.yaml
-                    score = 90
-                elif lf.startswith(lower_name) or lower_name.startswith(lf):
-                    score = 70
-                elif lower_name in lf:
-                    score = 60
-                elif lf in lower_name and len(lf) > 2:
-                    score = 40
-                elif ext and os.path.splitext(f)[1].lower() == ext:
-                    common = set(lower_name) & set(lf)
-                    if len(common) >= max(len(lower_name), len(lf)) * 0.4:
-                        score = 30
-                # Near-miss spelling (AGENT.md -> AGENTS.md) the substring checks miss.
-                if score == 0 and difflib.SequenceMatcher(None, lower_name, lf).ratio() >= 0.8:
-                    score = 50
-                if score > 0:
-                    scored.append((score, os.path.join(dir_path, f)))
+        for f in self._names(dir_path, 50):
+            lf = f.lower()
+            score = 0
+            if lf == lower_name:
+                score = 100
+            elif os.path.splitext(f)[0].lower() == basename_no_ext:  # config.yml vs config.yaml
+                score = 90
+            elif lf.startswith(lower_name) or lower_name.startswith(lf):
+                score = 70
+            elif lower_name in lf:
+                score = 60
+            elif lf in lower_name and len(lf) > 2:
+                score = 40
+            elif ext and os.path.splitext(f)[1].lower() == ext:
+                common = set(lower_name) & set(lf)
+                if len(common) >= max(len(lower_name), len(lf)) * 0.4:
+                    score = 30
+            # Near-miss spelling (AGENT.md -> AGENTS.md) the substring checks miss.
+            if score == 0 and difflib.SequenceMatcher(None, lower_name, lf).ratio() >= 0.8:
+                score = 50
+            if score > 0:
+                scored.append((score, os.path.join(dir_path, f)))
         scored.sort(key=lambda x: -x[0])
         return ReadResult(error=f"File not found: {path}", not_found=True,
                           similar_files=[fp for _, fp in scored[:5]])
@@ -1485,7 +1485,7 @@ class ShellFileOperations(FileOperations):
             return ReadResult(
                 file_size=file_size,
                 error=f"File is too large ({file_size:,} bytes, limit is {max_bytes:,})")
-        encoded = self._exec(f"base64 < {self._escape_shell_arg(path)}")
+        encoded = self._base64_of(path)
         if encoded.exit_code != 0:
             return ReadResult(error=f"Failed to read binary file: {encoded.stdout}")
         compact = "".join(_strip_terminal_fence_leaks(encoded.stdout).split())
@@ -1494,6 +1494,9 @@ class ShellFileOperations(FileOperations):
         except (ValueError, binascii.Error):
             return ReadResult(error=f"Backend returned invalid binary data for: {path}")
         return ReadResult(base64_content=compact, file_size=file_size, is_binary=True)
+
+    def _base64_of(self, path: str) -> ExecuteResult:
+        return self._exec(f"base64 < {self._escape_shell_arg(path)}")
 
     def entry_write_denied(self, path: str, verb: str) -> Optional[str]:
         """Why deleting or moving the directory entry ``path`` is refused, or None. An entry operation removes
@@ -1507,7 +1510,9 @@ class ShellFileOperations(FileOperations):
         denied = self.entry_write_denied(path, verb="Delete")
         if denied:
             return WriteResult(error=denied)
-        path = self._expand_path(path)
+        return self._unlink(self._expand_path(path))
+
+    def _unlink(self, path: str) -> WriteResult:
         # Path baked in via repr() for shell-independent quoting; no
         # ``unlink(missing_ok=True)`` (a 3.7 remote interpreter lacks it).
         snippet = (
@@ -1546,10 +1551,13 @@ class ShellFileOperations(FileOperations):
                 return WriteResult(error=denied)
         src = self._expand_path(src)
         dst = self._expand_path(dst)
-        result = self._exec(f"mv {self._escape_shell_arg(src)} {self._escape_shell_arg(dst)}")
+        result = self._rename(src, dst)
         if result.exit_code != 0:
             return WriteResult(error=f"Failed to move {src} -> {dst}: {result.stdout}")
         return WriteResult()
+
+    def _rename(self, src: str, dst: str) -> ExecuteResult:
+        return self._exec(f"mv {self._escape_shell_arg(src)} {self._escape_shell_arg(dst)}")
 
     # --- WRITE --------------------------------------------------------------
 
@@ -1694,11 +1702,7 @@ class ShellFileOperations(FileOperations):
         The explicit flag saves the model a confirming re-read; a mismatch is a hard
         error. ``verified`` is None when the hash could not be taken."""
         try:
-            disk_sha = _native_io.sha256_of(self._native_path(path)) if self._native_read_enabled() else None
-            hash_result = None if disk_sha else self._exec(f"sha256sum {self._escape_shell_arg(path)} 2>/dev/null")
-            if hash_result is not None and hash_result.exit_code == 0 and hash_result.stdout.strip():
-                disk_sha = hash_result.stdout.strip().split()[0]
-            if disk_sha:
+            if disk_sha := self._disk_sha(path):
                 if disk_sha != hashlib.sha256(content_bytes).hexdigest():
                     return False, WriteResult(error=(
                         f"Post-write verification failed for {path}: on-disk "
@@ -1709,6 +1713,12 @@ class ShellFileOperations(FileOperations):
         except Exception:
             pass
         return None, None
+
+    def _disk_sha(self, path: str) -> Optional[str]:
+        if disk_sha := _native_io.sha256_of(self._native_path(path)) if self._native_read_enabled() else None:
+            return disk_sha
+        hash_result = self._exec(f"sha256sum {self._escape_shell_arg(path)} 2>/dev/null")
+        return hash_result.stdout.strip().split()[0] if hash_result.exit_code == 0 and hash_result.stdout.strip() else None
 
     def write_file(self, path: str, content: str, pre_content: Optional[str] = None) -> WriteResult:
         """Write content atomically, creating parent directories as needed.

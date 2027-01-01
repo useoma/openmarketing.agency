@@ -221,11 +221,13 @@ export async function saveCampaignModeAction(
     const mode = form.get("mode");
     const captchas = form.get("captchas") === "ask" ? "ask" : "skip";
     const badges = form.get("badges");
+    const badgeLimit = form.get("badgeLimit");
     await saveCampaignMode(id, { revision: form.get("revision"), mode,
       ...(mode === "approve" && { replies: form.get("replies") === "auto" ? "auto" : "approve" }),
       // Saved only when switched: turning the live tab on also queues listings that stopped at a CAPTCHA again.
       ...(captchas !== form.get("savedCaptchas") && { captchas }),
-      ...(badges && badges !== form.get("savedBadges") && { badges }) });
+      ...(badges && badges !== form.get("savedBadges") && { badges }),
+      ...(badgeLimit && badgeLimit !== form.get("savedBadgeLimit") && { badgeLimit: Number(badgeLimit) }) });
     return { saved: true };
   } catch (error) {
     return { error: error instanceof WorkspaceRequestError ? error.message : "Couldn’t save the campaign mode." };

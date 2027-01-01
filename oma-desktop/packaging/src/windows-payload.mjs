@@ -6,7 +6,7 @@ import { closeSync, copyFileSync, existsSync, linkSync, mkdirSync, openSync, rea
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { download } from './files.mjs';
+import { download, unpack } from './files.mjs';
 import { compiled, nameRevision, putConsole } from './payload.mjs';
 
 const here = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -94,6 +94,8 @@ export function forgetWindowsFolders(out, folders) {
 export const tooLong = (out, parts) => parts.flatMap(part => readdirSync(join(out, part), { recursive: true })
   .filter(path => path.length > LONGEST && statSync(join(out, part, path)).isFile()).map(path => `${part}/${slashes(path)}`));
 
+const SESSION_PARTS = 'desktop';
+
 /** `source` is the source tree after its parts were built (build.mjs), `agent` what windows-agent.mjs made. */
 export async function buildWindowsPayload({ source, revision, agent, out, cache, own, say }) {
   remove(out);
@@ -104,19 +106,30 @@ export async function buildWindowsPayload({ source, revision, agent, out, cache,
   putConsole(out, join(source, 'oma-console'), copyWithoutLinks);
   linkTree(join(source, 'oma-desktop', 'resources', 'helper'), join(out, 'helper'));
 
-  mkdirSync(join(out, 'ca'));
-  copyFileSync(join(out, 'agent', runtime.sitePackages, 'certifi', 'cacert.pem'), join(out, 'ca', 'cacert.pem'));
+  const pins = json(join(here, 'pins.json'));
+  say('PowerShell, for the commands of agents');
+  // All that a session needs goes with the agent, which OMA copies into its data folder. Windows lets only the package's own programs
+  // run what is in the package, and the agent's programs, which run from the copy, are none of them.
+  const parts = join(out, 'agent', SESSION_PARTS);
+  await unpack(await download(pins.powershell, join(cache, 'powershell.zip')), join(parts, 'powershell'));
+  // What a session finds beside its tools: the clients of OMA's broker.
+  for (const name of ['bin', 'lib']) copyWithoutLinks(join(source, 'oma', 'images', 'session', name), join(parts, 'session', name));
+  remove(...compiled(join(parts, 'session')));
+
+  mkdirSync(join(parts, 'ca'));
+  copyFileSync(join(out, 'agent', runtime.sitePackages, 'certifi', 'cacert.pem'), join(parts, 'ca', 'cacert.pem'));
   mkdirSync(join(out, 'licenses'));
   copyFileSync(join(here, 'NOTICES.md'), join(out, 'licenses', 'NOTICES.md'));
-  const pins = json(join(here, 'pins.json'));
   for (const name of Object.keys(pins).filter(name => name.startsWith('license-'))) copyFileSync(await download(pins[name], join(cache, `${name}.txt`)), join(out, 'licenses', `${name.slice('license-'.length)}.txt`));
-  for (const [name, file] of Object.entries({ oma: join(source, 'LICENSE'), 'hermes-agent': join(out, 'agent', 'notices', 'HERMES-LICENSE'), node: join(folder('node'), 'LICENSE') })) {
+  for (const [name, file] of Object.entries({ oma: join(source, 'LICENSE'), 'hermes-agent': join(out, 'agent', 'notices', 'HERMES-LICENSE'), node: join(folder('node'), 'LICENSE'),
+    powershell: join(parts, 'powershell', 'LICENSE.txt') })) {
     copyFileSync(file, join(out, 'licenses', `${name}.txt`));
   }
 
   const path = ['node', 'npm', 'git', 'ffmpeg', 'uv', 'ripgrep', 'gh'].flatMap(programs), node = path.map(folder => `${folder}/node.exe`).find(file => existsSync(join(out, file)));
   if (!node) throw new Error('The agent has no Node.');
-  writeFileSync(join(out, 'payload.json'), `${JSON.stringify({ schema: 1, revision, agent: 'agent', console: 'console', node, path, ca: 'ca/cacert.pem' }, null, 2)}\n`);
+  writeFileSync(join(out, 'payload.json'), `${JSON.stringify({ schema: 1, revision, agent: 'agent', console: 'console', node, path, ca: `agent/${SESSION_PARTS}/ca/cacert.pem`,
+    shell: `agent/${SESSION_PARTS}/powershell/pwsh.exe`, sessionFiles: `agent/${SESSION_PARTS}/session` }, null, 2)}\n`);
   const named = forgetWindowsFolders(out, own), long = tooLong(out, ['agent', 'console']);
   if (named.length) throw new Error(`These files name ${own.join(' or ')}:\n${named.join('\n')}`);
   if (long.length) throw new Error(`These paths are too long for Windows once OMA has copied them (${LONGEST} letters at most):\n${long.join('\n')}`);

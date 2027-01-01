@@ -471,11 +471,12 @@
 .cal-field[data-editable] { cursor: pointer; }
 .cal-field[data-editable]:hover { border-color: #b9c4dc; }
 .cal-field[data-editable]:focus-within { border-color: #2563eb; }
-/* The browser's own picker covers the written time, unseen, so a click or the keyboard reaches it. */
-.cal-field input {
-  position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; padding: 0; border: 0; opacity: 0; cursor: pointer;
+.cal-field[data-editable]:has([data-wanted]) { border-color: #c2522b; }
+/* The field covers the written time, unseen, and its button all of it, so a click or the keyboard reaches them. */
+.cal-field .ds-date { position: absolute; inset: 0; }
+.cal-field .ds-date > :is(input, .ds-date-open) {
+  position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; padding: 0; translate: none; border: 0; opacity: 0; cursor: pointer;
 }
-.cal-field input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; cursor: pointer; }
 .cal-pop-where { display: flex; align-items: center; gap: 10px; }
 .cal-pop-where img { flex: none; width: 16px; height: 16px; }
 .cal-pop-where > span:last-child { display: flex; flex-direction: column; gap: 1px; min-width: 0; }

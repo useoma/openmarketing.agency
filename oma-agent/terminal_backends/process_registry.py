@@ -873,6 +873,11 @@ class ProcessRegistry(ProcessTerminationMixin, ProcessCheckpointMixin, ProcessOu
         agent-lifecycle kill sweeps (#41225). ``allow_cwd_fallback`` is ``execute``'s; a fallback sets ``session.cwd``."""
         session = self._new_session(command, task_id, owner_task_id, session_key, cwd, env_ref=env, pid_scope="sandbox",
                                     persist_on_release=persist_on_release)
+        if callable(getattr(type(env), "start_background", None)):  # it keeps the program itself, as for a local one
+            session.process = env.start_background(command, session.cwd)
+            session.pid = session.process.pid
+            self._track_started(session, self._reader_loop, f"proc-reader-{session.id}")
+            return session
         temp_dir = self._env_temp_dir(env)
         log_path, pid_path, exit_path = (f"{temp_dir}/hermes_bg_{session.id}.{ext}" for ext in ("log", "pid", "exit"))
         q = shlex.quote
@@ -913,8 +918,16 @@ class ProcessRegistry(ProcessTerminationMixin, ProcessCheckpointMixin, ProcessOu
         # incremental decoder holds the partial sequence until the rest arrives.
         decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")  # (openclaw/openclaw#112325)
 
+        half = ""  # of a CRLF: the other half is on its way
+
         def _append_chunk(chunk: str):
-            nonlocal head_noise
+            nonlocal head_noise, half
+            if session.env_ref is not None:
+                chunk = (half + chunk).replace("\r\n", "\n")
+                half = "\r" if chunk.endswith("\r") else ""
+                chunk = chunk.removesuffix(half)
+                if not chunk:
+                    return
             if head_noise:
                 chunk = self._clean_shell_noise(chunk)
                 head_noise = not chunk.strip()
@@ -1750,6 +1763,8 @@ class ProcessRegistry(ProcessTerminationMixin, ProcessCheckpointMixin, ProcessOu
             except Exception:
                 if session.pid:
                     os.kill(session.pid, signal.SIGTERM)
+        elif session.process and session.env_ref is not None:
+            session.process.kill()  # the sandbox ends all that it started
         elif session.process:
             # Tree kill: on Windows Popen.terminate() only kills the shell wrapper and
             # leaves Git Bash descendants behind.

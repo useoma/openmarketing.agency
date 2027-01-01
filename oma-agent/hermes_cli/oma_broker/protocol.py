@@ -30,14 +30,16 @@ ENV_HOST_KEY_FILE = "OMA_BROKER_HOST_KEY_FILE"  # the broker's key for the host 
 ENV_SANDBOX = "OMA_SANDBOX_BACKEND"
 DESKTOP = "desktop"  # the only value of ENV_SANDBOX with a meaning. It also turns the sandbox on
 ENV_NODE = "OMA_DESKTOP_NODE"  # Node 24 or later
-ENV_RUNTIME = "OMA_DESKTOP_SRT"  # the folder of @anthropic-ai/sandbox-runtime
+ENV_RUNTIME = "OMA_DESKTOP_SRT"  # the folder of @anthropic-ai/sandbox-runtime, on a Mac
+ENV_SHELL = "OMA_DESKTOP_SHELL"  # PowerShell 7, on Windows. That has the sandbox itself, but no shell for the agents
+ENV_FOLDER = "OMA_DESKTOP_DIR"  # all that OMA has on this computer
 ENV_CA_FILE = "OMA_DESKTOP_CA_FILE"  # certificates for the web: a session can't ask the system's own store
 ENV_STATE_DIR = "OMA_DESKTOP_STATE_DIR"  # gets a small file for each running command
 ENV_SESSION_FILES = "OMA_DESKTOP_SESSION_FILES"  # optional: what oma/images/session has in the source tree
 ENV_TOOLS = "OMA_DESKTOP_TOOLS"  # optional: more folders with programs for sessions, such as git and ffprobe
 ENV_RUN = "OMA_DESKTOP_RUN"  # the app's mark for this start of OMA: after a crash it ends only what has it
 #: What a process of OMA hands on to the ones it starts. One that lost these would run no command.
-DESKTOP_ENV = ("OMA_DESKTOP", "OMA_DESKTOP_DIR", ENV_SANDBOX, ENV_NODE, ENV_RUNTIME, ENV_CA_FILE, ENV_STATE_DIR,
+DESKTOP_ENV = ("OMA_DESKTOP", ENV_FOLDER, ENV_SANDBOX, ENV_NODE, ENV_RUNTIME, ENV_SHELL, ENV_CA_FILE, ENV_STATE_DIR,
                ENV_SESSION_FILES, ENV_TOOLS, ENV_RUN)
 #: What every program needs on Windows: without these it opens no socket and finds no temporary folder. None is a secret.
 SYSTEM_ENV = ("SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "OS", "PROCESSOR_ARCHITECTURE", "NUMBER_OF_PROCESSORS",

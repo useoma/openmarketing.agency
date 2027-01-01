@@ -1012,6 +1012,28 @@ class Venv(StatePackage):
         return {"environment": candidate, "resolved_lock": resolved_lock}
 
 
+# What Node calls the pipes to the programs it starts. Windows lets a program in an AppContainer, where OMA Desktop runs the
+# commands of agents, make pipes only below LOCAL: without that, Node waits for ever. Elsewhere that is a name as any other.
+_NODE_PIPES, _LOCAL_PIPES = b"\\\\?\\pipe\\uv\\%llu-%lu\0", b"\\\\.\\pipe\\LOCAL\\%llu\0\0"
+
+
+def rename_node_pipes(node: Path) -> bool:
+    """Whether *node* had those pipes. Its signature wouldn't hold any more, so it goes too."""
+    data = bytearray(node.read_bytes())
+    if data.count(_NODE_PIPES) != 1:
+        return False
+    at = data.index(_NODE_PIPES)
+    data[at:at + len(_NODE_PIPES)] = _LOCAL_PIPES
+    header = int.from_bytes(data[0x3C:0x40], "little")
+    entry = header + 24 + 112 + 4 * 8  # the fifth of the directories behind the 64-bit header: where the signature is
+    begin, size = (int.from_bytes(data[place:place + 4], "little") for place in (entry, entry + 4))
+    if begin and begin + size == len(data):
+        data[entry:entry + 8] = bytes(8)
+        del data[begin:]
+    node.write_bytes(data)
+    return True
+
+
 @register
 class Nodejs(_BionicDebArm, BinaryPackage, DebPackage):
     """nodejs.org tarballs for glibc/mac/win, unofficial-builds for musl;
@@ -1045,6 +1067,12 @@ class Nodejs(_BionicDebArm, BinaryPackage, DebPackage):
         # lags nodejs.org, the later artifact pin/download fails before the
         # lockfile is written rather than selecting glibc bytes on musl.
         return node_latest_versions()
+
+    def stage(self, store: Store, staged: Path, version: str, target: str) -> None:
+        super().stage(store, staged, version, target)
+        binary = self.binary(staged, target)
+        if target.startswith("win32") and binary is not None and binary.is_file():
+            rename_node_pipes(binary)
 
     def repair_staged_verification(self, entry: Path, target: str, reason: str) -> tuple[str, str]:
         """Repair the host library needed by official Linux Node, then re-probe.

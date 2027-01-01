@@ -31,8 +31,8 @@ test("the limit is asked and sent only with a tool to spend it on", () => {
 });
 
 test("a limit for two kinds of tools is asked with a tool for either, and once", () => {
-  const pictures: SetupQuestion = { ...video, id: "pictures", options: [option("gemini", false), option("fal"), option("none", false, true)] };
-  const both = [video, pictures, { ...limit, after: ["video", "pictures"] }];
+  const pictures: SetupQuestion = { ...video, id: "pictures", options: [option("gemini"), option("fal"), option("none", false, true)] };
+  const both = [video, pictures, { ...limit, after: ["video", "pictures"], only: ["kling", "fal"] }];
   const asks = (answers: SetupAnswers) => askedQuestions(both, answers).filter(({ id }) => id === "limit").length;
   assert.deepEqual([asks({}), asks({ video: ["none"], pictures: ["gemini"] }), asks({ video: ["none"], pictures: ["fal"] }), asks({ video: ["kling"] }),
     asks({ video: ["kling"], pictures: ["fal"] })], [0, 0, 1, 1, 1]);

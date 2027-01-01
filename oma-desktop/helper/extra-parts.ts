@@ -34,7 +34,6 @@ export function limitsPart({ dir, agentDir }: StartRequest, desktop: Settings, w
   return { argv: [join(agentDir, hermes), '--run-module', 'hermes_cli.oma_desktop'], cwd: home, env: { ...desktop, LANG: 'C', ...homeEnv(home), HERMES_HOME: home } };
 }
 
-/** The agents' commands always need the sandbox here. Without its runtime none of them runs, and the Console has to say so. */
-export const sandboxState = (desktop: Record<string, string>, windows = process.platform === 'win32') => desktop.OMA_DESKTOP_SRT ? { enabled: true }
-  : { enabled: true, available: false, reason: windows ? 'OMA has no sandbox on Windows yet, so agents can’t run commands.'
-    : 'This copy of OMA has no sandbox, so agents can’t run commands. Install OMA again.' };
+/** The agents' commands always need the sandbox here. Without its runtime, or PowerShell on Windows, none of them runs, and the Console has to say so. */
+export const sandboxState = (desktop: Settings) => desktop.OMA_DESKTOP_SRT || desktop.OMA_DESKTOP_SHELL ? { enabled: true }
+  : { enabled: true, available: false, reason: 'This copy of OMA has no sandbox, so agents can’t run commands. Install OMA again.' };

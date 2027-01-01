@@ -141,7 +141,7 @@ def _swap(argv: Sequence[str], contents: Mapping[str, FilePart], folder: Path):
 
 def _safe_name(path: str) -> str:
     """The file's own name, which some commands show or check the ending of. Nothing else of the path is used."""
-    name = path.rstrip("/").rpartition("/")[2]
+    name = os.path.basename(path.rstrip("/\\" if os.name == "nt" else "/"))
     if name in ("", ".", ".."):
         return "files"
     if "\0" in name or len(name.encode("utf-8", "surrogateescape")) > 200 or _more_than_a_name(name):

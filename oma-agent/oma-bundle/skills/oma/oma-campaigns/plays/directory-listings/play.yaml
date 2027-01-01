@@ -1,7 +1,7 @@
 id: directory-listings
-version: 9
+version: 10
 name: Public Directory Listings
-summary: List the product on every free public directory that fits it, highest Domain Rating first, with nothing for the owner to do but approve. OMA finds where the product is already listed, builds the shortlist from the catalog and a web search, writes one checked copy deck and then each directory's own form from it in different words, makes the logo, cover and screenshot kit from real captures, keeps one account per directory on the brand's inbox, clears confirmations, codes and CAPTCHAs itself, submits five listings on the first day and three a day after, corrects existing listings, and checks every week that each listing is live and links to the product.
+summary: List the product on every free public directory that fits it, highest Domain Rating first, with nothing for the owner to do but approve. OMA finds where the product is already listed, builds the shortlist from the catalog and a web search, writes one checked copy deck and then each directory's own form from it in different words, makes the logo, cover and screenshot kit from real captures, keeps one account per directory on the brand's inbox, clears confirmations, codes and CAPTCHAs itself, submits five listings on the first day and three a day after, corrects existing listings, and checks every week that each listing is live and links to the product. Badges go only to directories worth one, ten at most, on a "Featured on" page. It never runs out, because OMA keeps searching for more places in nine ways, among them GitHub lists that take new entries as pull requests.
 ideas: [34]
 example: example.md
 pairs_with: [seo-blog-engine, product-hunt-launch]
@@ -24,7 +24,7 @@ time_to_signal: The existing-listing check and the first five listings in Approv
 requires:
   - {channel: directories, mode: write, fallback: none, note: "The catalog's directories and the ones the web search finds: the publisher submits through a directory's own API route where OMA has one and Gmail is connected, and fills its submit form in the agent browser everywhere else, with one account OMA keeps for each directory on the brand's inbox."}
   - {channel: inbox, mode: read, fallback: none, note: "The brand's Gmail, connected once in Campaign → Tools (an address on the product's own domain is best), or an IMAP inbox saved once: sign-up confirmations, one-time codes, password resets and editors' mail. A directory's own API route works only with Gmail; with an IMAP inbox the publisher fills that directory's form in the browser."}
-  - {channel: github, mode: write, fallback: assisted, note: "The repository that deploys the product site, in the campaign's tools from the start like the inbox: one pull request with every badge the badge directories ask for, a change a directory needs on the site (such as letting its preview frame the page), and, only when the site serves no images, one with the listing images; each saved for approval. Without it, the owner adds each badge from its listing's card."}
+  - {channel: github, mode: write, fallback: assisted, note: "The repository that deploys the product site, in the campaign's tools from the start like the inbox: pull requests of up to five directory badges for the site's \"Featured on\" page, a change a directory needs on the site (such as letting its preview frame the page), and, only when the site serves no images, one with the listing images; each saved for approval; and entries on other people's GitHub lists, sent from the connected account after approval, one a day at most. Without it, GitHub lists wait and the owner adds each badge from its listing's card."}
   - {channel: analytics, mode: read, fallback: research_only, optional: true, note: "Visits and signups by referring host, for the weekly report. When the brand's site was checked and has no analytics, list OMA's own app `umami` in the integrations, connected or not (references/umami.md)."}
 
 questions:
@@ -46,20 +46,20 @@ questions:
 
 roster:
   - role: orchestrator
-    does: Runs the listings by the numbers. On day 1 it has the researcher check where the product is already listed and build the shortlist, and the writer and designer make the copy deck and the listing kit. At every review it saves the output of `directories`, `directory-existing list` and `directory-list` and runs listing-desk's shortlist.py; it queues a form read and a listing card for each pick (five on the first day, three a day after), a new draft for each refused listing, a refill when shortlist.py asks, the badge batch when it is ready and the existing-listing review once the new listings are done; it unblocks or finishes the cards shortlist.py calls stuck and settles cards whose blocker has cleared. Each week it runs linkcheck.py, saves its answers with `directory-existing live`, runs report.py and posts the note. It never asks the owner anything outside Approvals.
+    does: Runs the listings by the numbers. On day 1 it has the researcher check where the product is already listed and build the shortlist, and the writer and designer make the copy deck and the listing kit. At every review it saves the output of `directories`, `directory-existing list` and `directory-list` and runs listing-desk's shortlist.py; it queues a form read and a listing card for each pick (five on the first day, three a day after), a new draft for each refused listing, a refill when shortlist.py asks, the badge batch when it is ready and the existing-listing review once the catalog's listings are done; it unblocks or finishes the cards shortlist.py calls stuck and settles cards whose blocker has cleared. Each week it runs linkcheck.py, saves its answers with `directory-existing live`, runs report.py and posts the note. It never asks the owner anything outside Approvals.
     per_run: The day's picks queued (a form-read and listing card each) with shortlist.py's counts, stuck cards settled, a refill or badge batch queued when shortlist.py says so; on the weekly review, report.py's note with the live listings, links, referrals and actions.
     toolsets: [file, web, skills, memory, session_search, kanban, integrations]
     reads: [analytics]
     untrusted_input: true
     skills: [listing-desk, directory-submissions]
   - role: researcher
-    does: Finds the directories and the facts. On day 1 it finds where the product is already listed with a web search for its domain and its name in quotes (and the directories' answers `directory-existing check` gives without a search), and records each answer; it does not search every candidate directory up front. Builds and refills the shortlist from the catalog's niches that fit and a web search for directories outside it, adding each with its free tier and Domain Rating. For each pick, just before drafting, it searches that directory for the product (its own search in the agent browser) and records the answer, then reads its public submit form (a form behind a sign-in goes to the publisher, who holds the directory's account) (every field, its limit, whether it is required, and the options of every list) and its rules on badges, links and categories; a directory that already lists the product goes to the existing-listing review, not to a new draft. Gathers the product facts the deck needs from the site, pricing page, docs and changelog as dated items.
+    does: Finds the directories and the facts. On day 1 it finds where the product is already listed with a web search for its domain and its name in quotes (and the directories' answers `directory-existing check` gives without a search), and records each answer; it does not search every candidate directory up front. Builds the shortlist from the catalog's niches that fit, and keeps refilling it the way shortlist.py asks for (the web, GitHub lists that take pull requests, competitors, buyers, registries, integrations, regions, roundups, places like the best ones), adding each with its free tier and Domain Rating and saving the search with `directory-desk searched`. For a GitHub list it reads the contributing guide, the pull request template and the last merged pull requests in place of a form. For each pick, just before drafting, it searches that directory for the product (its own search in the agent browser) and records the answer, then reads its public submit form (a form behind a sign-in goes to the publisher, who holds the directory's account) (every field, its limit, whether it is required, and the options of every list) and its rules on badges, links and categories; a directory that already lists the product goes to the existing-listing review, not to a new draft. Gathers the product facts the deck needs from the site, pricing page, docs and changelog as dated items.
     per_run: The existing-listing answers recorded; or 10 to 15 new directories added with free tier and Domain Rating; or one directory's form as listing-copy's `directory` input, with its rules; or the product facts as dated items with their URLs.
     toolsets: [file, web, browser, skills, memory, kanban]
     untrusted_input: true
     skills: [directory-submissions, competitors]
   - role: writer
-    does: Writes every public word with listing-copy, runs its gates and the claim check, sends a failed output back once, and saves the result. Once, and again when a fact on it changes, the copy deck (saved as the campaign preview listing-deck); for each directory, the fit from the researcher's form read, saved as its directory-listing draft for approval, worded differently from every listing already sent; for the badge batch, the one pull request with every badge; and the brand-images pull request only when the site serves no images.
+    does: Writes every public word with listing-copy, runs its gates and the claim check, sends a failed output back once, and saves the result. Once, and again when a fact on it changes, the copy deck (saved as the campaign preview listing-deck); for each directory, the fit from the researcher's form read, saved as its directory-listing draft for approval, worded differently from every listing already sent; for each badge batch, one pull request with its badges on the site's "Featured on" page; and the brand-images pull request only when the site serves no images.
     per_run: The copy deck with its gates and claim check passed, or one directory-listing draft saved for approval naming the function and version, or the badge pull request saved for approval, or listing-copy's needs list for the orchestrator.
     toolsets: [file, web, skills, memory, kanban]
     untrusted_input: true
@@ -71,7 +71,7 @@ roster:
     untrusted_input: false
     skills: [product-capture, listing-kit, platform-specs-and-validation]
   - role: publisher
-    does: Delivers each approved listing from its own card. A directory with an API route goes through `directory-submit`; every other directory is filled in the agent browser with the account `directory-account` keeps on the brand's inbox (its password filled by `browser_vault`, never typed), confirmed with `directory-inbox`, with the files uploaded from the listing kit, and every CAPTCHA cleared by OMA itself. Does what a directory's free tier asks first (such as commenting on other products), corrects existing listings to the deck through their edit pages, saves the message a directory without an edit page needs for approval and sends it after the owner's yes, opens the approved pull requests, and records every listing link and refusal with its next step.
+    does: Delivers each approved listing from its own card. A directory with an API route goes through `directory-submit`; every other directory is filled in the agent browser with the account `directory-account` keeps on the brand's inbox (its password filled by `browser_vault`, never typed), confirmed with `directory-inbox`, with the files uploaded from the listing kit, and every CAPTCHA cleared by OMA itself. Does what a directory's free tier asks first (such as commenting on other products), corrects existing listings to the deck through their edit pages, saves the message a directory without an edit page needs for approval and sends it after the owner's yes, opens the approved pull requests (an entry on a GitHub list goes from a fork, one pull request per list), and records every listing link and refusal with its next step.
     per_run: Every assigned listing submitted with its link or review state recorded, or finished with the refusal kind and next step; every assigned correction made through the directory's edit page, or its message saved for approval; every approved pull request opened; or, for a directory whose submit form sits behind a sign-in, the live form read with OMA's own account (signed up on the listing inbox if needed) as listing-copy's `directory` input, stopping before submit.
     toolsets: [file, web, skills, memory, kanban, integrations]
     reads: [inbox]
@@ -81,11 +81,11 @@ roster:
 
 deliverables:
   - {id: existing-check, what: "Where the product is already listed, from a web search for its domain and name on day 1 and each pick's own search just before drafting, recorded so nothing is sent twice", cadence: per_event, owner: researcher, approval: none}
-  - {id: shortlist, what: "Free directories that fit, from the catalog and a web search, each with its free tier and Domain Rating; 10 to 15 more whenever shortlist.py asks", cadence: per_event, owner: researcher, approval: none}
+  - {id: shortlist, what: "Free directories and GitHub lists that fit, from the catalog and searches that take turns between nine ways, each with its free tier and Domain Rating; 10 to 15 more whenever shortlist.py asks", cadence: per_event, owner: researcher, approval: none}
   - {id: copy-deck, what: "The copy deck from listing-copy (name, taglines, summaries, descriptions, features, use cases, pricing, categories, tags, alternatives, about), gated and claim-checked", cadence: once, owner: writer, approval: none}
   - {id: listing-kit, what: "Logos, icon, cover and screenshots from listing-kit, at every size directories ask for, with JPEG copies under 1 MB", cadence: once, owner: designer, approval: none}
   - {id: listing, what: "One directory-listing draft per directory, its own form's fields from the deck in different words, saved for approval", cadence: 3/day, owner: writer, approval: per_item}
-  - {id: badge-pull-request, what: "One pull request with every badge the badge directories ask for, after the free listings without a badge", cadence: once, owner: writer, approval: per_item}
+  - {id: badge-pull-request, what: "One pull request for each batch of up to five badges, on the site's \"Featured on\" page, after the free listings without a badge", cadence: per_event, owner: writer, approval: per_item}
   - {id: corrections, what: "Existing listings that differ from the deck, corrected through their edit pages with OMA's account", cadence: per_event, owner: publisher, approval: none}
   - {id: correction-message, what: "One message to a directory whose listing is wrong and has no edit page, by mail or through its contact form, saved for approval", cadence: per_event, owner: publisher, approval: per_item}
   - {id: weekly-report, what: "report.py: listings by stage, live links (followed and by Domain Rating), new and lost links, referral visits and signups, paid directories left out, actions", cadence: weekly, owner: orchestrator, approval: none}
@@ -122,8 +122,13 @@ limits:
   listings_per_directory: 1
   accounts_per_directory: 1
   paid_listings: 0
-  badge_pull_requests: 1
+  badges_per_pull_request: 5
+  badges_max: 10  # the owner's badge_limit, when they set one
+  prominent_badges_max: 3
+  badge_domain_rating_min: 50
   image_pull_requests: 1
+  github_lists_per_day: 1
+  pull_requests_per_github_list: 1
   shortlist_refill_min: 10
   shortlist_refill_max: 15
   same_description_overlap_percent_max: 60
@@ -162,8 +167,9 @@ flow:
 plan:
   - "Day 1: where the product is already listed (a web search for its domain and name), the product facts and captures, the copy deck (listing-copy) and the listing kit (listing-kit); shortlist.py picks the first five directories, and their listings reach Approvals the same day."
   - "Every day after: shortlist.py picks three more, free with no badge first and highest Domain Rating first; each is read from its own form, written with listing-copy in its own words, approved, and submitted by the publisher with OMA's own account on the brand's inbox. Confirmations, codes and CAPTCHAs are OMA's to clear; a parked listing gives its place to the next."
-  - "Whenever the shortlist runs low: 10 to 15 more free directories from the catalog and a web search, each with its free tier and Domain Rating."
-  - "After the free listings: the badge directories, as the owner chose before the first start (together behind one pull request, each with its badge code on its approval card, or left out), then existing listings corrected to the deck, on their edit pages or with a message the owner approves first."
+  - "Whenever the shortlist runs low, and for as long as the campaign runs: one more search, each time another way (the web, GitHub lists that take pull requests, competitors, buyers, registries, integrations, regions, roundups, places like the best ones), and other words when a way comes round again."
+  - "GitHub lists: the entry, its place in the list and the pull request's words are approved like any listing, then sent as one pull request from a fork, one a day at most."
+  - "After the catalog's free listings: the badge directories, as the owner chose before the first start (up to five in each pull request on the site's \"Featured on\" page, each with its badge code on its approval card, or left out), only the ones worth a badge and ten at most, then existing listings corrected to the deck, on their edit pages or with a message the owner approves first."
   - "Every week: linkcheck.py and report.py: listings live and linking, new and lost links, referral visits and signups, and the corrections that follow."
 
 rules: rules.md

@@ -455,6 +455,10 @@ _OMA_SCRIPTS = {
     "oma-onboarding-provision.py":
         'exec hermes --run-module hermes_cli.oma_workspace.skill_script board provision "$1" --when-ready\n',
 }
+_OMA_SCRIPTS_WINDOWS = {
+    "oma-onboarding-provision.py":
+        "hermes --run-module hermes_cli.oma_workspace.skill_script board provision $args[0] --when-ready\nexit $LASTEXITCODE\n",
+}
 
 
 def _run_script_in_container(
@@ -464,15 +468,17 @@ def _run_script_in_container(
     the script runs on the host. An OMA script is known by its name alone, whatever is in the file."""
     from hermes_cli.oma_broker import jobs
     from hermes_constants import profile_name_for_home
+    from terminal_backends import sandbox_required
 
+    windows = sandbox_required.powershell()
     home = _sched._get_hermes_home().resolve()
     profile = profile_name_for_home(home) or ""
-    own = _OMA_SCRIPTS.get(path.name) if profile == "default" and path.parent == home / "scripts" else None
+    own = (_OMA_SCRIPTS_WINDOWS if windows else _OMA_SCRIPTS).get(path.name) if profile == "default" and path.parent == home / "scripts" else None
     if own is None and isinstance(interpreter, str) and interpreter.strip() and path.suffix.lower() not in {".sh", ".bash"}:
         return False, (f"Script execution failed: scripts run in a session container, which doesn't have {interpreter}. "
                        "Remove the interpreter from this job.")
     try:
-        name, source, args = (("oma.sh", own, [str(home)]) if own is not None
+        name, source, args = (("oma.ps1" if windows else "oma.sh", own, [str(home)]) if own is not None
                               else (path.name, path.read_bytes().decode("utf-8", "surrogateescape"), []))
         ran = jobs.run_script(profile, home, name, source, seconds=script_timeout, cwd=workdir, args=args,
                               cancelled=lambda: cancel_event is not None and cancel_event.is_set())

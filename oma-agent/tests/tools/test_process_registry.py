@@ -9,6 +9,8 @@ import subprocess
 import sys
 import threading
 import time
+from types import SimpleNamespace
+
 import pytest
 from unittest.mock import MagicMock, patch
 
@@ -289,6 +291,21 @@ def test_reader_loop_streams_incremental_chunks_from_read1(registry, monkeypatch
     assert session.exited is True
     assert session.exit_code == 0
     assert moved == ["proc_reader_live"]
+
+
+def test_a_line_end_of_a_sandbox_that_comes_in_two_pieces_is_one(registry, monkeypatch):
+    pieces = iter([b"one\r", b"\ntwo\r", b"three\r", b"\r\n", b"four\r\n", b""])
+    session = _make_session(sid="proc_line_ends")
+    session.env_ref = object()
+    session.process = SimpleNamespace(stdout=SimpleNamespace(buffer=SimpleNamespace(read1=lambda _n: next(pieces))), returncode=0, pid=1,
+                                      wait=lambda timeout=None: 0, poll=lambda: 0)
+    monkeypatch.setattr(registry, "_check_watch_patterns", lambda _s, _c: None)
+    monkeypatch.setattr(registry, "_emit_output", lambda _s, _chunk: None)
+    monkeypatch.setattr(registry, "_move_to_finished", lambda _s: None)
+
+    registry._reader_loop(session)
+
+    assert session.output_buffer == "one\ntwo\rthree\r\nfour\n"
 
 
 def test_reader_waits_past_early_stdout_eof_before_publishing_completion(registry, monkeypatch):

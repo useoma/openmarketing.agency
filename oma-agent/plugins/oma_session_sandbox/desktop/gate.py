@@ -106,6 +106,11 @@ class Gate:
     def ports(self) -> tuple[int, int]:
         return self.broker_port, self.proxy_port
 
+    @property
+    def loop(self) -> asyncio.AbstractEventLoop:
+        """Where the connections of all sessions are served."""
+        return self._loop
+
     def alive(self) -> bool:
         return self._thread.is_alive() and bool(self._listeners) and not any(task.done() for task in self._listeners)
 

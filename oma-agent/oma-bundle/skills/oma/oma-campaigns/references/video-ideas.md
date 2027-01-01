@@ -5,7 +5,7 @@
 Checked 29 December 2026. What is rising this week is not in this file: that is the trend list (`trends.md` in the campaign folder), which the scout keeps.
 
 ## The ideas
-"-" means: not with this function.
+Physical, Digital and Service are the kinds of `product-video`. "-" means: not for this kind.
 
 ### Show it
 | Idea | What it is | Opens on | Ends on | Physical | Digital | Service |
@@ -59,7 +59,7 @@ Checked 29 December 2026. What is rising this week is not in this file: that is 
 
 ## How to use one
 - **An idea is a start, not a reason to watch.** The filled idea has to pass [Worth watching](video-types.md#worth-watching): what does a stranger get out of it?
-- Read the recipe of the type too (`references/types/<type>.md` in the function). The idea gives the opening and the ending, the recipe gives the beats between.
+- Read the recipe of the type too (`references/types/<kind>/<type>.md` in `product-video`). The idea gives the opening and the ending, the recipe gives the beats between.
 - Fill it with one true thing about this brand. If another brand could post the same film, take another idea.
 - An idea needs what its type needs. `put-to-the-test`, `with-a-customer`, `unboxing`, `a-day`, `a-case-explained`, `what-went-wrong` and `one-question-to-camera` show something that really happened: they need the brand's own clips. Ask once for the clip. Never generate the test, the customer or the day.
 - An idea under "Tell a story" whose type is drawn (`story-2d`, `story`, `guide-2d`) can also be a whole story with `story-video`, when the play has that function and its story mix allows one. So can `pov`, when the brand has no picture of the moment.

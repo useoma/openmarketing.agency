@@ -36,7 +36,7 @@ plans:
 | orchestrator | the next 3 days reserved, booked and queued, one question to the owner, or the weekly verdicts | file, web, skills, memory, session_search, kanban, integrations | ugc-video, media-shelf, voice-builder, content-calendar, analytics-and-reporting |
 | scout | trends.md with up to 5 openings or formats that fit, with links and numbers | file, web, vision, skills, memory, kanban, integrations | oma-video-research, ugc-video, trend-jacking, hook-writer |
 | writer | one complete script with its price, the verdict on a film, or one saved post | file, web, vision, skills, memory, kanban, integrations | ugc-video, hook-writer, short-form-video-script, caption-writer, reply-and-comment-writer, humanizer |
-| video-maker | the film of one idea from its script, the cuts on the card, each passed by the check, or the updated ad files | file, terminal, vision, skills, memory, kanban, integrations | ugc-video, physical-product-video, screen-tutorial, brand-look, cinetic, cinetic-studio, thumbnail-design |
+| video-maker | the film of one idea from its script, the cuts on the card, each passed by the check, or the updated ad files | file, terminal, vision, skills, memory, kanban, integrations | ugc-video, product-video, screen-tutorial, brand-look, cinetic, cinetic-studio, thumbnail-design |
 | publisher | each approved video live with its URL | file, web, skills, memory, kanban, integrations | scheduling-and-queue, platform-specs-and-validation |
 
 ## The trial (made-up output)

@@ -1,13 +1,13 @@
 # Function versions this play calls. A pin moves only after the new version passes its own check on one idea made in
 # both versions (hands and presenter) for two brands, each take compared with the brand's real photos.
 #
-# Not used, on purpose: digital-product-video and service-video show files and work, not a product in somebody's hands; clip-make cuts long
+# Not used, on purpose: the digital and service pages of product-video show files and work, not a product in somebody's hands; clip-make cuts long
 # recordings (the clips play); comment-reply answers in a founder's voice.
 play: ugc
-play_version: 8
+play_version: 10
 functions:
-  ugc-video: 6                # the two versions, the types, the script's shape, the presenter's label
-  physical-product-video: 10  # the final check, the licensed music, and the pictures of all photos and clips
+  ugc-video: 7                # the two versions, the types, the script's shape, the presenter's label
+  product-video: 2            # the final check, the licensed music, and the pictures of all photos and clips
   screen-tutorial: 3          # only its kit: the voice and the transcript that checks it
   brand-look: 1               # look.json from the brand folder: letters and colours of the words, the label and the closing
   media-shelf: 1              # the posting book: one video a day on an account for all campaigns together

@@ -1,0 +1,77 @@
+/* The parts of a field that would else be the browser's own: its word about a field, its calendar, its ticks and its small arrows.
+   A field's own look is its page's (`ds-input` and its like), and a list to choose from is `select.css`. */
+
+/* What a form still wants: see `field-message.tsx`. Said three times, so that no page's own field style takes the ring away. */
+[data-wanted][data-wanted][data-wanted] { outline: 2px solid #c2522b; outline-offset: 0; }
+/* The words are for the eye here. Who hears the page gets them with the field. */
+[data-problem]::after { content: attr(data-problem) / ""; color: #a33a1a; font-size: 12.5px; font-weight: 600; line-height: 1.4; }
+.ds-field-message {
+  position: fixed; inset: auto; box-sizing: border-box; max-width: min(320px, 100vw - 16px); margin: 6px 0; padding: 7px 11px; border: 1px solid #ece9e4; border-radius: 10px;
+  background: var(--ds-paper); color: #a33a1a; font-size: 12.5px; font-weight: 600; line-height: 1.4; box-shadow: 0 16px 40px -12px #1f4d7333, 0 8px 20px -6px #1b1b221a;
+  position-anchor: --wanted-field; position-area: bottom span-right; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+}
+
+/* Ticks and dots: a white box with a hairline, and the mint of a tick once it is on. A page sets only their size. */
+:where(input:is([type="checkbox"], [type="radio"])) {
+  flex: none; box-sizing: border-box; width: 17px; height: 17px; margin: 0; appearance: none; border: 1px solid #cfccc5; border-radius: 30%; background: #fff center / 74% no-repeat;
+  box-shadow: 0 1px 2px #00000014; cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+:where(input[type="radio"]) { border-radius: 50%; }
+:where(input:is([type="checkbox"], [type="radio"]):hover:not(:disabled)) { border-color: #9fb3a6; }
+:where(input:is([type="checkbox"], [type="radio"]):checked) { border-color: #8fd3ab; background-color: var(--harbor-mint); box-shadow: 0 1px 2px var(--harbor-mint-shade), inset 0 1px 0 #ffffff80; }
+:where(input[type="checkbox"]:checked) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a2530' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.6 4.6L19 7.4'/%3E%3C/svg%3E");
+}
+:where(input[type="radio"]:checked) { background-image: radial-gradient(circle, var(--ds-ink) 0 34%, transparent 38%); }
+:where(input:is([type="checkbox"], [type="radio"]):disabled) { cursor: not-allowed; opacity: 0.55; }
+
+/* No small arrows in a number, and a search is cleared by a cross of ours. */
+input[type="number"] { appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button { margin: 0; appearance: none; }
+input[type="search"]::-webkit-search-cancel-button {
+  width: 14px; height: 14px; margin: 0; appearance: none; cursor: pointer;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7680' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* A day and a time: typed in the field, or picked from what its button opens. See `date-field.tsx`. */
+.ds-date { position: relative; display: grid; min-width: 0; }
+.ds-date > input { padding-right: 42px; }
+:is(.ds-date, .ds-date-clock) > input::-webkit-calendar-picker-indicator { display: none; }
+.ds-date > input::-webkit-datetime-edit-fields-wrapper { padding: 0; }
+:is(.ds-date, .ds-date-clock) > input::-webkit-datetime-edit :focus { border-radius: 4px; background: #d0e6ea; color: inherit; }
+.ds-date-open {
+  position: absolute; top: 50%; right: 7px; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; translate: 0 -50%; border: 0; border-radius: 8px;
+  background: none; color: #6b7680; cursor: pointer;
+}
+.ds-date-open:hover:not(:disabled), .ds-date-open[aria-expanded="true"] { background: #0a25300f; color: var(--ds-ink); }
+.ds-date-open:focus-visible { outline: 2px solid var(--ds-link); outline-offset: 0; }
+
+/* On the same card as the list of `Select`. */
+.ds-date-panel {
+  position: fixed; inset: auto; box-sizing: border-box; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); margin: 0; padding: 12px; overflow: hidden;
+  border: 1px solid #ece9e4; border-radius: 14px; background: var(--ds-paper); color: #14232e; cursor: default; font-size: 13px; font-weight: 500; line-height: 18px; text-align: left;
+  box-shadow: 0 16px 40px -12px #1f4d7333, 0 8px 20px -6px #1b1b221a;
+}
+.ds-date-panel:popover-open { display: flex; gap: 12px; animation: ds-select-open 0.14s ease-out; }
+.ds-date-panel button { padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.ds-date-panel button:hover { background: var(--ds-well); }
+.ds-date-panel button:focus-visible { outline: 2px solid var(--ds-link); outline-offset: -1px; }
+.ds-date-panel button[aria-pressed="true"] { background: #14232e; color: #fff; font-weight: 600; }
+.ds-date-month { display: flex; flex-direction: column; gap: 4px; }
+.ds-date-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 4px; }
+.ds-date-head strong { font-size: 14px; font-weight: 600; }
+.ds-date-head button { display: grid; place-items: center; width: 30px; height: 30px; color: #6b7680; }
+.ds-date-names, .ds-date-days { display: grid; grid-template-columns: repeat(7, 34px); }
+.ds-date-names > span { color: #808080; font-size: 11px; font-weight: 600; text-align: center; }
+.ds-date-days > button { height: 34px; border-radius: 50%; }
+.ds-date-days > button[data-outside] { color: #a9a69f; }
+.ds-date-days > button[aria-current] { box-shadow: inset 0 0 0 1.5px #14232e; }
+.ds-date-days > button[aria-pressed="true"] { color: #fff; }
+/* As tall as the month beside it, whose rows say how tall that is. */
+.ds-date-clock { position: relative; display: flex; flex-direction: column; gap: 8px; width: 116px; }
+.ds-date-clock > .ds-input { flex: none; height: 34px; padding: 0 10px; border-radius: 10px; font-size: 13px; }
+.ds-date-times { display: flex; flex: 1 1 0; flex-direction: column; gap: 2px; min-height: 196px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--ds-edge) transparent; }
+.ds-date-times > button { flex: none; height: 32px; padding: 0 10px; text-align: left; }
+@media (max-width: 420px) { .ds-date-names, .ds-date-days { grid-template-columns: repeat(7, 29px); } .ds-date-clock { width: 92px; } }
+@media (pointer: coarse) { .ds-date-times > button { height: 40px; } }
+@media (prefers-reduced-motion: reduce) { .ds-date-panel:popover-open { animation: none; } }

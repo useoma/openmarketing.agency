@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { ConfirmDialog } from "@/components/design-system/confirm-dialog";
+import { FieldMessage } from "@/components/design-system/field-message";
 import { HeavyWork } from "@/components/shell/heavy-work";
 import { ProductAnalytics } from "@/components/shell/product-analytics";
 import { isDesktop } from "@/lib/server/shared/desktop";
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </a>
         {children}
         <ConfirmDialog />
+        <FieldMessage />
         <Suspense fallback={null}>
           <LiveParts />
         </Suspense>

@@ -1,5 +1,5 @@
 id: product-social
-version: 22
+version: 27
 name: "Social Videos & Posts"
 summary: "Show what a brand sells (a physical product, an app or files, or work done for people) in vertical videos (Reels, Shorts and TikToks), carousels and single images. A scout finds the formats and posts that are rising now, also at competitors, and each video, carousel and image is the brand's own version of one. Videos are made from the brand's own photos, clips, files and screens and from generated pictures and clips, by a connected video tool when there is one. Every video starts from a finished script, moves, has licensed music and is compared with the brand's own pictures before it is saved for approval. Answer the comments, send orders, bookings and refunds to private support, change the mix by what people watch and save."
 ideas: [4, 67, 68, 72, 77, 79, 80, 83, 84, 85, 86, 89, 91, 126]
@@ -49,8 +49,7 @@ questions:
     ask: Which tool should make your pictures? Gemini can't show your product.
     multiple: true
     options:
-      # No `tools`: an answer takes out every tool its question names and that wasn't picked, and Gemini always stays.
-      - {id: gemini, label: "Gemini: no account needed"}
+      - {id: gemini, label: "Gemini: no account needed", tools: [gemini]}
       - {id: fal-ai, label: fal.ai, tools: [fal-ai]}
       - {id: higgsfield, label: Higgsfield, tools: [higgsfield-mcp]}
       - {id: kling, label: Kling, tools: [kling]}
@@ -60,6 +59,7 @@ questions:
   - id: video-limit
     ask: What is the most these tools may cost in a month, together?
     after: [video-tool, picture-tool]
+    only: [fal-ai, higgsfield, kling, byteplus, openrouter]  # the limit is for connected tools, not for Gemini
     options:
       - {id: usd-10, label: $10}
       - {id: usd-25, label: $25}
@@ -97,27 +97,27 @@ roster:
     toolsets: [file, web, skills, memory, session_search, kanban, integrations]
     reads: [instagram, youtube, tiktok, analytics, storefront, short_links]
     untrusted_input: true
-    skills: [content-calendar, analytics-and-reporting, voice-builder, media-shelf, physical-product-video, digital-product-video, service-video, story-video, ugc-video]
+    skills: [content-calendar, analytics-and-reporting, voice-builder, media-shelf, product-video, story-video, ugc-video]
   - role: scout
     does: "On each scan, as often as the owner's research level says, finds video formats that are rising in the brand's trade and in trades beside it, and the videos of its competitors that did far better than usual for them, from public TikTok, Reels and Shorts with `oma-video-research`, and watches the best of them (references/trend-scouting.md). Finds rising carousels, images and photo posts with `oma-post-research`, competitors' once a week, and looks at every page (references/post-scouting.md). Keeps a format only when it beat its own accounts, several accounts did it (one is enough when it is a competitor's big hit), it is still new, and it passes the gates for fit, safety and what the team can make. Writes trends.md: each format in its own words with its payoff, how it is filmed or its pictures are made, links and numbers, and how this brand would fill it, with a product whose photo shows all of it. Saves good formats that were not used yet for later weeks. Copies nothing, posts nothing."
-    per_run: "trends.md with up to 5 videos and 5 still posts to use, each with the links that were watched or looked at, the ratio to the account's usual, how the brand would make it, and a last day to use it; or an empty list that says what was searched."
+    per_run: "trends.md with 6 to 10 videos and 6 to 10 still posts to use, each with the links that were watched or looked at, the ratio to the account's usual, how the brand would make it, and a last day to use it; or a shorter list that says what was searched and what is missing."
     toolsets: [file, web, vision, skills, memory, kanban, integrations]
     reads: [instagram, youtube, tiktok]
     untrusted_input: true
-    skills: [oma-video-research, oma-post-research, trend-jacking, hook-writer, physical-product-video, digital-product-video, service-video]
+    skills: [oma-video-research, oma-post-research, trend-jacking, hook-writer, product-video]
   - role: writer
-    does: Makes our own version of the scout's trend, filmed as the trend is filmed. Writes the complete script of every video before anything is made, its story and its spoken lines first, then every shot, word on screen with its free area, the voice, the music and the last shot, so that a connected video tool can make the whole film from it. Writes the page words of every carousel from its post entry, names the reference photos for pictures a connected tool makes, makes the generated pictures without the product with Gemini, and the clips when no video tool is connected. When the media is back, compares its frames with the original pictures, writes the caption or the title and description, and saves the post for approval. Answers comments from the facts file.
+    does: Looks at the saved frames of the scout's trend and makes our own version of it, which looks like the same kind of video. Writes the complete script of every video before anything is made, its story and its spoken lines first, then every shot, word on screen with its free area, the voice, the music and the last shot, so that a connected video tool can make the whole film from it. Writes the page words of every carousel from its post entry, names the reference photos for pictures a connected tool makes, and makes the generated pictures without the product when the owner picked Gemini for pictures. When the media is back, compares its frames with the original pictures and with the frames of the trend, writes the caption or the title and description, and saves the post for approval. Answers comments from the facts file.
     per_run: "One finished script with the generated pictures it names, or one post saved for approval with its checked media, caption and credit line, or a reply, a skip or a hand-over for every comment on the card."
     toolsets: [file, web, vision, skills, memory, kanban, integrations]
     reads: [instagram, youtube, tiktok]
     untrusted_input: true
-    skills: [physical-product-video, digital-product-video, service-video, story-video, ugc-video, short-form-video-script, reels-script, carousel-writer, caption-writer, reply-and-comment-writer, humanizer]
+    skills: [product-video, story-video, ugc-video, short-form-video-script, reels-script, carousel-writer, caption-writer, reply-and-comment-writer, humanizer]
   - role: video-maker
-    does: Makes the brand's look once with brand-look and uses it in everything. Keeps the material list, downloads the generated pictures and clips, and captures real screens. When a video tool is connected and the limit holds the price, makes the whole film with it from the finished script and the real photos, in one job with its voice and music and without logo, words or card, never over the sum on the card; checks its shots beside the photos and its voice with a transcript, then lays on the real logo, the words on screen and the last card, checks the first two seconds and makes the cover. Makes every other video from its finished script with the function and in the type the script names, and its voice with the free kit. Also makes the carousels and single images, from the brand's own pictures or, with a connected image tool and money in the limit, with new pictures that use the real photos as references, never over the sum on the card, each compared with the photos. Checks each file, looks at its frames next to the originals, and hands it over as a campaign preview. Uses connected apps for the video and picture tool only, reads no comments or messages, and opens nothing but the brand's own site and the links of the generated files.
+    does: Makes the brand's look once with brand-look and uses it in everything. Keeps the material list, downloads the generated pictures and clips, and captures real screens. When the trend shows mostly people, hands or places, or there is none, and a video tool is connected and the limit holds the price, makes the whole film with it from the finished script and the real photos, in one job with its voice and music and without logo, words or card, never over the sum on the card; checks its shots beside the photos and its voice with a transcript, then lays on the real logo, the words on screen and the last card, checks the first two seconds and makes the cover. Makes every other video from its finished script with the function and in the type the script names, and its voice with the free kit. Also makes the carousels and single images, from the brand's own pictures or, with a connected image tool and money in the limit, with new pictures that use the real photos as references, never over the sum on the card, each compared with the photos. Checks each file, looks at its frames next to the originals, and hands it over as a campaign preview. Uses connected apps for the video and picture tool only, reads no comments or messages, and opens nothing but the brand's own site and the links of the generated files.
     per_run: "One video that passed the check, with its cover, CREDITS.md, frame sheets, original files, opening scene and track id; or one carousel or image as JPEG files with alt text."
     toolsets: [file, terminal, vision, skills, memory, kanban, integrations]
     untrusted_input: false
-    skills: [physical-product-video, digital-product-video, service-video, story-video, ugc-video, screen-tutorial, brand-look, cinetic, cinetic-studio, product-capture, thumbnail-design, design-and-templates]
+    skills: [product-video, story-video, ugc-video, screen-tutorial, brand-look, cinetic, cinetic-studio, product-capture, thumbnail-design, design-and-templates]
   - role: publisher
     does: Publishes each approved post at its time through the connected Instagram, YouTube or TikTok account, with its cover where the channel takes one, and posts approved replies under the comment they answer. Reads each post back, records its URL, and reports a refusal by its kind.
     per_run: Every assigned publication live with its URL recorded, or finished with its refusal kind and next step.
@@ -145,7 +145,7 @@ jobs:
     owner: orchestrator
     cadence: 2/day
     checks:
-      - Planned posts of the next 3 days against the tier's weekly numbers, and each video's day booked on the shelf
+      - Planned posts of the next 3 days against the tier's weekly numbers, and each video's day booked on the shelf. Until the first trend list is ready, missing ones are right (rules, The first posts)
       - Every card for a Reel, Short or TikTok video, and for a still with paid pictures, has the orchestrator's go-ahead as its parent, every go-ahead a finished script card, every carousel its script card, and every post card its media card
       - Publications refused, waiting or failed since the last review, and posts past their go-live time
       - Facts that changed since the last review (price, stock, counts, features, hours, offers, whether ordering or booking is open)
@@ -220,6 +220,9 @@ limits:
   videos_in_progress: 1
   max_fix_rounds_per_video: 3
   max_send_backs_per_video: 2
+  min_video_trends_ready: 6  # entries under "Use" in trends.md, and under "Posts: use"
+  min_post_trends_ready: 6
+  max_trends_ready_per_list: 10
   max_trend_usd_first_research: 0.5
   max_trend_usd_per_scan: 0.1
   max_trend_usd_per_month_light: 1
@@ -244,9 +247,9 @@ limits:
 slots:
   - {id: brand, required: true, source: brand, ask: "The brand's name as customers see it, and its site."}
   - {id: offering, required: true, source: brand, ask: "What the brand sells in a few plain words, such as waxed canvas bags, an open source icon family, or haircuts and beard trims."}
-  - {id: functions, required: true, source: brand, ask: "Which of the three functions fit: something people can hold, an app or files, or work done for people (rules, The function for each video). Name the main one when there are two."}
+  - {id: functions, required: true, source: brand, ask: "Which kinds of `product-video` fit: something people can hold, an app or files, or work done for people (rules, The function for each video). Name the main one when there are two."}
   - {id: story_mix, required: false, source: user, ask: "How many of the videos should be small drawn stories with a character: off, some (at most 1 in 4 video ideas) or story-led (at most 1 in 2)? Without an answer: some."}
-  - {id: preferred_video_tool, required: false, source: user, ask: "The setup questions `video-tool`, `picture-tool` and `video-limit` ask it. Only when you connect more than one: which one should be used first? Without an answer the limit is $10 or 300 credits a month. The limit is the yes to every video inside it. A connected tool makes whole videos and new pictures with your product, from your real photos, as long as the limit holds. One of 15 seconds in 1080p costs about $4 or 240 credits with Kling, and more with Seedance. Without a tool, videos and posts are made from your pictures, with short clips from Gemini."}
+  - {id: preferred_video_tool, required: false, source: user, ask: "The setup questions `video-tool`, `picture-tool` and `video-limit` ask it. Only when you connect more than one: which one should be used first? Without an answer the limit is $10 or 300 credits a month. The limit is the yes to every video inside it. A connected tool makes whole videos and new pictures with your product, from your real photos, as long as the limit holds. One of 15 seconds in 1080p costs about $4 or 240 credits with Kling, and more with Seedance. Without a tool, videos and posts are made from your pictures and drawn pages."}
   - {id: news_sources, required: false, source: research, ask: "Where new things appear first: the changelog or release page, the shop's newest products, the service and price pages, the brand's own posts. Give the links."}
   - {id: competitors, required: false, source: research, ask: "Which brands sell the same to the same people? Give their TikTok, Instagram or YouTube profiles when they are known. Without an answer the scout finds 5 to 10."}
   - {id: audience, required: true, source: playbook, ask: "Who it is for and, for a local business, where, in one line."}
@@ -262,10 +265,11 @@ slots:
 
 kickoff:
   - {owner: orchestrator, title: "Collect the facts", task: "Copy the selling facts from the brand record into the facts file, each with its source and date (rules, The facts). Mark what is missing. Set online ordering and booking to no unless the record says yes. Name the function or functions this brand needs. List every product, feature or service by its name as a subject for a video, and what is new in the last 14 days with its link (rules, Picking a topic). Write brand-voice.md from the brand's own words (rules, The brand's look and voice).", after: []}
-  - {owner: video-maker, title: "Collect the material and check the video tools", task: "Run brand-look on the brand folder and save the look in look/. Run the photos and clips commands of physical-product-video on the brand record and look at both pictures. For an app or files, copy the original files and capture the public screens with product-capture. Save the material list: what each one shows, whether all of it is in the picture and in which pose, what it could show (worn, turned, opened, side by side), and who has said yes. This also installs the video tools once. Install the voice kit and choose the brand's speaking voice (references/video-types.md, Making the voice). Name any tool that is missing. For each connected video tool, write its plan, its balance and the price of a whole film of 15 seconds from each model that fits, and of one picture from each image model that takes photos as references: this starts no paid job. Name the tier the material allows.", after: []}
-  - {owner: orchestrator, title: "Look at every channel and reserve the first posts", task: "List what the Instagram and YouTube accounts already show, and the TikTok account when it is connected, so nothing is made twice, and start the post log. Find the brand's other campaigns that post there, and tell each in one message which days we book and that we answer the comments (rules, The week). Send comments that still wait for an answer to the writer. Ask once for the missing material (rules, The material). Say whether TikTok is on (rules, TikTok). Then reserve the first 2 posts for each channel in the next 3 days.", after: [1, 2]}
-  - {owner: scout, title: "Research which videos work in this trade now", task: "Do the first research with `oma-video-research` (references/trend-scouting.md, The first research): search widely, find 5 to 10 competitors and read their videos, watch the best ones, group what repeats, and write trends.md with up to 5 formats for this brand, each with its links. Do the same for still posts with `oma-post-research` (references/post-scouting.md). Put on this card which way was used, what it cost, how many videos were seen and watched, and what could not be read. The first posts do not wait for it.", after: [1, 2]}
+  - {owner: video-maker, title: "Collect the material and check the video tools", task: "Run brand-look on the brand folder and save the look in look/. Run the photos and clips commands of product-video on the brand record and look at both pictures. For an app or files, copy the original files and capture the public screens with product-capture. Save the material list: what each one shows, whether all of it is in the picture and in which pose, what it could show (worn, turned, opened, side by side), and who has said yes. This also installs the video tools once. Install the voice kit and choose the brand's speaking voice (references/video-types.md, Making the voice). Name any tool that is missing. For each connected video tool, write its plan, its balance and the price of a whole film of 15 seconds from each model that fits, and of one picture from each image model that takes photos as references: this starts no paid job. Name the tier the material allows.", after: []}
+  - {owner: orchestrator, title: "Look at every channel", task: "List what the Instagram and YouTube accounts already show, and the TikTok account when it is connected, so nothing is made twice, and start the post log. Find the brand's other campaigns that post there, and tell each in one message which days we book and that we answer the comments (rules, The week). Send comments that still wait for an answer to the writer. Ask once for the missing material (rules, The material). Say whether TikTok is on (rules, TikTok). Reserve no post yet.", after: [1, 2]}
+  - {owner: scout, title: "Research which videos work in this trade now", task: "Do the first research with `oma-video-research` (references/trend-scouting.md, The first research): search widely, find 5 to 10 competitors and read their videos, watch the best ones, group what repeats, and write trends.md with 6 to 10 formats for this brand, each with its links. Do the same for still posts with `oma-post-research` (references/post-scouting.md): 6 to 10 more, for carousels and for single images. With fewer, go on as the guide says (A short list). Put on this card which way was used, what it cost, how many videos were seen and watched, and what could not be read. The first posts wait for this list (rules, The first posts).", after: [1, 2]}
   - {owner: writer, title: "Suggest the profile link and bio", task: "If the Instagram, YouTube or connected TikTok profile has no link to the site or does not say what the brand sells and, for a local business, where, save one profile change for each (channels/README.md, The profile change) with the tracked link. Otherwise say that nothing is needed.", after: [1]}
+  - {owner: orchestrator, title: "Reserve the first posts", task: "Read the scout's trend list. Then reserve the first 2 posts for each channel in the next 3 days, less those that are already planned, saved or published, because a review may have started them. With no entry that fits, go on as the rules say (rules, The first posts).", after: [3, 4]}
 
 flow:
   goal: "People see your product in short videos and pictures, and come to buy or sign up."
@@ -280,8 +284,8 @@ flow:
 
 plan:
   - Collect the facts and the material list, choose the functions and the tier from the material, ask once for what is missing, and look at what every channel already shows.
-  - "Reserve the first 2 posts for each channel in the next 3 days, then keep the tier's week. A video is about one named thing: a new product or feature first, then a question about one, then one that had no video yet. At most 1 in 4 video ideas is about the brand itself, each with a new angle. No subject comes twice in a row."
-  - "Make the posts of the planning card before the approval time it names, each in this order: finished script, go-ahead, video, check, post saved for approval. A connected video tool makes the whole video from the script when the limit holds it; when its account has no credits for it, the owner is asked first. One video at a time."
+  - "When the scout's first trend list is ready, reserve the first 2 posts for each channel in the next 3 days, then keep the tier's week. A video is about one named thing: a new product or feature first, then a question about one, then one that had no video yet. At most 1 in 4 video ideas is about the brand itself, each with a new angle. No subject comes twice in a row."
+  - "Make the posts of the planning card before the approval time it names, each in this order: finished script, go-ahead, video, check, post saved for approval. A connected video tool makes the whole video from the script when the trend is filmed and the limit holds it; a trend of screens, cards or drawings is made without it; when its account has no credits for it, the owner is asked first. One video at a time."
   - "Every video starts from the scout's trend list and is filmed the way its trend is; no trend is used twice on a channel. Without a video tool, the trend is made from clips, photos, a drawing or a 3D model. Carousels, images and photo posts start from the posts on that list. A Reel, a Short and, when TikTok is on, a TikTok share one idea and go out as different cuts. Stories with a character come at most as often as the story mix says. Every video is vertical and at most a minute long."
   - "Answer comments as they arrive. Orders, accounts, bookings, prices for one person, health questions, refunds and complaints go to private support."
   - "Each week, compare every post with the median of its format, by topic and by trend, change the mix only by the verdicts, and tell the scout what to look for next."

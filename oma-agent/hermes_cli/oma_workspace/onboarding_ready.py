@@ -17,7 +17,7 @@ import subprocess
 import sys
 from tempfile import TemporaryFile
 
-from hermes_cli.oma_broker.protocol import ENV_RUNTIME
+from hermes_cli.oma_broker.protocol import ENV_RUNTIME, ENV_SHELL
 from terminal_backends import sandbox_required
 
 from . import custom_mcp, host_keys
@@ -52,7 +52,7 @@ _HOSTED = "OMA can’t use its AI model or tools right now, so it didn’t start
 def _commands_run() -> bool:
     """OMA Desktop closes every command in. Where it can't, no command runs, and each card waits for good. A server has its
     own switch for this, and says so in Settings."""
-    return not sandbox_required.desktop() or bool(os.environ.get(ENV_RUNTIME, "").strip())
+    return not sandbox_required.desktop() or any(os.environ.get(name, "").strip() for name in (ENV_RUNTIME, ENV_SHELL))
 
 
 def _model_problem(home: Path) -> str | None:

@@ -569,6 +569,9 @@ DANGEROUS_PATTERNS = [
     # PowerShell accepts any unambiguous parameter prefix: `-r`/`-rec`/`-recurs` are -Recurse,
     # `-fo`/`-forc` are -Force (validated on Windows PowerShell 5.1, #144024).
     (r'\bremove-item\b[^\n;|&]*\s(?:' + _PS_RECURSE + r'|' + _PS_FORCE + r')', "PowerShell destructive delete (Remove-Item)"),
+    # Its short names as a command of its own, where the shell is PowerShell. Elsewhere none of them has such a flag.
+    (_CMDPOS + r'(?:rmdir|erase|del|rd|ri)\b[^\n;|&]*\s' + _PS_RECURSE, "PowerShell destructive delete (Remove-Item)"),
+    (r'\[(?:system\.)?io\.directory\]::delete\([^\n;|&]*,\s*\$true', "PowerShell destructive delete (Remove-Item)"),
     # Remove-Item aliases after a pipe — `gci C:\data | ri -r -fo` runs the same recursive forced
     # delete from a positional script whose first command is not itself a delete verb, whether or
     # not a `powershell` prefix precedes it.

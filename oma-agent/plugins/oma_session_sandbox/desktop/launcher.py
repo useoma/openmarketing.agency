@@ -13,6 +13,7 @@ import threading
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from hermes_platform.host.facts import os_family
 from plugins.oma_session_sandbox.broker import Broker, Opened
 from plugins.oma_session_sandbox.container import check_mounts
 from plugins.oma_session_sandbox.desktop.box import Box, Builder
@@ -107,7 +108,7 @@ class DesktopLauncher(Launcher):
                 return
             self._cleaned, done = True, False  # before the look: a session that ends meanwhile asks for another one
             try:
-                self.records.clean_up(self.runs.alive)
+                self._clean_records()
                 left = self._left_over()
                 if left:
                     logger.info("Removing %d sessions left by earlier runs", len(left))
@@ -115,6 +116,9 @@ class DesktopLauncher(Launcher):
             finally:
                 if not done:
                     self._cleaned = False
+
+    def _clean_records(self) -> None:
+        self.records.clean_up(self.runs.alive)
 
     def _left_over(self) -> list[Path]:
         with self._lock:
@@ -152,10 +156,18 @@ _shared: DesktopLauncher | None = None
 _shared_lock = threading.Lock()
 
 
+def _kind() -> type[DesktopLauncher]:
+    if os_family() != "win32":
+        return DesktopLauncher
+    from plugins.oma_session_sandbox.desktop.windows.launcher import WindowsLauncher  # health: allow PLC0415 -- only Windows can load it
+
+    return WindowsLauncher
+
+
 def launcher() -> DesktopLauncher:
     global _shared
     with _shared_lock:
         settings = read_settings()
         if _shared is None or _shared.settings != settings:
-            _shared = DesktopLauncher(settings)
+            _shared = _kind()(settings)
         return _shared

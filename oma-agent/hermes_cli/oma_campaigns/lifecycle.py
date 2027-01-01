@@ -160,7 +160,8 @@ def _control_cron(profiles: list[Path], *, park: bool, discard_queued: bool = Fa
 def set_mode(home: Path, campaign_id: str, mode: str, publishing: dict | None = None) -> dict:
     """Change the automation policy of a stopped campaign. The ``publishing`` settings chosen with it
     (``publications.with_publishing``) are saved in the same write, so a refused change leaves all of them as they were."""
-    from hermes_cli.oma_campaigns.publications import reopen_captcha_directories, with_publishing
+    from hermes_cli.oma_campaigns.directory_existing import reopen_badges
+    from hermes_cli.oma_campaigns.publications import badge_route, reopen_captcha_directories, with_publishing
 
     require_file_tooling("OMA campaign mode")
     publishing = publishing or {}
@@ -189,6 +190,9 @@ def set_mode(home: Path, campaign_id: str, mode: str, publishing: dict | None = 
                 if analyst in profiles:
                     ensure_job(analyst)
             atomic_config_write(path, updated)
+    if "badge_limit" in publishing:
+        # shortlist.py keeps to the new number; the directories the old one left out are read again.
+        reopen_badges(home, campaign_id, route=badge_route(updated), limit=publishing["badge_limit"])
     reopened = reopen_captcha_directories(home, campaign_id) if publishing.get("captcha_directories") == "ask" else {}
     return {"id": campaign_id, "mode": mode, **publishing, **reopened}
 

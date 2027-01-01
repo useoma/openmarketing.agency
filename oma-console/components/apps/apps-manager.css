@@ -97,7 +97,7 @@
 /* Dialogs */
 .apps-loading { display: flex; align-items: center; gap: 8px; }
 .apps-optional { color: var(--ds-faint); font-weight: 700; }
-.apps-config-check { width: 17px; height: 17px; margin: 1px 0 0; accent-color: var(--harbor-navy); }
+.apps-config-check { width: 17px; height: 17px; margin: 1px 0 0; }
 .apps-clear { font-size: 13px; }
 .apps-brand-identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .apps-brand-identity img { max-width: 8rem; max-height: 2.5rem; object-fit: contain; }

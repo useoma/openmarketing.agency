@@ -29,6 +29,8 @@ export const captchaHandling = z.enum(["ask", "skip"]);
  * them, or OMA leaves those directories out. */
 export const badgeHandling = z.enum(["github", "owner", "skip"]);
 export type BadgeHandling = z.infer<typeof badgeHandling>;
+/** The most directory badges OMA adds to the product's site. */
+export const badgeLimit = z.number().int().min(1).max(50);
 const publicationCampaignId = z.string().max(64).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 export const publicationId = z.string().regex(/^[a-f0-9]{32}$/);
 export const publicationRevision = z.number().int().positive();
@@ -172,7 +174,7 @@ const campaignConfiguration = z.object({
   hasModelKey: z.boolean(), mode: campaignMode.optional(), replies: replyApproval.optional(),
   captchas: captchaHandling.optional(),
   // The owner's badge choice, asked once before the first start of a campaign that lists on badge directories.
-  badges: badgeHandling.nullish(), asksBadges: z.boolean().optional(),
+  badges: badgeHandling.nullish(), asksBadges: z.boolean().optional(), badgeLimit: badgeLimit.optional(),
 });
 // Composio prefixes some digit-led toolkit slugs, such as _1password, with an underscore.
 const toolkitSlug = z.string().regex(/^(?=[a-z0-9]|_[0-9])[a-z0-9_-]{1,128}$/);
@@ -1362,7 +1364,7 @@ async function syncCampaignRecord(
 export async function saveCampaignMode(id: string, input: unknown) {
   const parsed = z.object({
     revision, mode: campaignMode, replies: replyApproval.optional(), captchas: captchaHandling.optional(),
-    badges: badgeHandling.optional(),
+    badges: badgeHandling.optional(), badgeLimit: badgeLimit.optional(),
   }).safeParse(input);
   if (!workspaceId.safeParse(id).success || !parsed.success) {
     throw new WorkspaceRequestError(422, "Choose an available campaign mode.");
@@ -1373,10 +1375,12 @@ export async function saveCampaignMode(id: string, input: unknown) {
         mode: parsed.data.mode, revision: currentRevision, ...(parsed.data.replies && { replies: parsed.data.replies }),
         ...(parsed.data.captchas && { captchas: parsed.data.captchas }),
         ...(parsed.data.badges && { badges: parsed.data.badges }),
+        ...(parsed.data.badgeLimit && { badgeLimit: parsed.data.badgeLimit }),
       }));
       if (saved.mode !== parsed.data.mode || (parsed.data.replies && saved.replies !== parsed.data.replies)
         || (parsed.data.captchas && saved.captchas !== parsed.data.captchas)
-        || (parsed.data.badges && saved.badges !== parsed.data.badges)) {
+        || (parsed.data.badges && saved.badges !== parsed.data.badges)
+        || (parsed.data.badgeLimit && saved.badgeLimit !== parsed.data.badgeLimit)) {
         throw new Error("Unexpected saved mode");
       }
       return saved.revision;

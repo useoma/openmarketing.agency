@@ -373,9 +373,11 @@ def _observed(home: Path) -> set[str]:
 
 def _suggested(question: dict, observed: set[str]) -> list[str]:
     """The options the brand research already answers; the first one where only one can be picked. Never one that installs
-    an app: that takes the owner's own yes."""
+    an app, or one that can be paid from their Composio balance without an account of its own (``instant``): that takes
+    the owner's own yes."""
     found = [option["id"] for option in question["options"]
-             if option["tools"] and "install" not in option and set(option["tools"]) <= observed]
+             if option["tools"] and "install" not in option and set(option["tools"]) <= observed
+             and not any(integration_catalog()[tool].get("instant") for tool in option["tools"])]
     return found if question["multiple"] else found[:1]
 
 

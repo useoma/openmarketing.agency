@@ -26,13 +26,14 @@ from collections.abc import Set as AbstractSet
 from typing import Any, Dict, List, Optional, Tuple
 
 from terminal_backends.credential_files import to_agent_visible_cache_path
+from terminal_backends.sandbox_files import files_of
 from tools.context import propagate_context_to_thread
 from tools.registry import registry, tool_error
 
 from hermes_time import get_timezone_name
 from tools.code_execution_env import _child_cwd_ladder, _resolve_child_cwd, _resolve_child_python
 from tools.code_execution_rpc import (
-    RpcLog, _execute_checked, _private_dirs_cmd, _remote_write, _rpc_poll_loop, tool_errors_since,
+    RpcLog, _make_private_dirs, _remote_remove, _remote_write, _rpc_poll_loop, tool_errors_since,
 )
 from tools.results import head_tail_split, truncation_notice
 
@@ -484,6 +485,8 @@ def _ship_env_file_and_launch(env, remote_dir: str, env_name: str, launch: str, 
     for the command's lifetime."""
     env_map = {"HERMES_RPC_DIR": rpc_dir, "HERMES_RPC_TOKEN": rpc_token,
                "PYTHONDONTWRITEBYTECODE": "1", **extra_env}
+    if files_of(env) is not None:
+        return _ship_starter(env, remote_dir, env_map)
     tz = get_timezone_name()  # routed profile's timezone, not the bridged default's
     if tz:
         env_map["TZ"] = tz
@@ -491,6 +494,33 @@ def _ship_env_file_and_launch(env, remote_dir: str, env_name: str, launch: str, 
     _remote_write(env, f"{remote_dir}/{env_name}", lines, check=True)
     return (f"( cd {shlex.quote(remote_dir)} && "
             f"set -a && . ./{env_name} && set +a && {launch} )")
+
+
+_STARTER = '''\
+"""Runs a program of Hermes here with its own settings. The shell that starts it keeps none of them."""
+import json, os, runpy, sys
+
+program, log = sys.argv[1], sys.argv[2:]
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+os.environ.update(json.load(open("start.json", encoding="utf-8")))
+os.remove("start.json")
+if log:  # nobody reads what it prints
+    fd = os.open(log[0], os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    os.dup2(fd, 1), os.dup2(fd, 2)
+sys.path[0], sys.argv[:], sys.dont_write_bytecode = os.getcwd(), [program], True
+runpy.run_path(program, run_name="__main__")
+'''
+
+
+def _ship_starter(env, remote_dir: str, env_map: dict[str, str]) -> str:
+    """``_ship_env_file_and_launch`` for a sandbox without Bash: Python itself takes the settings from a file. The command that
+    this gives needs the name of the program after it."""
+    from terminal_backends.powershell import quote
+
+    settings = {name: env.inside(text) if text.startswith(remote_dir) else text for name, text in env_map.items()}
+    _remote_write(env, f"{remote_dir}/start.json", json.dumps(settings), check=True)
+    _remote_write(env, f"{remote_dir}/start.py", _STARTER, check=True)
+    return f"python {quote(env.inside(f'{remote_dir}/start.py'))}"
 
 
 def _env_temp_dir(env: Any) -> str:
@@ -502,6 +532,8 @@ def _env_temp_dir(env: Any) -> str:
             temp_dir = get_temp_dir()
         except Exception as exc:
             logger.debug("Could not resolve execute_code env temp dir: %s", exc)
+    if files_of(env) is not None and temp_dir:
+        return temp_dir
     for candidate in (temp_dir, tempfile.gettempdir()):
         if isinstance(candidate, str) and candidate.startswith("/"):
             return candidate.rstrip("/") or "/"
@@ -614,14 +646,12 @@ def _run_remote_per_call(env, env_type: str, code: str, effective_task_id: str,
     """Per-call script ship: stage hermes_tools.py + script.py in a fresh remote sandbox dir,
     serve file-RPC from a polling thread, run, clean up."""
     sandbox_dir = f"{_env_temp_dir(env)}/hermes_exec_{uuid.uuid4().hex[:12]}"
-    quoted_sandbox_dir = shlex.quote(sandbox_dir)
     tool_call_counter, tool_call_log, stop_event, rpc_thread = [0], RpcLog(), threading.Event(), None
     try:
         # Private dirs: the sandbox lives under a shared temp dir and carries the
         # RPC token (in req files) and tool results. Fail closed on setup
         # failure rather than ship secrets into a dir that stayed permissive.
-        _execute_checked(env, _private_dirs_cmd(sandbox_dir, f"{sandbox_dir}/rpc"),
-                         "remote sandbox setup", timeout=10)
+        _make_private_dirs(env, "remote sandbox setup", sandbox_dir, f"{sandbox_dir}/rpc", timeout=10)
         rpc_token = secrets.token_urlsafe(32)
         _remote_write(env, f"{sandbox_dir}/hermes_tools.py",
                       generate_hermes_tools_module(list(sandbox_tools), transport="file"), check=True)
@@ -640,6 +670,8 @@ def _run_remote_per_call(env, env_type: str, code: str, effective_task_id: str,
         launch_cmd = _ship_env_file_and_launch(
             env, sandbox_dir, "sandbox.env", "exec python3 script.py",
             rpc_dir=f"{sandbox_dir}/rpc", rpc_token=rpc_token)
+        if files_of(env) is not None:
+            launch_cmd += " script.py"
         logger.info("Executing code on %s backend (task %s)...", env_type, effective_task_id[:8])
         script_result = env.execute(launch_cmd, timeout=timeout)
         stdout_text = script_result.get("output", "") or ""
@@ -653,7 +685,7 @@ def _run_remote_per_call(env, env_type: str, code: str, effective_task_id: str,
         if rpc_thread is not None:
             rpc_thread.join(timeout=5)
         try:
-            env.execute(f"rm -rf {quoted_sandbox_dir}", cwd="/", timeout=15)
+            _remote_remove(env, sandbox_dir, timeout=15, tree=True)
         except Exception:
             logger.debug("Failed to clean up remote sandbox %s", sandbox_dir)
     result = _remote_result(status, stdout_text, exec_start,
@@ -688,8 +720,8 @@ def _execute_remote(code: str, task_id: Optional[str], enabled_tools: Optional[l
     with _call_in_flight(_resolve_container_task_id(effective_task_id)):
         exec_start = time.monotonic()
         try:
-            py_check = env.execute("command -v python3 >/dev/null 2>&1 && echo OK", cwd="/", timeout=15)
-            if "OK" not in py_check.get("output", ""):
+            if files_of(env) is None and "OK" not in env.execute(
+                    "command -v python3 >/dev/null 2>&1 && echo OK", cwd="/", timeout=15).get("output", ""):
                 return _error_result(f"Python 3 is not available in the {env_type} terminal "
                                      "environment. Install Python to use execute_code with remote backends.")
             # Session-kernel path: one persistent kernel per owner on the

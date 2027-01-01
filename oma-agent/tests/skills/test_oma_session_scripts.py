@@ -23,7 +23,7 @@ import pytest
 SKILLS = Path(__file__).parents[2] / "oma-bundle/skills"
 SEO = SKILLS / "seo/seo/scripts"
 HELPERS = [SKILLS / folder / "oma_session.py" for folder in
-           ("functions/site-health/scripts", "seo/seo/scripts", "oma/oma-creatives/scripts", "functions/physical-product-video/scripts")]
+           ("functions/site-health/scripts", "seo/seo/scripts", "oma/oma-creatives/scripts", "functions/product-video/scripts")]
 REFUSED = {"intranet.test": "403 Address refused", "gone.test": "502 Host not found", "down.test": "502 Host not reachable",
            "busy.test": "503 Too many connections", "unknown.test": "407 Unknown session"}
 

@@ -8,7 +8,7 @@
 - A real photo for each fact between them.
 
 ## Beats
-Made-up clip lamp. Nobody speaks, and a photo stands between two takes, so the scenes of `physical-product-video` can make it.
+Made-up clip lamp. Nobody speaks, and a photo stands between two takes, so the scenes of `product-video` can make it.
 
 ```md
 # Script: in-use, `ugc-video`, `moments`, Reel, about 20 s

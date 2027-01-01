@@ -20,7 +20,6 @@ import asyncio
 import base64
 import os
 import re
-import resource
 import signal
 import socket
 import struct
@@ -95,7 +94,7 @@ def reset(sock):
     """Make the close below look like a failure to the other side, not like the end of an answer."""
     if sock.family == socket.AF_INET:
         try:
-            sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("hh" if sys.platform == "win32" else "ii", 1, 0))
         except OSError:
             pass
 
@@ -295,7 +294,8 @@ def settings(env):
 
 def bind(host, port):
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    # On Windows SO_REUSEADDR would let another program take the port as well.
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE if sys.platform == "win32" else socket.SO_REUSEADDR, 1)
     sock.bind((host, port))
     sock.listen(128)
     sock.setblocking(False)
@@ -346,6 +346,8 @@ def main():
         return 2
     if sys.argv[1:]:
         return int(asyncio.run(check(host, ports, upstreams)))
+    import resource  # not on Windows, where OMA Desktop uses the classes above in a process of its own
+
     _, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
     wanted = 6 * limit + 64  # two ports, each with two sockets for a connection and one for a refusal
     resource.setrlimit(resource.RLIMIT_NOFILE, (wanted if hard == resource.RLIM_INFINITY else min(wanted, hard), hard))

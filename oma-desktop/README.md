@@ -66,6 +66,7 @@ These variables work only from the source. The installed app takes nothing from 
 | --- | --- |
 | `path` | A folder of tools, first in every part's `PATH` |
 | `sandboxRuntime`, `ca` | The sandbox of agents' commands, and its certificates |
+| `shell` | On Windows, in place of `sandboxRuntime`: PowerShell 7, which agents' commands run in |
 | `sessionFiles`, `tools` | What a session of an agent finds, and folders with more programs for it |
 | `browser`, `camofox` | The starter of the agents' browser, and its server |
 
@@ -79,7 +80,7 @@ The agent and the Console are copied into OMA's own folder first, because they w
 not change. On a Mac's disk such a copy takes no space of its own. After an update the old copies go once the new version runs. A copy
 of the agent stays while the agent's data still names it, as on a server.
 
-Without `sandboxRuntime` agents can think and write, but none of their commands runs. They never run outside the sandbox.
+Without `sandboxRuntime`, or `shell` on Windows, agents can think and write, but none of their commands runs. They never run outside the sandbox.
 
 ## Keys
 

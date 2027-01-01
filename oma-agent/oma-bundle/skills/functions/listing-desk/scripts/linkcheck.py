@@ -9,12 +9,15 @@ already listed) are read. A page the web can't read (Cloudflare, a sign-in wall)
 agent browser, save its HTML as DIR/<directory>.html, and run again with --html DIR, which reads saved pages instead
 of fetching them. --previous is last week's output: a listing that linked then and doesn't now is `lost`.
 
+A listing on a GitHub list is a pull request: the list itself is read, so it counts only once the list has merged it.
+
 Prints JSON: for each listing its status (linked, linked_redirect, no_link, not_found, blocked, unreachable), whether
 the link passes authority (dofollow), the anchor text, and a summary with the actions. Standard library only.
 """
 import argparse
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -27,6 +30,7 @@ GONE_CODES = {404, 410}
 CHALLENGE = ("cf-challenge", "challenge-platform", "just a moment...", "attention required", "captcha")
 NO_AUTHORITY = {"nofollow", "ugc", "sponsored"}
 AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) OMA-listing-check"
+PULL_REQUEST = re.compile(r"(https://github\.com/[^/]+/[^/]+)/pull/\d+(?:[/?#].*)?")
 MAX_BYTES = 3 * 1024 * 1024
 
 
@@ -101,8 +105,14 @@ def check(listings, product, html_dir=None, previous=None, timeout=20):
         if item.get("stage") not in READ_STAGES or not url:
             continue
         did = item.get("directory")
+        pull = PULL_REQUEST.fullmatch(url)
+        if pull:
+            # The pull request's own page links to the product before anyone merged it.
+            url = pull[1]
         row = {"directory": did, "name": item.get("name") or did, "url": url,
                "domain_rating": item.get("domain_rating"), "stage": item.get("stage")}
+        if pull:
+            row["pull_request"] = item["listing_url"]
         saved = os.path.join(html_dir, f"{did}.html") if html_dir else None
         if saved and os.path.exists(saved):
             with open(saved, encoding="utf-8", errors="replace") as f:
@@ -140,6 +150,10 @@ def summary(results):
         elif r["status"] == "not_found":
             actions.append(f"{r['name']}: the listing page is gone; check directory-status and the directory's "
                            "own search before anything else")
+        elif r["status"] == "no_link" and r.get("pull_request"):
+            actions.append(f"{r['name']}: not on the list's first page; open {r['pull_request']}. Merged: save the page "
+                           "with the entry (`directory-existing live --url`). A maintainer asks something: save the "
+                           "answer for approval. Closed: leave it, never send it again")
         elif r["status"] == "no_link" and r["stage"] == "submitted":
             actions.append(f"{r['name']}: not live yet or live without a link; look again next week")
     return {"read": len(results), **count,

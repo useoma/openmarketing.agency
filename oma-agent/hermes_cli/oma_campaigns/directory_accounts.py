@@ -15,6 +15,7 @@ import sqlite3
 from time import time
 
 from . import directory_azn8, directory_ledger, directory_vault as vault, directory_web
+from .directory_catalog import takes_pull_requests
 from .directory_vault import AccountVaultError
 
 _LOG = logging.getLogger(__name__)
@@ -25,7 +26,8 @@ _MAX_PASSWORD = 256
 
 
 def supports_account(platform: str) -> bool:
-    return platform in _ROUTED_ACCOUNTS or directory_web.web_directory(platform) is not None
+    return platform in _ROUTED_ACCOUNTS or (
+        directory_web.web_directory(platform) is not None and not takes_pull_requests(platform))
 
 
 def _web_key(platform: str, email: str) -> str:

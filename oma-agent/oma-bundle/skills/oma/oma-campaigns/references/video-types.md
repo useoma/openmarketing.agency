@@ -1,13 +1,13 @@
 # Making the video types of the social play
 
-The `product-social` play makes each video with one of these functions: `physical-product-video`, `digital-product-video` or `service-video` for what the brand sells, and `story-video` for a drawn story with a character. Each has its video types. This file says how to choose a type and how to make it from each of the four sources. When a skill says something else, the play's rules win, then the function, then this file.
+The `product-social` play makes each video with one of these functions: `product-video` for what the brand sells, with a page for each kind, and `story-video` for a drawn story with a character. Each has its video types. This file says how to choose a type and how to make it from each of the four sources. When a skill says something else, the play's rules win, then the function, then this file.
 
 ## The four sources
 
 | Source | What it is | Made with | The rule that never bends |
 |---|---|---|---|
-| `assets` | The brand's own photos, logos, icons, templates, screenshots, and generated pictures | The scenes of `physical-product-video` for photos of physical products; `cinetic` for files and screens | The brand's own are shown as they are. Never redrawn, recoloured or bent. |
-| `clips` | The brand's own footage, whole films from the connected video tool, and generated clips. Licensed stock only for life around it. | The video tool, with voice and music; `cinetic` or the `clip` scene of `physical-product-video` for single clips | Stock and generated clips never pass for the brand's work, place or customers. Generated footage shows the product only from its real photos. |
+| `assets` | The brand's own photos, logos, icons, templates, screenshots, and generated pictures | The scenes of `product-video` for photos of physical products; `cinetic` for files and screens | The brand's own are shown as they are. Never redrawn, recoloured or bent. |
+| `clips` | The brand's own footage, whole films from the connected video tool, and generated clips. Licensed stock only for life around it. | The video tool, with voice and music; `cinetic` or the `clip` scene of `product-video` for single clips | Stock and generated clips never pass for the brand's work, place or customers. Generated footage shows the product only from its real photos. |
 | `2d` | Drawn animation, made in code from vector shapes | `cinetic` | A stranger knows the product at once. Real logos and icons stay the real files. |
 | `3d` | Models made in code with three.js | `cinetic` (`GLView`, `softStudio`) | The model is checked against the real photos or files. It shows nothing the facts do not say. |
 
@@ -75,7 +75,7 @@ The role with `terminal` makes it, free, on this machine. "Nobody can hear" is n
 3. **Fit it to the film.** Each line ends before the next starts, and before its shot is over. Too long: `speed` up to 1.1. Still too long: back to the writer for fewer words. Never cut a word, and never slow the film down.
 4. **Check the words:** `.venv/bin/python -I words.py voice/<id>/narration.wav words.json`. They match the script, the brand's name included. A name that is read wrong gets its sound in `say`.
 5. **Lay it over the finished film,** whatever made it (the scenes, `cinetic`, or the video tool's film after the edit). The film has its music already:
-   `python3 -I <physical-product-video>/scripts/lay_voice.py film.mp4 <kit>/voice/<id>/script.json <kit>/voice/<id> video.mp4`
+   `python3 -I <product-video>/scripts/lay_voice.py film.mp4 <kit>/voice/<id>/script.json <kit>/voice/<id> video.mp4`
    It puts each line on its `at`, lowers the music under it and brings the film to -14 LUFS. When a line has no room it says which one, and writes nothing. (`narration.wav` is only for step 4: its lines follow each other without the film's times.) Only a film whose drawn mouths move takes [its own way](../../../functions/story-video/SKILL.md#the-voice).
 6. **Check the finished film** with `words.py video.mp4 words.json` (and the language code of the lines, when it is not English): every line is still understood over the music. Then run the play's other checks on this file.
 7. **A presenter who is seen speaking** has the voice of the video tool, made in the same job ([A presenter](generated-video.md#a-presenter)). Never lay another voice over a mouth that moves.
@@ -85,7 +85,7 @@ The role with `terminal` makes it, free, on this machine. "Nobody can hear" is n
 A line that starts with `MISSING` in step 1: tell the owner once, and make the film with the words on screen until it is there.
 
 ## Choosing how it is made
-**The trend says what the video looks like. This says only how we make it.** When a video tool is connected and the limit holds the price, it makes the whole film ([Whole films](../plays/product-social/rules.md#whole-films)). Without one, make the same trend here as an upright explainer film, told by a [voice](#making-the-voice), with the function's scenes or `cinetic` (not `motion-explainer`: it makes only 16:9). In this order:
+**The trend says what the video looks like. This says only how we make it.** When the trend shows mostly people, hands or places, or there is no trend, and a video tool is connected and the limit holds the price, it makes the whole film ([What makes it](../plays/product-social/rules.md#what-makes-it)). When it shows mostly screens, files, cards or a drawing, we make it, also with a tool connected. Without a tool, make the same trend here as an upright explainer film, told by a [voice](#making-the-voice), with the function's scenes or `cinetic` (not `motion-explainer`: it makes only 16:9). In this order:
 1. Say what has to be seen for the payoff, then take the first way that can show it: the brand's own `clips`, scenes from its photos (`assets`), a drawing (`2d`), a 3D model (`3d`). When a camera can't show it, such as the inside of a thing, or when the trend is itself drawn or 3D, the drawing or the model comes first.
 2. Open the recipe of the function's type that is nearest to the trend. It says how the scenes are built and what they need. The opening, the order, the pace and the ending stay the trend's.
 3. The type's "Needs" can't be met: take the next way. A [generated picture or clip](../plays/product-social/rules.md#generated-pictures-and-clips) can be a setting, a person, hands or an object, never a screen, a result or a customer. The product is only in [a film made from its real photos](../plays/product-social/rules.md#whole-films).
@@ -115,7 +115,7 @@ The video maker runs `brand-look` once for the campaign, on the brand folder, an
 
 - **Every video, cover, carousel and image uses it:** its palette, its type set, its logo and its backgrounds. No other font and no invented brand colour.
 - `cinetic` and `story-video`: put the palette and the type set into the film's own settings before the first scene.
-- The scenes of `physical-product-video`: set `"look"` in the storyboard to that folder.
+- The scenes of `product-video`: set `"look"` in the storyboard to that folder.
 - Videos with a creator's look: the takes stay plain, as a phone films them. The words on screen, the label, the closing and the cover have the brand's look.
 - The logo is small, while the film runs and in the closing, and never in the first second. The subject keeps its own colours.
 - `voice` in `look.json` is the brand's speaking voice, the same in every video: [Making the voice](#making-the-voice).
@@ -152,7 +152,7 @@ A film that only shows how a thing looks gives nobody a reason to want it. So ev
 
 ## Making a film with Cinetic
 1. Load `cinetic` and `cinetic-studio`, and start a new film from the kit in your scratch folder. Copy an earlier film of this campaign when it has the same type: change the material, the words, the colours and the order, not the machinery.
-2. Copy the real files into the project. Vector files go in as inline SVG, with both tones of a two-tone file. Photos of physical products may use the cut-outs that `physical-product-video` makes. Never cut out, shade or tilt a file that is already flat, such as an icon, a page or a screen.
+2. Copy the real files into the project. Vector files go in as inline SVG, with both tones of a two-tone file. Photos of physical products may use the cut-outs that `product-video` makes. Never cut out, shade or tilt a file that is already flat, such as an icon, a page or a screen.
 3. Look three times, not after every edit:
    - **Key stills:** one still for each scene, in one picture. Correct the design here.
    - **Preview:** the whole film at half size. Correct the timing here.
@@ -161,7 +161,7 @@ A film that only shows how a thing looks gives nobody a reason to want it. So ev
 5. Put a list of the original files the film shows on the card. Make a PNG of each vector file, so that the writer can open it.
 
 ## Clips
-- Look at the clips before the script is written: `social_video.py clips <brand> --out OUT/clips.jpg` (in the scripts of `physical-product-video`). **The scenes come from what the clips show.** A script with a step that no clip shows goes back to the writer, for a generated clip or another step.
+- Look at the clips before the script is written: `social_video.py clips <brand> --out OUT/clips.jpg` (in the scripts of `product-video`). **The scenes come from what the clips show.** A script with a step that no clip shows goes back to the writer, for a generated clip or another step.
 - Real hands, tools and faces fill the frame. Crop a wide clip so that the action is in the middle.
 - Use each view once: wide, hands, tool, result. Two clips that look alike count as one.
 - Start on movement, never on a soft or half-seen picture. Give all clips one colour treatment.
@@ -200,7 +200,7 @@ For 16:9: `-vf "fps=1/3,scale=480:-2,tile=4x5"`.
 
 ### Looking at the joins
 Two frames a second miss what happens between two scenes: a blank frame, a word cut in half, an icon that lands on a line. So the maker also makes these from the finished file:
-`check_video.py <video> --looks <folder>` (in the scripts of `physical-product-video`)
+`check_video.py <video> --looks <folder>` (in the scripts of `product-video`)
 
 - `joins-*.jpg`: one row for each change of scene, frame by frame. The command prints the time of each row.
 - `closing.jpg`: the last 3 seconds.

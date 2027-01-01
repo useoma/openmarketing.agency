@@ -10,7 +10,7 @@ import { useId, useState, useSyncExternalStore, useTransition, type ReactNode } 
 import { CalendarClock, RotateCcw, SkipForward } from "lucide-react";
 
 import { updateCampaignPublicationAction } from "@/app/actions/workspace";
-import { confirmAction } from "@/components/design-system";
+import { confirmAction, DateField } from "@/components/design-system";
 import type { DirectoryMail } from "@/lib/publications/directory-mail";
 import { dropQuestion } from "./queue";
 
@@ -70,8 +70,7 @@ export function BlockedDelivery({ campaignId, id, revision, blocked, quiet, onDo
       send("retry", date.toISOString());
     }}>
       <label htmlFor={field}>Try again at (your time{zone ? `, ${zone}` : ""})</label>
-      <input className="ds-input" id={field} type="datetime-local" value={value} required disabled={busy}
-        onChange={(event) => setValue(event.target.value)} />
+      <DateField className="ds-input" id={field} value={value} required disabled={busy} onChange={setValue} />
       <button type="submit" className="cb wh sm q-cush" disabled={busy || !value}>Save time</button>
     </form>}
     {error && <p role="alert" className="ds-problem">{error}</p>}

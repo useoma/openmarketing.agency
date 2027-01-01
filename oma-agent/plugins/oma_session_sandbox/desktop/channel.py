@@ -73,10 +73,17 @@ class Running(_Started):
         self.stdout: IO[str] = os.fdopen(self._relay.output if self._relay else output, "r", encoding="utf-8", errors="replace")  # windows-footgun: ok — a pipe, not a file
         self._write: int | None = write
         self._last_word = b""
+        self._then: Callable[[], object] = lambda: None
 
     def explain(self, why: str) -> None:
         """OMA is about to end the command. *why* becomes the last thing it prints."""
         self._last_word = f"\n{why}\n".encode()[:_WORD]
+
+    def then(self, work: Callable[[], object]) -> None:
+        """Have *work* done when the command has ended, or now when it has."""
+        self._then = work
+        if self._write is None:
+            work()
 
     def end(self, code: int) -> None:
         self.begun.set()
@@ -86,6 +93,7 @@ class Running(_Started):
                 if self._last_word and _has_room(write):  # else its reader is stuck, and this must not be
                     os.write(write, self._last_word)
             os.close(write)
+            self._then()
         if self._relay is None:
             super().end(code)
         else:

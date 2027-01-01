@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 import contextvars
 from dataclasses import dataclass
 import http.client
@@ -30,6 +30,7 @@ import json
 import logging
 import os
 from pathlib import Path
+import ntpath
 from secrets import token_hex
 import shlex
 from threading import BoundedSemaphore, Event, Lock, Thread
@@ -41,6 +42,8 @@ from hermes_cli.oma_broker.protocol import BACKEND, ENV_RUN_DIR, Kind
 from hermes_cli.oma_files import fcntl, files as folder_files
 from terminal_backends import sandbox_required
 from terminal_backends.environment import EnvironmentConnectionError
+from terminal_backends.powershell import quote
+from terminal_backends.sandbox_files import SandboxFiles, files_of
 
 logger = logging.getLogger(__name__)
 
@@ -125,6 +128,27 @@ def _execute(env: Any, command: str, stdin: str, seconds: int) -> dict[str, Any]
         raise _plain(error) from error
 
 
+def _run_file(env: Any, files: SandboxFiles, program: str, name: str, source: str, args: Sequence[str], stdin: str,
+              seconds: int, most: int) -> Ran:
+    """Run a file with *program* where commands are PowerShell. What it prints goes to two files: on the way here it would become one text."""
+    folder = ntpath.join(env.get_temp_dir(), f"job-{token_hex(8)}")
+    file, out, err, code = (ntpath.join(folder, part) for part in (name, ".out", ".err", ".code"))
+    try:
+        try:
+            files.write(file, source.encode("utf-8", "surrogateescape"))
+            done = _execute(env, f"& {program} {' '.join(map(quote, [file, *args]))} > {quote(out)} 2> {quote(err)}\n"
+                                 f"[IO.File]::WriteAllText({quote(code)}, $(if ($?) {{ 0 }} elseif ($LASTEXITCODE) {{ $LASTEXITCODE }} else {{ 1 }}))",
+                            stdin, seconds)
+            late = bool(done.get("hermes_timed_out"))
+            printed = [files.read(path, most=most).decode("utf-8", "replace").replace("\r\n", "\n") for path in (out, err)]
+            return Ran(*printed, 124 if late else int(files.read(code)), late=late)
+        finally:
+            with suppress(OSError):  # a program that it left running may hold them; they go with the container
+                files.delete(folder, tree=True)
+    except OSError as error:
+        raise JobError("The container stopped before this code had run to its end. Try again.") from error
+
+
 def _run_child(env: Any, child: str, payload: str, seconds: int) -> Ran:
     from hermes_cli.oma_campaigns.collectors import ALLOWED_IMPORTS, BLOCKED_NAMES
 
@@ -132,6 +156,8 @@ def _run_child(env: Any, child: str, payload: str, seconds: int) -> Ran:
                for name in CHILDREN[child]]
     job = {"modules": modules, "payload": payload,
            "lists": {"ALLOWED_IMPORTS": sorted(ALLOWED_IMPORTS), "BLOCKED_NAMES": sorted(BLOCKED_NAMES)}}
+    if (sandbox := files_of(env)) is not None:
+        return _run_file(env, sandbox, "python -X utf8 -I", "child.py", _BOOT, (), json.dumps(job), seconds, MAX_OUTPUT)
     mark = f"--{token_hex(16)}--"
     command = (f"e=$(mktemp) && {{ python3 -I -c {shlex.quote(_BOOT)} 2> \"$e\" | head -c {MAX_OUTPUT}; "
                f"printf %s {mark}; tail -c 4000 \"$e\"; rm -f \"$e\"; }}")
@@ -149,10 +175,16 @@ def run_script(profile: str, home: Path, name: str, source: str, *, seconds: int
     folder = os.path.realpath(cwd) if cwd else ""
     env = _open(profile, home, "schedule", cwd=folder, seconds=seconds)
     try:
-        if folder and env.cwd != folder:
+        if folder and os.path.normcase(env.cwd) != os.path.normcase(folder):
             raise JobError(f"The container of this agent's schedules doesn't have the folder {cwd}. Use its work folder.")
+        bash = name.lower().endswith((".sh", ".bash"))
+        if (sandbox := files_of(env)) is not None:
+            if bash:
+                raise JobError(f"{name} is a Bash script, and there is no Bash on Windows. Write it in PowerShell (.ps1) or Python (.py).")
+            program = '"$PSHOME/pwsh.exe" -NoProfile -NonInteractive -File' if name.lower().endswith(".ps1") else "python"
+            return _until(env, lambda: _run_file(env, sandbox, program, name, source, args, "", seconds, MAX_SCRIPT_OUTPUT), cancelled)
         mark, file = f"--{token_hex(16)}--", f'"$d"/{shlex.quote(name)}'
-        program = "bash" if name.lower().endswith((".sh", ".bash")) else "python3"
+        program = "bash" if bash else "python3"
         command = (f'd=$(mktemp -d) && cat > {file} && {{ {program} {file} {shlex.join(args)} '
                    f'< /dev/null > "$d/.out" 2> "$d/.err"; code=$?; head -c {MAX_SCRIPT_OUTPUT} "$d/.out"; '
                    f'printf %s {mark}; head -c {MAX_SCRIPT_OUTPUT} "$d/.err"; printf %s {mark}$code; }}')
@@ -167,7 +199,7 @@ def run_script(profile: str, home: Path, name: str, source: str, *, seconds: int
         _close(env)
 
 
-def _until(env: Any, work: Callable[[], dict[str, Any]], cancelled: Callable[[], bool]) -> dict[str, Any]:
+def _until(env: Any, work: Callable[[], Any], cancelled: Callable[[], bool]) -> Any:
     with ThreadPoolExecutor(max_workers=1, thread_name_prefix="oma-job") as pool:
         running = pool.submit(contextvars.copy_context().run, work)
         while not running.done():

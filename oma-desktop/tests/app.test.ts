@@ -247,11 +247,14 @@ test('a broken file is a missing one, and a write leaves nothing else', () => {
   assert.equal(existsSync(`${file}.new`), false);
 });
 
-test('on Windows no command of an agent runs without its isolation, and OMA keeps its files in a short folder of the person', () => {
+test('on Windows an agent\'s commands need a shell for their isolation, and OMA keeps its files in a short folder of the person', () => {
   const here = windows('assets', () => join(dir, 'no-helper.exe'));
   // The agent's own files need 190 of the 260 letters that a path may have, and a person's name up to 20.
   assert.equal(here.files.dataDir(), join(homedir(), '.oma-desktop'));
-  assert.match(JSON.stringify(here.sandbox.find({})), /"missing":"the isolation of agents' commands is not built/);
+  const shell = join(dir, 'pwsh.exe');
+  for (const without of [{}, { shell }]) assert.ok('missing' in here.sandbox.find(without));
+  writeFileSync(shell, '');
+  assert.deepEqual(here.sandbox.find({ shell }), { settings: { OMA_DESKTOP_SHELL: shell } });
 });
 
 test('on Windows a helper that is gone or says something else is no answer', async () => {

@@ -11,7 +11,7 @@ from agent.skill_selection import (
     OMA_SKILL_INVENTORY, profile_excluded_skills,
 )
 from hermes_cli.oma_campaigns.bundle import OMA_SKILL_CATEGORY, bundle_dir, same_package
-from hermes_cli.oma_campaigns.source import _member, _skill_index, resolve_skills
+from hermes_cli.oma_campaigns.source import _member, _skill_index, resolve_skills, usable_skills, with_renamed_functions
 from hermes_constants import PROFILE_ID_RE
 from utils import atomic_write_text
 
@@ -84,7 +84,7 @@ def write_skill_inventory(root: Path, owned: dict[str, str]) -> None:
     atomic_write_text(root / OMA_SKILL_INVENTORY, json.dumps({"owned": owned, "pruned": []}, sort_keys=True), mode=0o600)
 
 
-def _bundled(home: Path) -> dict[str, list[Path]]:
+def bundled_skills(home: Path) -> dict[str, list[Path]]:
     return _skill_index(_member(bundle_dir(home), "skills"))
 
 
@@ -92,7 +92,7 @@ def default_skills(home: Path, profile: Path, bundled: dict[str, list[Path]] | N
     """The OMA skills the default profile always gets: every starter the bundle ships."""
     if profile != home:
         return []
-    bundled = _bundled(home) if bundled is None else bundled
+    bundled = bundled_skills(home) if bundled is None else bundled
     return sorted(OMA_DEFAULT_STARTER_SKILLS & bundled.keys())
 
 
@@ -102,7 +102,7 @@ def plan_role_skills(home: Path, profile: Path, names: list[str] | None):
     root = _member(profile, "skills")
     inventory = _member(root, OMA_SKILL_INVENTORY)
     owned, pruned = _read_inventory(inventory)
-    bundled = _bundled(home)
+    bundled = bundled_skills(home)
     pinned = default_skills(home, profile, bundled)
     # Maintenance gets these from its profile template, not from the bundle.
     template = OMA_MAINTENANCE_ONLY_SKILLS | {"omactl"} if profile.name == "maintenance" else frozenset()
@@ -118,7 +118,8 @@ def plan_role_skills(home: Path, profile: Path, names: list[str] | None):
 
 
 def plan_refresh_role_skills(home: Path, profile: Path):
-    """Bring the copies a profile's inventory owns up to the bundle, choosing no skill and dropping none.
+    """Bring the copies a profile's inventory owns up to the bundle, dropping none. The only skill it adds is the
+    new one of a renamed function that the profile has.
 
     Skills a role made itself are not in the inventory and stay as they are. A managed copy follows
     the bundle, as a full sync makes it; a skill the bundle no longer ships keeps its copy until sync.
@@ -128,7 +129,12 @@ def plan_refresh_role_skills(home: Path, profile: Path):
     owned, pruned = _read_inventory(inventory)
     if not owned:
         return None
-    bundled = _bundled(home)
+    bundled = bundled_skills(home)
+    added = set(with_renamed_functions(list(owned), usable_skills(bundled))) - owned.keys()
+    if added:
+        added -= _skill_index(root).keys()  # a skill the role made under that name stays the role's
+        added = {name for name in added if not (root / name).exists()}
+        owned = {**owned, **{name: name for name in added}}
     changes = {}
     for name, relative in owned.items():
         packages = bundled.get(name, [])
@@ -137,11 +143,16 @@ def plan_refresh_role_skills(home: Path, profile: Path):
         if any(path.is_symlink() or not (path.is_file() or path.is_dir()) for path in packages[0].rglob("*")):
             continue
         target = _destination(root, relative)
-        if target.is_dir() and not same_package(packages[0], target):
+        if (target.is_dir() or name in added) and not same_package(packages[0], target):
             changes[target] = packages[0]
     if not changes:
         return None
-    return root, inventory, changes, {"owned": owned, "pruned": sorted(pruned)}
+    return root, inventory, changes, {"owned": owned, "pruned": sorted(pruned - added)}
+
+
+def managed_skills(profile: Path) -> set[str]:
+    """The skills in a profile that OMA put there."""
+    return set(_read_inventory(_member(_member(profile, "skills"), OMA_SKILL_INVENTORY))[0])
 
 
 def plan_initial_role_skill(home: Path, profile: Path, name: str) -> tuple[bool, tuple | None]:
@@ -156,14 +167,14 @@ def plan_initial_role_skill(home: Path, profile: Path, name: str) -> tuple[bool,
     target = root / name
     if target.exists() or target.is_symlink() or name in _skill_index(root):
         return False, None
-    if name not in _bundled(home):
+    if name not in bundled_skills(home):
         return False, None
     return True, plan_role_skills(home, profile, [name])
 
 
 def plan_default_skills(home: Path, profile: Path):
     """Bring only the default starters up to the bundle; leave every other managed skill to sync."""
-    bundled = _bundled(home)
+    bundled = bundled_skills(home)
     starters = default_skills(home, profile, bundled)
     if not starters:
         return None

@@ -21,6 +21,7 @@ import threading
 from typing import Any
 
 from hermes_cli.oma_files import files
+from terminal_backends import sandbox_required
 
 from ..protocol import Caller, Event, FilePart, Refused, Request, Rule
 from ..runner import run_command, run_hermes
@@ -30,6 +31,7 @@ MIN_MINUTES = 10
 MAX_JOBS = 20
 MAX_SCRIPT = 256 * 1024
 _SUFFIXES = (".py", ".sh", ".bash")
+_WINDOWS_SUFFIXES = (".py", ".ps1")
 _FOLDER = "agent"
 _RESERVED = "oma:"  # names OMA gives the schedules it takes from a campaign's plan
 _NAME = re.compile(r"[^A-Za-z0-9._-]+")
@@ -191,8 +193,9 @@ def _keep_script(caller: Caller, token: FileArg, request: Request) -> str:
     if part.missing or part.data is None:
         raise Refused(f"There is no script {token.path}. Give the path of a file in your work folder.")
     name = _NAME.sub("-", token.path.rpartition("/")[2]).lstrip(".-")
-    if not name.endswith(_SUFFIXES):
-        raise Refused(f"A script is a file ending in {', '.join(_SUFFIXES)}.")
+    suffixes = _WINDOWS_SUFFIXES if sandbox_required.powershell() else _SUFFIXES
+    if not name.endswith(suffixes):
+        raise Refused(f"A script is a file ending in {', '.join(suffixes)}.")
     if len(part.data) > MAX_SCRIPT:
         raise Refused(f"A script can be {MAX_SCRIPT // 1024} KB at most.")
     folder = _scripts(caller.session.home)

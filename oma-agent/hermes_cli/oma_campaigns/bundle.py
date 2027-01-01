@@ -21,6 +21,13 @@ OPENSCREEN_SKILLS = ("openscreen-demo", "openscreen-capture")
 OMA_SKILL_CATEGORY = "oma"
 # Bundle category of the plays' pinned function skills; OMA owns them as it owns skills/oma/.
 FUNCTION_SKILL_CATEGORY = "functions"
+# Functions that got a new name. An OMA update gives the new one to every agent that has the old one
+# (``source.with_renamed_functions``), because OMA's guides only name the new one. The old copy stays for the cards and
+# saved commands that still use it.
+RENAMED_FUNCTIONS = {
+    "social-video": "product-video", "physical-product-video": "product-video",
+    "digital-product-video": "product-video", "service-video": "product-video",
+}
 _HUMANIZER_PACKAGE = Path("writing") / HUMANIZER_SKILL
 # Packages added to existing bundles on upgrade, by path under skills/.
 SHARED_PACKAGES = (

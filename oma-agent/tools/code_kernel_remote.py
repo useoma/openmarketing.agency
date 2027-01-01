@@ -29,7 +29,9 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from tools.code_execution_rpc import RpcLog, _execute_checked, _private_dirs_cmd, _remote_write, tool_errors_since
+from terminal_backends.sandbox_files import files_of
+from tools.code_execution_rpc import (RpcLog, _make_private_dirs, _remote_read, _remote_remove, _remote_write,
+                                      tool_errors_since)
 from tools.code_kernel import RUNNER_CELL_SOURCE, KernelRegistry, lost_state_note, stale_modules_warning
 
 logger = logging.getLogger(__name__)
@@ -106,6 +108,14 @@ def _sh(env, cmd: str, timeout: int = 15) -> str:
     return (result.get("output", "") if isinstance(result, dict) else "") or ""
 
 
+def _end_in_folder(env: Any, process: Any, folder: str) -> None:
+    """Best effort: end *process*, if there is one, and remove the *folder* it works in. The folder has the kernel's token, so it goes in any case."""
+    steps = [] if process is None else [process.kill, lambda: process.wait(10)]
+    for step in (*steps, lambda: _remote_remove(env, folder, timeout=15, tree=True)):
+        with contextlib.suppress(Exception):
+            step()
+
+
 @dataclass
 class RemoteKernel:
     """Host-side record of one detached remote kernel process."""
@@ -129,6 +139,8 @@ class RemoteKernel:
     # eviction kill, session-boundary shutdown) may run on another agent's thread or none at all,
     # and its commands reach the sandbox only under the scope that owns it.
     owner_scope: Any = None
+    # The runner itself, from an environment that keeps a program it starts (``start_background``). Such a one has ``files``.
+    process: Any = None
 
     def sh(self, cmd: str, timeout: int = 15) -> str:
         with self._owning_scope():
@@ -156,6 +168,8 @@ class RemoteKernel:
         """Bounded liveness probe: kill -0 through the transport. Any transport
         failure counts as dead — a dropped ssh connection and a dead runner are
         indistinguishable from here, and both have the same correct answer (respawn)."""
+        if self.process is not None:
+            return self.process.poll() is None
         try:
             return "ALIVE" in self.sh(f"kill -0 {shlex.quote(self.pid)} 2>/dev/null && echo ALIVE")
         except Exception:
@@ -163,6 +177,10 @@ class RemoteKernel:
 
     def kill(self) -> None:
         """Best-effort kill of the runner and its subprocesses, then rm -rf."""
+        if self.process is not None:
+            with self._owning_scope():
+                _end_in_folder(self.env, self.process, self.kernel_dir)
+            return
         q_pid = shlex.quote(self.pid)
         for cmd, failure in (
             # Kill the runner's children if the shell gave it a group, then the PID itself.
@@ -240,16 +258,13 @@ def _spawn_remote_kernel(env, env_type: str, owner: str, task_env_id: str,
         _ship_env_file_and_launch, generate_hermes_tools_module,
     )
     kernel_dir = f"{_env_temp_dir(env)}/hermes_rkernel_{uuid.uuid4().hex[:12]}"
-    q_dir = shlex.quote(kernel_dir)
-    kernel = None
+    kernel, process = None, None
     try:
         # Private dirs: the kernel dir lives under a shared temp dir and carries
         # the RPC token (in req files), tool results, and cell code/output.
         # Fail closed on setup failure rather than ship secrets into a dir that
         # stayed permissive.
-        _execute_checked(env, _private_dirs_cmd(kernel_dir, f"{kernel_dir}/cells",
-                                                f"{kernel_dir}/rpc"),
-                         "remote kernel dir setup", timeout=15)
+        _make_private_dirs(env, "remote kernel dir setup", kernel_dir, f"{kernel_dir}/cells", f"{kernel_dir}/rpc", timeout=15)
         rpc_token = secrets.token_urlsafe(32)
         _remote_write(env, f"{kernel_dir}/kernel_runner.py", REMOTE_KERNEL_RUNNER_SOURCE.format(
             cell_source=RUNNER_CELL_SOURCE, capture_limit=MAX_STDOUT_BYTES, idle_exit=idle_exit), check=True)
@@ -266,14 +281,18 @@ def _spawn_remote_kernel(env, env_type: str, owner: str, task_env_id: str,
             '{ nohup python3 kernel_runner.py > runner.log 2>&1 & echo "PID:$!"; }',
             rpc_dir=f"{kernel_dir}/rpc", rpc_token=rpc_token,
             HERMES_KERNEL_DIR=kernel_dir, PYTHONPATH=kernel_dir)
-        started = _sh(env, launch_cmd, timeout=20)
-        pid = next((line.strip()[4:].strip() for line in started.splitlines()
-                    if line.strip().startswith("PID:")), "")
+        if files_of(env) is not None:
+            process = env.start_background(f"{launch_cmd} kernel_runner.py runner.log", "")
+            started, pid = "", str(process.pid)
+        else:
+            started = _sh(env, launch_cmd, timeout=20)
+            pid = next((line.strip()[4:].strip() for line in started.splitlines()
+                        if line.strip().startswith("PID:")), "")
         if not pid.isdigit():
             logger.warning("remote kernel spawn returned no PID: %r", started)
         else:
             candidate = RemoteKernel(env=env, env_type=env_type, kernel_dir=kernel_dir,
-                                     pid=pid, rpc_token=rpc_token, owner=owner)
+                                     pid=pid, rpc_token=rpc_token, owner=owner, process=process)
             if candidate.is_alive():
                 kernel = candidate
             else:
@@ -281,16 +300,13 @@ def _spawn_remote_kernel(env, env_type: str, owner: str, task_env_id: str,
                 # so this is unexpected) — surface the runner log.
                 try:
                     logger.warning("remote kernel died at spawn: %s",
-                                   _sh(env, f"cat {q_dir}/runner.log", timeout=10)[:500])
+                                   _remote_read(env, f"{kernel_dir}/runner.log", timeout=10)[:500])
                 except Exception:
                     pass
     except Exception:
         logger.warning("remote kernel spawn failed", exc_info=True)
     if kernel is None:
-        try:
-            _sh(env, f"rm -rf {q_dir}")
-        except Exception:
-            pass
+        _end_in_folder(env, process, kernel_dir)
     return kernel
 
 
@@ -345,14 +361,15 @@ def _run_remote_cell(kernel: RemoteKernel, code: str, timeout: int) -> tuple[str
     """Ship one cell request and poll for its result: (cell status, payload)."""
     kernel.cell_seq += 1
     seq = f"{kernel.cell_seq:06d}"
-    q_cells, q_res = shlex.quote(f"{kernel.kernel_dir}/cells"), shlex.quote(f"cell_res_{seq}.json")
+    answer = f"{kernel.kernel_dir}/cells/cell_res_{seq}.json"
     # One round-trip: tmp write + rename publishes the request atomically.
     _remote_write(kernel.env, f"{kernel.kernel_dir}/cells/cell_req_{seq}.json",
                   json.dumps({"id": seq, "code": code}, ensure_ascii=False), atomic=True, check=True)
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
-            body = kernel.sh(f"cat {q_cells}/{q_res} 2>/dev/null", timeout=20).strip()
+            with kernel._owning_scope():
+                body = _remote_read(kernel.env, answer, timeout=20).strip()
         except Exception:
             # One flaky round-trip is not kernel death; liveness decides.
             body = ""
@@ -363,14 +380,15 @@ def _run_remote_cell(kernel: RemoteKernel, code: str, timeout: int) -> tuple[str
             except ValueError:
                 payload, status = {}, "protocol-error"
             try:
-                kernel.sh(f"rm -f {q_cells}/{q_res}", timeout=10)
+                with kernel._owning_scope():
+                    _remote_remove(kernel.env, answer, timeout=10)
             except Exception:
                 # Best-effort: the cell already ran, so raising here would send
                 # the caller to its per-call fallback and run the code twice.
                 # A leftover result file is harmless (seq is monotonic).
                 logger.debug("remote kernel: cell result cleanup failed", exc_info=True)
             return status, payload
-        time.sleep(_CELL_POLL_INTERVAL)
+        time.sleep(_CELL_POLL_INTERVAL if kernel.process is None else 0.05)  # a look at ``files`` is no new process
     return "timeout", {}
 
 
@@ -415,11 +433,13 @@ def _run_attached_cell(kernel: RemoteKernel, key: tuple, code: str, *, env, task
     from tools.context import propagate_context_to_thread
     # Clean stale tool-RPC requests from a previous cell before arming this cell's poll loop, so
     # a background thread the last cell leaked cannot smuggle a call into this authority window.
-    q_rpc = shlex.quote(kernel.kernel_dir + '/rpc')
-    try:
-        kernel.sh(f"rm -f {q_rpc}/req_* {q_rpc}/res_*", timeout=10)
-    except Exception:
-        pass
+    rpc_dir = f"{kernel.kernel_dir}/rpc"
+    with contextlib.suppress(Exception):
+        if (files := files_of(env)) is None:
+            kernel.sh(f"rm -f {shlex.quote(rpc_dir)}/req_* {shlex.quote(rpc_dir)}/res_*", timeout=10)
+        else:
+            for name in files.names(rpc_dir):
+                files.delete(f"{rpc_dir}/{name}")
     tool_call_counter, tool_call_log, stop_event = [0], RpcLog(), threading.Event()
     # Per-cell RPC thread carrying THIS call's approval/session context — the remote analogue
     # of CellAuthority: authority lives exactly as long as the cell's poll loop.

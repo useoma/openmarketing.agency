@@ -107,6 +107,7 @@ test("saves a campaign's YAML settings, then POSTs only the requested credential
     } else {
       response.end(JSON.stringify({
         ...configuration, mode: payload.mode ?? (!payload.env && request.url?.endsWith("/sync") ? "control" : undefined), ...(payload.replies && { replies: payload.replies }),
+        ...(payload.badgeLimit && { badgeLimit: payload.badgeLimit }),
         revision: request.method === "PUT" ? configuration.revision : "c".repeat(64),
       }));
     }
@@ -242,6 +243,12 @@ test("saves a campaign's YAML settings, then POSTs only the requested credential
   assert.equal(await saveCampaignMode("seo", { ...modeInput, replies: "auto" }), "control");
   assert.deepEqual(requests, [{ ...modeUpdate(inputRevision), body: { ...modeUpdate(inputRevision).body, replies: "auto" } }, modeSync]);
   await assert.rejects(saveCampaignMode("seo", { ...modeInput, replies: "always" }), /Choose an available campaign mode/);
+  // So does the most directory badges on the site, a whole number from 1 to 50.
+  requests.length = 0;
+  await assert.rejects(saveCampaignMode("seo", { ...modeInput, badgeLimit: 0 }), /Choose an available campaign mode/);
+  assert.equal(requests.length, 0);
+  assert.equal(await saveCampaignMode("seo", { ...modeInput, badgeLimit: 12 }), "control");
+  assert.deepEqual(requests, [{ ...modeUpdate(inputRevision), body: { ...modeUpdate(inputRevision).body, badgeLimit: 12 } }, modeSync]);
 
   requests.length = 0;
   currentState = "resumed";

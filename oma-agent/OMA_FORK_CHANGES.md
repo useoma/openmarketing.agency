@@ -311,6 +311,8 @@ On by default in every release that has a session image, and with the switch off
 | [`plugins/oma_session_sandbox/`](plugins/oma_session_sandbox/) | The terminal backend `oma_session`. Gives each session one container and a small gate beside it, on a network with no other way out, and removes them with the session. |
 | [`hermes_cli/oma_broker/`](hermes_cli/oma_broker/) | `python -m hermes_cli.oma_broker serve`, a separate process. It runs the listed `hermes` and `oma` commands for a session, holds the approvals and the audit log, and is the web proxy of every container. |
 | [`terminal_backends/session_origin.py`](terminal_backends/session_origin.py) | Which profile, chat, card and kind of turn a command belongs to. The broker's passes are made from it. |
+| [`terminal_backends/powershell.py`](terminal_backends/powershell.py), [`terminal_backends/sandbox_files.py`](terminal_backends/sandbox_files.py), [`tools/builtin/files/sandbox.py`](tools/builtin/files/sandbox.py) | Only OMA Desktop on Windows: a terminal backend whose commands are PowerShell 7 and that has no Bash. It reads and changes files through a helper in the sandbox, so the file tools, `execute_code`, saved results and scheduled scripts ask `files_of(env)` before they use a shell command. |
+| [`pm/packages.py`](pm/packages.py) (`rename_node_pipes`) | Node for Windows gets another name for its pipes, as the sandbox of OMA Desktop refuses the usual one. Its signature is removed, since it no longer holds. |
 | [`tools/browser_use_sandbox.py`](tools/browser_use_sandbox.py), [`browser/oma_container_browser.py`](browser/oma_container_browser.py) | `browser_exec` with a Chromium in the session's container. |
 
 **Upstream behaviour that changes while it is on**
@@ -324,7 +326,7 @@ On by default in every release that has a session image, and with the switch off
 | `browser_exec` | No host Chrome, connected browser or cloud browser. |
 | Local browser launch, raw CDP, computer use, Codex app-server and ACP agents, webhook filter scripts, inline shell in skills | Refused, because each would start a program on the host. |
 
-When you merge upstream Hermes, look for new code that starts a process for an agent. It has to go through the terminal backend or call `sandbox_required.refuse_if_required()`. [`test_oma_sandbox_required.py`](tests/tools/test_oma_sandbox_required.py) covers the known places, and [`test_oma_broker_coverage.py`](tests/hermes_cli/test_oma_broker_coverage.py) fails when a shipped skill names a command that has no rule.
+When you merge upstream Hermes, look for new code that starts a process for an agent. It has to go through the terminal backend or call `sandbox_required.refuse_if_required()`. A new `env.execute()` with a Bash command also needs a way for Windows, through `files_of(env)` or `env.start_program()`. [`test_oma_sandbox_required.py`](tests/tools/test_oma_sandbox_required.py) covers the known places, and [`test_oma_broker_coverage.py`](tests/hermes_cli/test_oma_broker_coverage.py) fails when a shipped skill names a command that has no rule.
 
 **Changed with the switch off too:** a campaign's agents can take down only public files that their own campaign published. Files from before that record existed can be taken down by the `default` agent.
 

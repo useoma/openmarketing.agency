@@ -126,7 +126,7 @@ input.mcp-input:focus-visible { box-shadow: var(--stg-field-inset), 0 0 0 2px #1
 .mcp-create[data-off] > :not(.mcp-hint, .hst-problem) { opacity: 0.5; }
 .mcp-create[data-off] .mcp-check { cursor: default; }
 .mcp-check { display: flex; align-items: center; gap: 8px; color: var(--stg-muted); font-size: 13px; cursor: pointer; }
-.mcp-check input { width: 15px; height: 15px; margin: 0; accent-color: var(--stg-ink); }
+.mcp-check input { width: 15px; height: 15px; margin: 0; }
 .mcp-empty {
   display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 22px; border: 1px dashed #dedad3;
   border-radius: 12px; color: var(--stg-muted); font-size: 13.5px;

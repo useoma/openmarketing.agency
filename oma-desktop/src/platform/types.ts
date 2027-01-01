@@ -8,7 +8,7 @@ export interface FileLocations { dataDir(): string }
 /** The isolation of agents' commands. Without it, no command of an agent runs. */
 export interface SandboxLocation {
   /** The settings the agent needs to find it, or why it can't be used here. */
-  find(payload: { sandboxRuntime?: string }): { settings: Record<string, string> } | { missing: string };
+  find(payload: { sandboxRuntime?: string; shell?: string }): { settings: Record<string, string> } | { missing: string };
 }
 
 export interface ProcessControl {

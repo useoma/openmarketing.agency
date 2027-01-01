@@ -1,5 +1,6 @@
 """What the publisher's delivery card tells it to do: the task bodies OMA writes for each kind of publication."""
 
+from hermes_cli.oma_campaigns.directory_catalog import takes_pull_requests
 from hermes_cli.oma_campaigns.launch_catalog import get_launch
 from hermes_cli.oma_campaigns.source import PUBLICATION_APPROVAL_GUIDANCE, PUBLICATION_DELIVERY_GUIDANCE
 
@@ -162,26 +163,39 @@ def _badge_guidance(command: str, tools: str, badges: str) -> str:
     """What the publisher does when a directory's free tier needs its badge on the product site, by the owner's
     badge choice (publications.badge_route)."""
     record = (f"record the rule with `{tools} directory-existing badge <directory-id> --detail \"<the rule in one "
-              "line>\"`, then ")
+              "line>\" --place <any|footer|homepage>` (where the directory accepts the badge), then ")
     found = ("When the free tier needs a badge or backlink on the product site, sign in first and open the submit "
              "page, and make sure nothing else blocks the listing (sign-in, free tier, phone or payment step). When "
              "the draft has `content.code`, the owner adds that badge themselves: read the page each one names as "
              "served HTML (not the rendered page) and check the badge's link is there. When it isn't, finish with "
              "`error` \"Add the <directory> badge to <page> first: its code is on this listing's card\" and "
              "`next_step` `add_badge`, so the owner adds it and presses Try again; when it is, submit. ")
-    if badges == "github":
-        return (found + "Without `content.code`, take the exact badge code, save the change that adds it to the "
-                f"site's repository as a `pull-request` publication with `{command} save` (channels/github.md: it "
-                "goes through approval and the publisher opens it from its own card, never a direct push), record "
-                f"its publication ID on this task, and hold with `{command} retry` until the badge is live on the "
-                "site. Then sign in again with the same account and submit. ")
-    if badges == "owner":
-        return (found + "Without `content.code`, the owner hasn't seen this badge yet: " + record + "finish with "
-                "`error` \"<directory> lists for free only with its badge on the site: <the exact badge code>\" and "
-                "`next_step` `revise`, so the writer saves a new draft that shows the code to the owner. ")
-    return (found + "Without `content.code`, " + record + "finish with `error` \"<directory> lists for free only "
-            "with its badge on the site\" and `next_step` `badge_only`: OMA lists it with the other badge "
-            "directories once GitHub is connected, or never when the owner left them out. ")
+    refused = "when the answer has `skipped`, finish with `error` saying why and `next_step` `badge_only`. Otherwise "
+    routes = {
+        # The listings play sends badges together, best directories first and up to the owner's limit (shortlist.py).
+        "batch": (
+            f"Without `content.code`, {record}look for this directory's badge on the site, in the served HTML of its "
+            "\"Featured on\" page and its footer: when it is there, submit. When it is not, open no pull request for it: "
+            f"{refused}finish with `error` \"<directory> lists for free only with its badge on the site: <the exact badge code>\" and "
+            "`next_step` `badge_only`. OMA adds it with the next badges, a few in each pull request, and lists the "
+            "product after that. "),
+        "github": (
+            f"Without `content.code`, {record}{refused}go on here, whatever its `next` says about a form read: take "
+            "the exact badge code, save the change that adds it to the "
+            f"site's repository as a `pull-request` publication with `{command} save` (channels/github.md: it "
+            "goes through approval and the publisher opens it from its own card, never a direct push), record "
+            f"its publication ID on this task, and hold with `{command} retry` until the badge is live on the "
+            "site. Then sign in again with the same account and submit. "),
+        "owner": (
+            f"Without `content.code`, the owner hasn't seen this badge yet: {record}{refused}finish with "
+            "`error` \"<directory> lists for free only with its badge on the site: <the exact badge code>\" and "
+            "`next_step` `revise`, so the writer saves a new draft that shows the code to the owner. "),
+    }
+    later = (
+        f"Without `content.code`, {record}finish with `error` \"<directory> lists for free only "
+        "with its badge on the site\" and `next_step` `badge_only`: OMA lists it with the other badge "
+        "directories once GitHub is connected, or never when the owner left them out. ")
+    return found + routes.get(badges, later)
 
 
 def _web_listing_body(publication_id: str, revision: int, captcha: str = "ask", badges: str = "wait") -> str:
@@ -207,6 +221,27 @@ def _web_listing_body(publication_id: str, revision: int, captcha: str = "ask", 
             "already lists or "
             "holds this product, do not submit again: finish with `error` \"Already listed on <directory>: "
             "<listing URL>\" and `next_step` `already_listed`.")
+
+
+def _github_list_body(publication_id: str, revision: int) -> str:
+    command = "hermes --run-module hermes_cli.oma_campaigns.publications"
+    return (f"Publication ID: {publication_id}; revision: {revision}. {PUBLICATION_APPROVAL_GUIDANCE} "
+            "This directory is a list on GitHub that takes new entries as pull requests, so there is no form and no "
+            f"account to make. Claim it with `{command} claim {publication_id} {revision}`, then use the campaign's "
+            "connected GitHub tools. The approved text names the file, the section, the exact entry, and the pull "
+            "request's title and description. First search the list and its open and closed pull requests for the "
+            "product: when it is there, open nothing and finish with `error` \"Already listed on <list>: <link>\" and "
+            "`next_step` `already_listed`. Read the list's contributing guide and pull request template again. When its "
+            "rules turn the product or this entry down, open nothing and finish with `error` saying which rule. "
+            "Otherwise fork the repository, make a new branch from its current default branch, add "
+            "exactly the approved entry in the approved place and change nothing else, and open one pull request to "
+            "the list's repository with the approved title and description. Fill in the template truthfully, and say that OMA "
+            "prepared it when the list asks about AI help. Never push to a default branch, never merge, never open a "
+            "second pull request or an issue about it, and never ask for stars. When the list needs something only the "
+            "person can do, such as signing an agreement, finish with `error` saying what and `next_step` `manual`. "
+            f"When GitHub is not connected, hold with `{command} retry` (`reason` \"GitHub is not connected\"). Finish "
+            f"with `{command} finish {publication_id} {revision}` and `result` `{{provider_id, url}}`: the pull "
+            "request's number and its link. It counts as sent; the weekly check sees when the list has merged it.")
 
 
 def _web_launch_body(publication_id: str, revision: int, platform: str, captcha: str = "ask") -> str:
@@ -327,6 +362,8 @@ def _task_body(publication_id: str, revision: int, *, directory_listing: bool = 
         return f"{_pull_request_body(publication_id, revision)} {BLOCKED_FINISH}"
     if web_listing and launch_platform:
         return f"{_web_launch_body(publication_id, revision, launch_platform, captcha)} {BLOCKED_FINISH}"
+    if web_listing and takes_pull_requests(listing_platform):
+        return f"{_github_list_body(publication_id, revision)} {BLOCKED_FINISH}"
     if web_listing:
         return f"{_web_listing_body(publication_id, revision, captcha, badges)} {BLOCKED_FINISH}"
     if directory_listing and launch_platform:

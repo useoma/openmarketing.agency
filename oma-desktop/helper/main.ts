@@ -25,7 +25,7 @@ import { lineReader, type Command, type HelperEvent, type StartRequest } from '.
 import { markUsageData } from './analytics';
 import { browserPart, limitsPart } from './extra-parts';
 import { serveHost } from './host-service';
-import { beginRun, stopEarlierRun } from './windows';
+import { beginRun, endRun, stopEarlierRun } from './windows';
 
 type Part = SupervisedService | 'browser' | 'limits' | 'console';
 const parts: readonly Part[] = ['broker', 'gateway', 'kanban', 'workspace', 'browser', 'limits', 'console'];
@@ -168,6 +168,7 @@ async function run(request: StartRequest, stopped: AbortSignal) {
     // Agents at work are processes of their own, so they can outlive the part that started them. Only this run's: after a crash
     // of the app, its next start may be under way already.
     await stopLeftovers({ dir, run: start }, log);
+    if (onWindows) endRun(dir);
   }
 }
 

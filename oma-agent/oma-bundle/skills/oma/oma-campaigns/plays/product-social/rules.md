@@ -6,29 +6,42 @@ Channel rules: `channels/instagram.md`, `channels/youtube.md`, `channels/tiktok.
 People see the product, the app or its files, or the work being done, large and moving. They learn one true thing about it. Most videos are about one thing with a name, such as a new feature, a new product, or one product and one of its details. Now and then one is about the brand itself. No two feel like the same video. Each video is about something: a voice tells a small story or answers a question, and the product has its part in it ([About something, told by a voice](../../references/video-types.md#about-something-told-by-a-voice)). It opens in the first second, and its words on screen carry it without sound too. Now and then a story with a character makes them smile, and the product is what turns it. Each carousel answers one question. Videos and still posts alike take their form from what is rising now. A stranger gets something out of each one: a tip, a surprise, a laugh, a game, or something good to look at. No post could belong to another brand, no two videos in a row look alike, and nothing goes out that a person would call a slideshow.
 
 ## The function for each video
-What the video shows chooses the function. It says what is true to show, and holds recipes (video types) for a video without a trend or without a video tool.
+`product-video` makes the videos of what the brand sells. What the video shows chooses its page: the page says what is true to show, and holds recipes (video types) for a video without a trend or without a video tool.
 
-| It shows | Function | Material list from | Clean material for the standard tier |
+| It shows | Kind | Material list from | Clean material for the standard tier |
 |---|---|---|---|
-| Something people can hold | `physical-product-video` | The product photos and clips | 5 or more clean photos: the whole product, sharp, on a plain ground |
-| An app, files, templates, a course, a game | `digital-product-video` | The original files and captures of the real screens | 10 or more different things to show |
-| Work done for people | `service-video` | The business's own clips and photos | 5 or more sharp clips of its own, 5 seconds or longer, with 3 different views |
+| Something people can hold | `physical` | The product photos and clips | 5 or more clean photos: the whole product, sharp, on a plain ground |
+| An app, files, templates, a course, a game | `digital` | The original files and captures of the real screens | 10 or more different things to show |
+| Work done for people | `service` | The business's own clips and photos | 5 or more sharp clips of its own, 5 seconds or longer, with 3 different views |
 
-- A brand that sells one kind uses one of these functions. Give the team only the functions it needs.
-- A drawn story with a character uses a fourth function, `story-video`, for any of the three kinds: [Stories](#stories).
-- The video maker always gets `physical-product-video` as well: its scripts have the check, the music and the pictures of all photos and clips for all three.
+- A drawn story with a character uses another function, `story-video`, for any of the three kinds: [Stories](#stories).
+- Every video uses the scripts of `product-video`, whichever function or tool made it: the check, the music, and the pictures of all photos and clips.
 - A brand that sells two kinds stays one campaign with one week. The main seller gets at least two video ideas in three. One video never mixes two kinds.
-- **A connected video tool makes the whole film** when the limit holds its price: [Whole films](#whole-films). The function then gives the honesty rules, the music and the check. Without such a tool, its scenes make the film, with the recipe nearest to the trend.
-- **Every video takes the form of its trend.** The types in a function's table are recipes for making it, never a list to choose from. Still posts do the same: [Posts from trends](#posts-from-trends).
-- **With a video tool: the trend, made by the tool.**
+- **A connected video tool makes the whole film** when [the trend's main picture is filmed](#what-makes-it) and the limit holds its price: [Whole films](#whole-films). The function then gives the honesty rules, the music and the check. Without such a tool, its scenes make the film, with the recipe nearest to the trend.
+- **Every video takes the form of its trend.** The types in a page's table are recipes for making it, never a list to choose from, except for [the first posts](#the-first-posts) when there is no trend. Still posts do the same: [Posts from trends](#posts-from-trends).
+- **With a video tool: the trend, made by the tool,** or by us when its picture is screens, cards or drawings ([What makes it](#what-makes-it)).
 - **Without a video tool, or with its limit used up, the video is still made from the trend,** as an explainer film that we make ourselves: a voice tells it, and the picture is the way that shows the payoff best: the brand's own clips, scenes from its photos, a drawing (`2d`) or a 3D model (`3d`), with moving words, made with the scenes or `cinetic`: [Choosing how it is made](../../references/video-types.md#choosing-how-it-is-made). With a tool, draw or model only when the trend itself is drawn or 3D, or the owner asks.
 
 ### The trend decides how it is filmed
 There is no fixed list of kinds. **The scout's entry says how the video looks,** and we make our own version of that: only hands in the picture, somebody who talks to the camera, a dress that is put on, two things side by side, a place, a small joke. The functions and their types say how to make it, never what to choose.
 
+**Look at it, don't only read about it.** Before the script, the writer opens `whole.jpg` and `opening.jpg` of each video in the entry (`Frames:`) with `vision_analyze`, and writes the script's `Looks like:` line from them. No frames there: open the links, and ask the scout for them once. Somebody who sees our video beside theirs says "the same kind of video": the same main picture, the same kind of words, about the same length and pace, the same ending. Only the subject, the words and the look of the brand are ours.
+
+- **What we can't or may not show is replaced, not the whole form.** The owner wants no presenter: a voice speaks, and the screens, cards and captions of the trend stay and take the presenter's seconds. When the trend lives from the part we leave out, such as a face that reacts, take another trend.
 - Hands that show a thing, or a person who talks to the camera: take the script's shape, the openings and the [honesty rules](../../../../functions/ugc-video/SKILL.md#honesty) from [`ugc-video`](../../../../functions/ugc-video/SKILL.md).
-- **A made-up person who talks to the camera** has the label "AI presenter" in every frame and never plays a customer. The owner doesn't want one: write it in the plan, and leave out the trends that need one.
+- **A made-up person who talks to the camera** has the label "AI presenter" in every frame and never plays a customer. The owner doesn't want one: write it in the plan, let a voice speak instead, and leave out the trends that live from the person.
 - **Only when the owner asks:** a [test of openings](../../../../functions/ugc-video/references/openings.md), one body with 2 or 3 openings (`max_openings_per_idea`) on the normal posting days, at least 2 days apart (`min_days_between_openings_of_one_idea`); and once a month [files for their own ads](../../../../functions/ugc-video/references/openings.md#files-for-the-owners-ads). OMA buys no ads (`ads_bought: 0`).
+
+### What makes it
+**The trend's main picture chooses what makes the video,** not the tool that is connected. The orchestrator writes the trend on card 1, never a length, a tool or a way of filming that the trend doesn't have. The writer chooses after looking at the frames:
+
+| Most of the trend is | Made with |
+|---|---|
+| People, hands, places, the product in use | The connected video tool, [as a whole film](#whole-films) |
+| Real screens, files, pages, lists, cards, captions, a drawing | Our own scenes, `clips` of the real screens, `2d` or `cinetic`, with a [voice](../../references/video-types.md#making-the-voice). No paid film, also when credits are left |
+| Both, such as a presenter with screens | The screens and cards by us. The video tool only for the seconds with people, when they are needed for the payoff: as one job, whose voice runs on under the screens, so that the video has one voice |
+| A story with a character, also a drawn one | As [Stories](#stories) says: the connected video tool, or drawn in code without one |
+| There is no trend | The connected video tool, [as a whole film](#whole-films), when the limit holds it; else our own scenes |
 
 ### Stories
 `story-video` makes a film with a character, a problem, a turn and an ending. A connected video tool makes it as one whole film; without one it is drawn in code ([Who draws it](../../../../functions/story-video/SKILL.md#who-draws-it)). How often is the `story_mix` setting of the plan. Without an answer it is `some`.
@@ -72,6 +85,12 @@ The material chooses the tier. Generated pictures and clips count as material, e
 - While 4 posts wait for approval, start no new one. A post still waiting at its go-live time moves to the next free day.
 - An idea and its cuts count as one video in the limits.
 
+### The first posts
+**The first posts wait for the scout's first research,** because every video and post starts from its list. Until that card is done, the orchestrator reserves no post and queues no script, also not in a review or a follow-up. The kickoff card "Reserve the first posts" starts when the list is there.
+- **A planning card comes earlier,** because the owner planned a post: put the research card in the `parents` of its first content card. Only when the post would then miss its approval time, go on without the list.
+- **The research is blocked, or not done by the first review of the next day:** go on without it, so that the channels don't stay empty. Reserve the first posts, and make them from a recipe of the [kind's page](#the-function-for-each-video). The card and the summary say that no trend was used, and why. The kickoff card still waits for the research: when it starts later, it reserves only what is missing, never the first posts twice.
+- **The research is done, but no entry fits a first video:** go through the order in [Then the idea](#then-the-idea). When that gives nothing either, make the first 2 videos of each channel from a recipe too, and say why in the same way. After these, a slot without a trend stays free.
+
 ### The month fits the budget
 The tier is the most that a week holds. **The budget decides how many of its videos and pictures a paid tool makes, and how long the films are.** With a tool connected, the orchestrator works this out at the campaign's start, on the first review of each month, and when the owner changes the limit or the tool. It writes the numbers into its notes and tells the owner in the weekly review:
 1. **Prices:** of one second with the [best model](../../references/generated-video.md#the-best-model-first) the tool gives, and of one [picture](../../references/generated-pictures.md#before-the-go-ahead).
@@ -104,8 +123,8 @@ Ask the owner once, on one card, for what is missing. A phone is fine: daylight,
 | Clean product photos: 1 or 2 | Light tier. Vary the trend, the set colour and the words, not the product. |
 | Only public pages of an app | Light tier: trends that captures can show. |
 | Photos of the work, no clips | Light tier: trends that photos can show. |
-| Nothing to show for a service | Trends that answer a question or explain, with [generated pictures and clips](#generated-pictures-and-clips) of the kind of work it is. |
-| No photo of a physical product | Ask for one. Until it comes, only posts that answer a question, with generated pictures of everything but the product. |
+| Nothing to show for a service | Trends that answer a question or explain, with [generated pictures and clips](#generated-pictures-and-clips) of the kind of work it is, when the owner picked a tool for them. Else with drawn pages and words. |
+| No photo of a physical product | Ask for one. Until it comes, only posts that answer a question, with generated pictures of everything but the product when the owner picked a tool for pictures, else with drawn pages. |
 
 - **The brand's own pictures show what it sells:** the product, its files, its screens and its work. They are shown as they are, never redrawn or recoloured. A colour or a screen with no picture is not shown. A `2d` or `3d` film draws or models something, and is checked against the brand's pictures. A connected image tool may show a physical product anew in a still post, from its real photos: [Posts from trends](#posts-from-trends).
 - **Generated pictures and clips show the rest:** a setting, people, hands, a moment before or after, an object that stands for an idea ([below](#generated-pictures-and-clips)).
@@ -118,34 +137,35 @@ Use them for what the brand has no picture of, and wherever one makes the post b
 
 | Kind | Tool, through Composio | Cost with Composio Instant |
 |---|---|---|
-| Picture without the product | `GEMINI_GENERATE_IMAGE` with `image_size` `2K` (words only, no reference photos) | about $0.05 |
-| Clip | `GEMINI_GENERATE_VIDEOS` with `resolution` `1080p`, `duration_seconds` 3 to 5 and `aspect_ratio` `9:16`, then `GEMINI_WAIT_FOR_VIDEO` with the same `operation_name` | about $0.10 a second |
+| Picture, with or without the product | The connected tool the owner picked for pictures: [the tools](../../references/generated-pictures.md#the-tools) | The tool's own price, inside the monthly limit |
+| Picture without the product, only when the owner picked Gemini | `GEMINI_GENERATE_IMAGE` with `image_size` `2K` (words only, no reference photos) | about $0.05 |
+| Clip | The connected video tool: [Generated video](../../references/generated-video.md) | The tool's own price, inside the monthly limit |
 
 **A connected video tool makes the videos.** The owner can connect fal.ai, Higgsfield, Kling, BytePlus (Seedance) or OpenRouter. None is needed, and nothing waits for one that isn't connected. One that is connected but has no credits for a film the limit holds blocks that video, and the owner decides: [Not enough credits](../../references/generated-video.md#not-enough-credits).
 
-- **Before each script, the writer looks which of them the campaign has.** One is connected: it makes the [whole film](#whole-films), every single clip when a whole film doesn't fit, and the [pictures with the product](#posts-from-trends) of still posts. The owner connected it to be used, so don't ask again and don't wait for the plan to name it. With more than one: [Which connection](../../references/generated-video.md#which-connection).
-- **Use a tool only for what the owner picked it for.** The setup asks for videos and for pictures apart. The plan names both answers, and the campaign's record shows them at the top, after "Answered at the setup". A tool picked for videos makes no pictures, and one picked for pictures makes no film or clip. Where they picked "None", or the picked tool isn't connected, work as without a tool, whatever is connected for the other. While a question has no answer, and for a tool that neither answer names because the owner added it later, a connected tool may make both.
-- **No tool connected: free tools only,** without a question or a card: [what free means](../../references/generated-video.md#not-enough-credits). The same after the owner answered "Only free posts from now on". Gemini is not free: without a connected picture tool, use it only when the owner picked it at the setup, and never after that answer.
-- **Gemini makes the pictures of everything but the product.** It needs no account, is paid from the owner's Composio balance, and stays in the campaign whatever they picked at the setup. Google's models that take photos run through a connected tool: [Pictures with the product](../../references/generated-pictures.md). It makes the clips too, where the line above allows Gemini, when no video tool is connected, when the tool fails for another reason than credits, or at the monthly limit.
-- `fal-ai` without the owner's key can't make an upright clip from words alone. Use it only for a clip that starts from a picture, and Gemini for the others.
+- **Before each script, the writer looks which of them the campaign has.** One is connected: it makes the [whole film](#whole-films) of every trend [that is filmed](#what-makes-it), every single clip when a whole film doesn't fit, and the pictures of still posts, [with the product](#posts-from-trends) and without it. The owner connected it to be used, so don't ask again and don't wait for the plan to name it. With more than one: [Which connection](../../references/generated-video.md#which-connection).
+- **Use a tool only for what the owner picked it for.** The setup asks for videos and for pictures apart. The plan names both answers, and the campaign's record shows them at the top, after "Answered at the setup". A tool picked for videos makes no pictures, and one picked for pictures makes no film or clip. Where they picked "None", or the picked tool isn't connected, work as without a tool, whatever is connected for the other. While a question has no answer, and for a tool that neither answer names because the owner added it later, a connected tool may make both. Gemini is never used that way: it needs the owner's own pick.
+- **No tool connected: free tools only,** and Gemini's pictures when the owner picked it (next line), without a question or a card: [what free means](../../references/generated-video.md#not-enough-credits). The same after the owner answered "Only free posts from now on".
+- **Gemini only when the owner picked it for pictures,** at the setup or later in the chat. Then it makes them also when no other tool is connected. A pick in the chat adds `gemini` to the campaign's integrations when it is missing, as any change of a campaign's tools. That it is in the campaign's integrations is no pick: older campaigns all list it. It is never the fallback for another tool that fails, has no credits or is at its limit, and never used after "Only free posts from now on". It is paid from the owner's Composio balance and makes only pictures without the product, no clips. Picked beside a connected picture tool, it makes the pictures without the product, and that tool the ones with it. Google's models that take photos run through a connected tool: [Pictures with the product](../../references/generated-pictures.md).
+- `fal-ai` without the owner's key can't make an upright clip from words alone. Use it only for a clip that starts from a picture, and take another beat for the others.
 - Which connection, how to make a take, and how to check it: [Generated video](../../references/generated-video.md).
-- **Money:** at most $10 a month for the films, clips and pictures of these tools together, or 300 credits where the tool counts in credits (`max_video_tool_usd_per_month`, `max_video_tool_credits_per_month`). Get the price before each call, record it after, and stop at 90 %: [Money](../../references/generated-video.md#money). The limit the owner set is their yes to every video inside it: no quote, no question for each video. Pictures get up to 36 % of it, and films at least the rest ([Money](../../references/generated-pictures.md#money)). Only they raise it, for the month or with a yes to the price of one longer film ([how long](../../references/generated-video.md#how-long)); the one they picked at the setup is in the plan and replaces these two. At the limit, the function's scenes make the videos, with Gemini's clips.
+- **Money:** at most $10 a month for the films, clips and pictures of these tools together, or 300 credits where the tool counts in credits (`max_video_tool_usd_per_month`, `max_video_tool_credits_per_month`). Get the price before each call, record it after, and stop at 90 %: [Money](../../references/generated-video.md#money). The limit the owner set is their yes to every video inside it: no quote, no question for each video. Pictures get up to 36 % of it, and films at least the rest ([Money](../../references/generated-pictures.md#money)). Only they raise it, for the month or with a yes to the price of one longer film ([how long](../../references/generated-video.md#how-long)); the one they picked at the setup is in the plan and replaces these two. At the limit, the function's scenes make the videos, from the brand's own pictures and drawn pages.
 
 For every generated picture and single clip, whatever made it:
 
-- **The writer makes Gemini's pictures and clips,** on the script card, once the words are final. The script's material line has the name and the link of each, such as `gen-rainy-street`. The campaign lists `gemini` in its integrations (Instant: no sign-in). A connected video tool is used by the video maker, for whole films, single clips and pictures.
-- **The video maker downloads them first**, into the folder `generated/` of the campaign folder, under the names in the script, and adds them to the material list. A link that no longer opens goes back to the writer.
+- **The video maker makes them with the connected tool:** whole films, single clips and pictures. **Gemini's pictures are made by the writer,** on the script card, once the words are final. The script's material line has the name and the link of each, such as `gen-rainy-street`. A campaign whose owner picked Gemini lists `gemini` in its integrations (Instant: no sign-in).
+- **The video maker downloads the writer's pictures first**, into the folder `generated/` of the campaign folder, under the names in the script, and adds them to the material list. A link that no longer opens goes back to the writer.
 - **The prompt** says in full sentences what is seen, then the light, the colours as HEX values from the brand record and the mood, in at most 1,000 characters. It ends with "No text, no logos, no screens." The words of the post are set over the picture later.
-- **Shape:** with Instant a picture is square. Ask for the subject in the middle with space around it, then crop it. With the owner's own Gemini account, ask for `9:16` or `4:5`.
+- **Shape:** with Instant, a picture from Gemini is square. Ask for the subject in the middle with space around it, then crop it. With the owner's own Gemini account, ask for `9:16` or `4:5`.
 - **One look for one post:** the same light and colours, also beside the brand's own photos. A person who comes back is described in the same words each time.
 - **Look at each picture** with `vision_analyze`: hands, faces, letters, logos, and whether it shows what the words say. The video maker looks at the clips with the `clips` command. After a fault: one new try that names it, then another beat.
 - **A tool guesses what it has never seen.** How the product looks, its screens, the brand's own place and team, and any result come from the brand's pictures. Nobody generated is called a customer or a member of the team.
 - **Say it where one looks real:** the channel's AI setting, or "Made with AI." in the caption ([AI-made images and video](../../references/social-publishing.md#ai-made-images-and-video)). `CREDITS.md` names the generated files of a video.
 - At most 4 generated pictures for a post and 2 single clips for a video. A whole film is not a clip in this count. A clip or a film that is slow is waited for, never started a second time.
-- **Gemini is missing or has no credits:** make the post from the brand's own pictures, or take a type that is drawn. Never wait for Gemini, and make no card for the owner. A connected video tool without credits is different: [the owner is asked](../../references/generated-video.md#not-enough-credits).
+- **Gemini is missing or has no credits:** make the post from the brand's own pictures, or take a type that is drawn. Never wait for Gemini, and make no card for the owner. A connected tool without credits is different: [the owner is asked](../../references/generated-video.md#not-enough-credits).
 
 ### Whole films
-**When a video tool is connected and the limit holds the price, it makes the whole video,** from the first second to the last: [The whole film in one job](../../references/generated-video.md#the-whole-film-in-one-job). Cut-outs, photo cards and short clips between photos are for the videos it can't make.
+**When the trend is [filmed](#what-makes-it) or there is none, a video tool is connected and the limit holds the price, it makes the whole video,** from the first second to the last: [The whole film in one job](../../references/generated-video.md#the-whole-film-in-one-job). Cut-outs, photo cards and short clips between photos are for the videos it can't make.
 
 | It shows | The tool makes | Always the brand's own, full frame |
 |---|---|---|
@@ -235,7 +255,7 @@ Do not use one topic for two videos in a row, except `new` about another thing. 
 ### Then the idea
 The topic says what the video is about. The idea says why somebody watches it. **A video that only shows the product, or two versions of it, is not made.** Compare three ideas (`ideas_compared_per_video`) by [Worth watching](../../references/video-types.md#worth-watching), and take the one a stranger would watch to the end and send to a friend. **Every video starts from the trend list,** with a video tool or without one:
 - **The trend list:** an entry under "Use" in `trends.md` whose last day has not passed, that can be made, and that this channel has not used. This also holds for a video the owner asks for today and one that is made again with another tool. The entry chooses the subject: a format that compares two things gets two. **The video keeps the entry's payoff and its way of filming** (camera, light, places, pace), with our own product and words. When our material can't show the payoff, the trend is not used for this product. Only that, the owner's own words about the subject or the format, or a rule here, stand against it. "Not filmed yet" doesn't, when a connected video tool can make it from the real photos ([Whole films](#whole-films)). The scout brings the list up to date on each scan ([how often, and how it works](../../references/trend-scouting.md)).
-- **No entry under "Use" can be made,** in this order: an entry under "Saved" that this channel has not used; one card for the scout, once for a slot, that names what is missing, how we can film now, and which products have a photo of the whole thing (it takes the free way when the month's sum is used up); the best entry under "Watching" that was watched, though only one account did it. **Still none:** the slot stays free. A carousel or an image may take it. Never make up a format to fill it.
+- **No entry under "Use" can be made,** in this order: an entry under "Saved" that this channel has not used; one card for the scout, once for a slot, that names what is missing, how we can film now, and which products have a photo of the whole thing (it takes the free way when the month's sum is used up); the best entry under "Watching" that was watched, though only one account did it. **Still none:** the slot stays free. A carousel or an image may take it. Only [the first posts](#the-first-posts) take a recipe instead. Never make up a format to fill it.
 - **Say why no trend was taken** on card 1, one line for each entry under "Use", and in one line of your summary with the photo or clip that would have helped, so that the owner sees it.
 
 A trend that a character tells is made with `story-video`, as often as [Stories](#stories) allows.
@@ -248,12 +268,13 @@ A question that people search is a good topic for a Short: a how-to, a compariso
 **Every carousel, single image and TikTok photo post starts from a post that is rising now,** in the team's trade or at a competitor, as every video does. The scout keeps them in `trends.md` under "Posts: use" ([how](../../references/post-scouting.md)). Take the first line that fits:
 1. An entry under "Posts: use" whose last day has not passed, that can be made, and that this channel has not used.
 2. A "(post)" entry under "Saved".
-3. One card for the scout, once for a slot, that names what is missing and which photos there are.
+3. One card for the scout, once for a slot, that names what is missing (such as "a single image") and which photos there are. Wait for its answer for a day at most, and never past the time the post has to be saved for approval. Then go on with line 4 or 5.
 4. The best "(post)" entry under "Watching" that was looked at.
 5. **Still none:** a carousel that answers a real question of customers, or a strong photo with one true line, so that the channel doesn't go silent. The card says why no trend was taken.
 
-- **Keep the entry's payoff and the way its pictures are made:** the camera or drawing, the light, the ground, the angle, the order of the pages. The product, words and look are ours. Never their words, pictures, faces or exact layout, and never a competitor's name.
+- **Keep the entry's payoff and the way its pictures are made:** the camera or drawing, the light, the ground, the angle, the order of the pages. The product, words and look are ours. Look at the saved pages first (`Frames:` in the entry) with `vision_analyze`, and hold ours beside them before it is saved: a stranger sees the same kind of post. Never their words, pictures, faces or exact layout, and never a competitor's name.
 - An entry for a single image makes a single image. One with pages makes a carousel or a TikTok photo post.
+- **The entry chooses the format when the owner didn't.** "A photo post", "a post" or "something for Instagram" names none: take the best entry whose format still has room this week (`max_carousels_per_week`, `max_images_per_week`, `max_tiktok_photo_posts_per_week`) and make what it is, also for a post the owner asks for today. When no format has room, the owner's own request still counts: make the best entry and say on the card which limit it goes over. Never choose a single image first and then find that no entry fits it. When the owner did ask for one picture, or the week's slot is an image, and no entry is for a single image, lines 2 and 3 come before a plain photo.
 
 **Two ways to make the pictures.** The card names which.
 
@@ -262,7 +283,7 @@ A question that people search is a good topic for a Short: a how-to, a compariso
 | When | No tool that takes reference photos is connected, no money is left for pictures, or no photo shows what a new picture would need | A connected tool, and money left in the limit |
 | The product | The brand's own photos, cropped and set on the page | New pictures with its real photos as references: [Pictures with the product](../../references/generated-pictures.md) |
 | Screens and files | The brand's own | The brand's own |
-| The rest | Drawn pages, and [Gemini](#generated-pictures-and-clips) for what is not the product | The same, or the tool |
+| The rest | Drawn pages, and [Gemini](#generated-pictures-and-clips) when the owner picked it | Drawn pages, and the tool, or Gemini when the owner picked it too |
 
 - **A new picture with the product** is checked side by side with the reference photos and remade or dropped when the product differs. It shows no pose, side, length or detail that no photo shows. These pictures are for still posts; videos keep [Whole films](#whole-films).
 - It is never called the brand's own photo, and nobody in it is a customer. When it looks real, say so ([how](#generated-pictures-and-clips)).
@@ -278,21 +299,22 @@ Cards for one video, always in this order. Use the ids from the `oma-campaign-pl
 | 3 | Video | video-maker | card 2 | The check says PASS, the frames were looked at, the preview is published |
 | 4 | Post | writer | card 3 | The post is saved with its video, cover, words and go-live time |
 
-- **Card 2 is the hand-over.** The orchestrator reads the script as the video maker will: could the film be made from it without a question? Is the story there, every beat, every spoken and written word, the free area for each line, the voice, the music, the last shot? Does a photo show each pose, length and side? Does each change happen in the picture, large enough for a phone? Does it name its build, and is it spoken [as fast as people talk](../../references/video-builds.md#how-fast-people-talk)? Count the words. For a video tool it adds the price to what the month has cost, and writes the most this film may cost. A gap goes back to card 1. A price over the limit: the next line of [the order](../../references/generated-video.md#the-whole-film-in-one-job). A price the limit holds and the service's balance doesn't: block this card for the owner ([Not enough credits](../../references/generated-video.md#not-enough-credits)), and never pass it on as "no video tool".
+- **Card 2 is the hand-over.** The orchestrator reads the script as the video maker will: could the film be made from it without a question? Is the story there, every beat, every spoken and written word, the free area for each line, the voice, the music, the last shot? Does a photo show each pose, length and side? Does each change happen in the picture, large enough for a phone? Is the `Looks like:` line there, does it agree with the one in the trend's entry, and do the beats keep it? Does [the trend's main picture](#what-makes-it) choose what makes it? Does it name its build, and is it spoken [as fast as people talk](../../references/video-builds.md#how-fast-people-talk)? Count the words. For a video tool it adds the price to what the month has cost, and writes the most this film may cost. A gap goes back to card 1. A price over the limit: the next line of [the order](../../references/generated-video.md#the-whole-film-in-one-job). A price the limit holds and the service's balance doesn't: block this card for the owner ([Not enough credits](../../references/generated-video.md#not-enough-credits)), and never pass it on as "no video tool".
 - **Never queue card 3 of a video without card 2.** A video card without a finished script goes back: the video maker writes "no script" on it and makes nothing.
 - **A still from the brand's photos, drawn pages or Gemini needs no go-ahead.** A carousel uses cards 1, 3 and 4: card 1 holds the words of each page and is the parent of card 3. A single image needs cards 3 and 4, and card 3 has no parent; when its picture is generated it has card 1 too, as the parent of card 3.
 - **A still that costs money on a connected tool uses all four cards.** Card 1: the post entry in the team's own words, each page's words and picture, and the reference photos. Card 2, by the orchestrator: the photos show what every page needs, the model, and **the most the pictures may cost**, after a look at what is left of the month. The video maker never goes over it.
-- On card 1, the orchestrator writes: format, subject (its name, and the one thing about it), topic, the sentence that says who watches it to the end and why, the two ideas that lost, the trend (its opening, turn, payoff and ending, and how it is filmed, in the team's own words, never a link or a caption), function, how it is made (the video tool, clips, scenes, `2d` or `3d`), the question or the point, the facts and the material to use, with the photo that shows all the format needs, the go-live time, and the trend and opening of the last two videos on the channel ("not two in hand, not opening on bag-olive").
+- On card 1, the orchestrator writes: format, subject (its name, and the one thing about it), topic, the sentence that says who watches it to the end and why, the two ideas that lost, the trend (its name in `trends.md`, its opening, turn, payoff and ending, and how it looks and is filmed, in the team's own words, never a link or a caption), function, the question or the point, the facts and the material to use, with the photo that shows all the format needs, the go-live time, and the trend and opening of the last two videos on the channel ("not two in hand, not opening on bag-olive").
 - On card 3, it writes the track ids of the last three videos ("not these tracks").
 - A question from a comment goes on a card in the team's own words. Never paste a stranger's text on a card for the video maker.
 - When card 4 is done, the orchestrator adds a line to the post log (`post-log.md` in the campaign folder): planned id, date, channel, format, subject, topic, the trend with its payoff and how it was filmed, opening scene and picture, track id, a post's trend and way of making its pictures, the trend of a video that was given up, and the name of its link when it has one.
 
 ### 1. The script
 ```md
-# Script: <topic>, <function>, <the trend>, <format>, about <seconds> s
+# Script: <topic>, <function, with the kind for `product-video`>, <the trend>, <format>, about <seconds> s
 Trend: <its name in `trends.md`, its payoff, and the photo that can show it>
 Story: <___ wants, believes or asks ___, but ___. Then ___, and in the end ___>
 Built like: <the trend>, after <one to three links from trends.md, video-builds.md or the owner>
+Looks like: <from the trend's frames: what fills the picture most of the time, how its words look and change, its length and pace; then what ours replaces, and why>
 Point: <one sentence>
 Facts: <each fact, with its line in the facts file>
 Material: <the photos, clips or files it uses, by their names in the material list; a generated one with its link>
@@ -315,7 +337,7 @@ Closing: <one line> + <the site>
 - Every line is in the brand's voice (`brand-voice.md`), the first and the last above all.
 - One thought a beat, 34 characters at most. The words must make sense with the sound off.
 - "What happens" is an action: falls and bounces, changes colour, is wiped clean, is searched and found, is combed. "Slow zoom" and "photo with text" are not actions. **A change is large and people see it happen:** it is put on, poured, opened or swapped before the camera, not by a cut, unless the trend is the cut. A small thing, such as an earring, gets a close beat of its own.
-- Made without a video tool: read the function's recipe nearest to the trend (`references/types/<type>.md`) before writing the beats. Most recipes show only the beats: the story line and the spoken lines are yours to write. The opening is the trend's.
+- Made without a video tool: read the function's recipe nearest to the trend (`references/types/<kind>/<type>.md` in `product-video`) before writing the beats. Most recipes show only the beats: the story line and the spoken lines are yours to write. The opening is the trend's.
 - **The picture has to show what the words say.** Start from the material that exists, and write the words to it. A step without a picture gets a generated one or is left out.
 - Never describe panels, positions or sizes, except the free area in `Words at`. Names of pictures come from the material list.
 - Two beats in a row never show the same view, and the subject stays in one place for at most 3 changes, unless the trend keeps the frame still.
@@ -333,7 +355,7 @@ Closing: <one line> + <the site>
 2. Otherwise **make the voice first** from the `Spoken` lines, and check it with the transcript: [Making the voice](../../references/video-types.md#making-the-voice). A line that doesn't fit its beat goes back to the writer. Then load the function the script names and follow its steps. How to make each kind: [Making the video types](../../references/video-types.md), in the part for its source (`assets`, `clips`, `2d` or `3d`).
    - A beat that no picture shows goes back to the writer, for a generated picture or another beat.
    - Choose the track by its id, not by mood words, so you can see that it is not one of the last three. Take one without a credit line when there is a choice.
-3. Every video passes the same check, whatever made it: `check_video.py <video> --format reel|short --credits CREDITS.md --cover cover.jpg` in the `physical-product-video` scripts. A TikTok video uses the format `short`.
+3. Every video passes the same check, whatever made it: `check_video.py <video> --format reel|short --credits CREDITS.md --cover cover.jpg` in the `product-video` scripts. A TikTok video uses the format `short`.
 4. Make one video at a time. A FAIL line: change it and make it again, 3 rounds at most. Then block the card with the FAIL lines. Then check [the first two seconds](../../references/generated-video.md#the-first-two-seconds): something moves, the subject is clear, the opening is not much quieter than the rest, and the music goes on after it. A WARN line names a moment: look at it, then fix it or write on the card why it is right.
 5. Make the frame sheets from the finished file and look at each with `vision_analyze`:
    `ffmpeg -v error -y -i video.mp4 -vf "fps=2,scale=270:-2,tile=8x3" frames-%d.jpg`
@@ -355,12 +377,13 @@ Closing: <one line> + <the site>
 ### 3. The post
 **A still:** the writer looks at each file beside the photos it shows and the post's entry, then saves it. A wrong product, word or page goes back to card 3.
 
-**A video:** the writer did not make the video, so the writer looks at it as a stranger would. Open every frame sheet, every `joins-*.jpg`, `closing.jpg`, `cover.jpg` and the original files named on the card. Save the post only when all five are true; else send card 3 back with the seconds and the change.
+**A video:** the writer did not make the video, so the writer looks at it as a stranger would. Open every frame sheet, every `joins-*.jpg`, `closing.jpg`, `cover.jpg` and the original files named on the card. Save the post only when all six are true; else send card 3 back with the seconds and the change.
 1. The card has the PASS lines, and an answer to each WARN line.
 2. The words in the frames are the script's words.
 3. The seven points of [the check by somebody else](../../references/video-types.md#the-check-by-somebody-else) pass, side by side with the originals.
 4. Nothing in it breaks "The facts" or "Non-negotiables".
 5. `CREDITS.md` names the music. If it has a line that must be in the caption, that line is in the caption or description, word for word.
+6. **It looks like its trend.** Open `whole.jpg` of the trend beside our frame sheets, and write one line for each: the main picture, the words on screen, the pace and length, the opening and the ending. A difference that `Looks like:` doesn't name is a fail. "The same topic" or "also a list" is not the same kind of video. A video made without a trend skips this.
 
 Then write the words, save the publication (one `video` item, `cover.jpg` with `role: cover`), and give the go-live time from the card. When something generated in it looks real, say so ([how](#generated-pictures-and-clips)). Line 1 of a caption says the point. No "link in bio" when the profile has no link. At most 5 hashtags, or none.
 
@@ -499,7 +522,7 @@ The analyst saves the numbers; the orchestrator reads them with `analytics-read`
 | A photo can't be cut out | Use it in a close view or as a whole photo, and ask for a clean one. |
 | A screen can't be captured | Ask the owner for it once, and take a trend that files can show meanwhile. |
 | A story, a `2d` or a `3d` film does not pass after two rounds | Make the trend from pictures or clips, or take another trend. Note it in the post log. |
-| No track downloads | `physical-product-video`, `references/sound.md`, "When a download fails". Never post without sound. |
+| No track downloads | `product-video`, `references/sound.md`, "When a download fails". Never post without sound. |
 | The check fails 3 times | Block the card with the FAIL lines. On Instagram, an image takes the slot; on YouTube, the slot stays empty. |
 | A file is too large for the preview | Shorten the video or use fewer scenes. Do not lower the quality. |
 | A music claim on YouTube | Send the owner `CREDITS.md`. Never promise that there are no claims. |

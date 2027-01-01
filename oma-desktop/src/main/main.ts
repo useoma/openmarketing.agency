@@ -15,7 +15,7 @@ import { Engine, onlyWithPerson } from './engine';
 import { dataDirOf } from './data-dir';
 import { chooseKeySource, type AgentSettings } from './key-source';
 import { Owner, ownerBootstrap, signInAgain, type OpenConsole } from './owner';
-import { installCopies, openPayload, payloadSettings } from './payload';
+import { inAgentCopy, installCopies, openPayload, payloadSettings } from './payload';
 import { watchPower } from './power';
 import { Quit } from './quit';
 import { onlyCopy } from './single';
@@ -77,15 +77,16 @@ function main(onSecondStart: (openWindow: () => void) => void) {
       const first = firstStart(), payload = await onlyWithPerson(ownPayload);
       // Before anything heavy starts: when the server says no, the person knows in seconds.
       if (owner.needsKeys()) keys = await readKeys(signal);
-      const sandbox = system.sandbox.find(payload);
-      // Agents still think, write and use their tools, but no command of theirs runs without it.
-      if ('missing' in sandbox) log(`Agents can't run commands: ${sandbox.missing}`);
-      const settings = await payloadSettings(payload, at.dir, signal, done => window.show({ page: 'starting', first, done }));
+      const agents = process.platform === 'win32' ? inAgentCopy(payload, at) : payload;
+      const settings = await payloadSettings(agents, at.dir, signal, done => window.show({ page: 'starting', first, done }));
       if (first) window.show({ page: 'starting', first });
       const copies = await installCopies(payload, at, signal);
+      const sandbox = system.sandbox.find(agents);
+      // Agents still think, write and use their tools, but no command of theirs runs without it.
+      if ('missing' in sandbox) log(`Agents can't run commands: ${sandbox.missing}`);
       return { dir: at.dir, ...copies, browserDir: payload.browser, node: payload.node, ports: await choosePorts(at.file('ports')), maxAgents: maxAgents(), desktop: {
         ...systemEnv(), ...settings, ...('settings' in sandbox ? sandbox.settings : {}),
-        OMA_DESKTOP: '1', OMA_DESKTOP_DIR: at.dir, OMA_DESKTOP_STATE_DIR: at.state, OMA_SANDBOX_BACKEND: 'desktop', OMA_DESKTOP_NODE: payload.node,
+        OMA_DESKTOP: '1', OMA_DESKTOP_DIR: at.dir, OMA_DESKTOP_STATE_DIR: at.state, OMA_SANDBOX_BACKEND: 'desktop', OMA_DESKTOP_NODE: agents.node,
         OMA_VERSION: app.getVersion(),
         // The team's own starts aren't somebody's use, so their usage data says so (helper/analytics.ts).
         ...(!packaged ? { OMA_ANALYTICS: 'development' } : built.testKeysFile ? { OMA_ANALYTICS: 'testing' } : {}),

@@ -44,7 +44,7 @@ def _expand_tilde(path: str, task_id: str = "default") -> str:
     if hosted_scope() is not None:
         return _expand_sandbox_tilde(path, task_id)
     if sandbox_required.required():  # the session container's home, as its shell expands it; ``~user`` stays as given
-        if path != "~" and not path.startswith("~/"):
+        if path != "~" and not path.startswith(("~/", "~\\") if sandbox_required.powershell() else "~/"):
             return path
         return (_session_home(task_id) if sandbox_required.desktop() else sandbox_required.HOME) + path[1:]
     try:
@@ -56,6 +56,13 @@ def _expand_tilde(path: str, task_id: str = "default") -> str:
     if home and (path == "~" or path.startswith("~/")):
         return home if path == "~" else os.path.join(home, path[2:])
     return os.path.expanduser(path)
+
+
+def _outside_session(text: str, task_id: str) -> str:
+    """A path that a command of the session printed, with its real name. The guards of the file tools know only that one."""
+    from tools.builtin.files.tool import _get_file_ops  # health: allow PLC0415 -- the file tools import this module
+
+    return _get_file_ops(task_id).env.outside(text)
 
 
 def _expand_sandbox_tilde(path: str, task_id: str = "default") -> str:
@@ -346,7 +353,7 @@ def _resolve_base_dir(
             return _resolve_ssh_path(".", task_id)
         container_paths = _uses_container_paths(task_id)
     if sandbox_required.required():
-        return PurePosixPath(_session_folder(task_id))
+        return (Path if sandbox_required.powershell() else PurePosixPath)(_session_folder(task_id))
     root = _authoritative_workspace_root(task_id) or (_container_default_cwd(task_id) if container_paths else None)
     from terminal_backends.hosted_scope import hosted_scope
     if hosted_scope() is not None:
@@ -419,6 +426,11 @@ def _resolve_path_for_task(filepath: str, task_id: str = "default") -> Path | Pu
         from tools.user_device.paths import device_path  # health: allow PLC0415 -- lazy like every tools.* import here
         return device_path(filepath, route.descriptor, tool_session_cwd(task_id))
     container_paths = _uses_container_paths(task_id)
+    if sandbox_required.powershell():
+        text = _host_text(filepath, False, task_id)
+        if os.path.splitdrive(text)[0]:
+            return Path(_outside_session(text, task_id))
+        return _anchor(text, lambda: _resolve_base_dir(task_id), False)
     return _anchor(_host_text(filepath, container_paths, task_id),
                    lambda: _resolve_base_dir(task_id, container_paths=container_paths), container_paths)
 
@@ -453,7 +465,9 @@ def _path_resolution_warning(filepath: str, resolved: Path | PurePosixPath, task
                               else _authoritative_workspace_root(task_id))
             if not workspace_root:
                 return None
-            if _uses_container_paths(task_id):
+            if sandbox_required.powershell():
+                root = Path(workspace_root)
+            elif _uses_container_paths(task_id):
                 root = _normalize_without_host_deref(Path(_expand_tilde(workspace_root, task_id)))
             else:
                 root = Path(_expand_tilde(workspace_root)).resolve()

@@ -12,6 +12,12 @@
     "sha256": "50d3cc0c2370304a137f52083912607b458fd05b2e1fed323379a8d264b5582a",
     "size": 63505301
   },
+  "powershell": {
+    "//": "The shell of agents' commands on Windows. Git's Bash can't run in the sandbox there, and Windows' own PowerShell is an old one.",
+    "url": "https://github.com/PowerShell/PowerShell/releases/download/v7.6.11/PowerShell-7.6.11-win-x64.zip",
+    "sha256": "6be9b24d7675e053209e4c7a388f01524d95c8eb083523b45ee40523d91a463a",
+    "size": 109631526
+  },
   "license-git": {
     "//": "The license-* files are texts that the programs' own downloads leave out. They go into the app's licenses folder.",
     "url": "https://raw.githubusercontent.com/git/git/v2.56.1/COPYING",

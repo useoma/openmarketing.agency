@@ -1,5 +1,6 @@
 /** Windows. The helper does what only a program with access to the system's own functions can (helper/windows.ts); WINDOWS.md has what is missing. */
 import { execFile } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { app, Menu, nativeImage, powerMonitor, shell, Tray, type MenuItemConstructorOptions } from 'electron';
@@ -23,9 +24,9 @@ export const windows = (assets: string, helper: () => string): Platform => {
     // Not in AppData: Windows moves that folder for an app from the Store, to a place whose name alone has more than 100 letters.
     // A path may have 260 on most computers, and the agent's own files need 190 of them.
     files: { dataDir: () => join(homedir(), '.oma-desktop') },
-    // The pinned runtime has a program for Windows, but it needs an account of its own and rules in the firewall, which only an
-    // administrator can add. Until OMA can ask for that, no command of an agent runs, as on a Mac without its sandbox.
-    sandbox: { find: () => ({ missing: 'the isolation of agents\' commands is not built for Windows yet.' }) },
+    // The Mac's runtime has a program for Windows too, but that needs an administrator. OMA's own sandbox there uses what Windows has
+    // for every app (oma-agent/plugins/oma_session_sandbox/desktop/windows), and only needs a shell that runs in it.
+    sandbox: { find: ({ shell: program }) => program && existsSync(program) ? { settings: { OMA_DESKTOP_SHELL: program } } : { missing: 'this copy of OMA has no PowerShell for them.' } },
     processes: {
       async stopLeftovers(dir, log) {
         const count = await ask(['stop-leftovers', dir], 60_000);

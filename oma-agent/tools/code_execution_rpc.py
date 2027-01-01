@@ -17,6 +17,7 @@ import time
 
 from agent.session_worktrees import note_nested_tool_call
 from agent.thread_scoped_output import thread_scoped_silence
+from terminal_backends.sandbox_files import files_of
 from tools.builtin.files.tracking import programmatic_file_read
 from tools.registry import tool_error
 
@@ -56,6 +57,48 @@ def _private_dirs_cmd(root: str, *subdirs: str) -> str:
     return f"umask 077 && mkdir -p {mkdir} && chmod 700 {chmod}"
 
 
+def _make_private_dirs(env, what: str, root: str, *subdirs: str, timeout: int) -> None:
+    """``_private_dirs_cmd`` in the sandbox, or ``RuntimeError``. A sandbox with ``files`` has no co-tenant."""
+    if (files := files_of(env)) is None:
+        _execute_checked(env, _private_dirs_cmd(root, *subdirs), what, timeout=timeout)
+        return
+    try:
+        for folder in (root, *subdirs):
+            files.folder(folder)
+    except OSError as error:
+        raise RuntimeError(f"{what} failed: {error.strerror}") from error
+
+
+def _remote_read(env, path: str, *, timeout: int) -> str:
+    """The text of a remote file, "" for one that isn't there."""
+    if (files := files_of(env)) is None:
+        return env.execute(f"cat {shlex.quote(path)} 2>/dev/null", cwd="/", timeout=timeout).get("output", "") or ""
+    try:
+        return files.read(path).decode("utf-8", "replace")
+    except OSError:
+        return ""
+
+
+def _remote_remove(env, path: str, *, timeout: int, tree: bool = False) -> None:
+    if (files := files_of(env)) is None:
+        env.execute(f"rm -{'r' if tree else ''}f {shlex.quote(path)}", cwd="/", timeout=timeout)
+        return
+    try:
+        files.delete(path, tree=tree)
+    except FileNotFoundError:
+        pass
+
+
+def _remote_requests(env, rpc_dir: str) -> list[str]:
+    """The request files of a script, oldest first."""
+    if (files := files_of(env)) is None:
+        listed = env.execute(f"ls -1 {shlex.quote(rpc_dir)}/req_* 2>/dev/null || true", cwd="/", timeout=10)
+        found = [line.strip() for line in (listed.get("output", "") or "").split("\n")]
+    else:
+        found = [f"{rpc_dir}/{name}" for name in files.names(rpc_dir)]
+    return sorted(path for path in found if "/req_" in path and not path.endswith(".tmp"))
+
+
 def _execute_checked(env, cmd: str, what: str, *, timeout: int, **kwargs) -> dict:
     """Run *cmd* from ``/`` and raise ``RuntimeError`` on a non-zero exit.
 
@@ -80,6 +123,14 @@ def _remote_write(env, remote_path: str, content: str, *, atomic: bool = False,
     for heredoc-mode backends (modal, daytona, vercel), and managed_modal
     forwards it as ``stdinData``, the same contract ``_write_to_sandbox``
     relies on."""
+    if (files := files_of(env)) is not None:
+        try:
+            files.write(remote_path, content.encode("utf-8"))
+        except OSError as error:
+            if check:
+                raise RuntimeError(f"remote file ship for {remote_path!r} failed: {error.strerror}") from error
+            return {"returncode": 1, "output": str(error)}
+        return {"returncode": 0, "output": ""}
     encoded = base64.b64encode(content.encode("utf-8")).decode("ascii")
     target = shlex.quote(remote_path)
     write = (f"base64 -d > {target}.tmp && mv -f {target}.tmp {target}"
@@ -231,31 +282,21 @@ def _rpc_poll_loop(env, rpc_dir: str, task_id: str, tool_call_log: list, tool_ca
     thread. Malformed or unauthorized requests are removed without a response."""
     dispatch = _default_dispatch(task_id, session_id, turn_id, conversation_id)
     poll_interval = 0.1
-    quoted_rpc_dir = shlex.quote(rpc_dir)
     while not stop_event.is_set():
         try:
-            ls_result = env.execute(f"ls -1 {quoted_rpc_dir}/req_* 2>/dev/null || true", cwd="/", timeout=10)
-            output = ls_result.get("output", "").strip()
-            if not output:
-                stop_event.wait(poll_interval)
-                continue
-            req_files = sorted(f for f in (line.strip() for line in output.split("\n"))
-                               if f and not f.endswith(".tmp") and "/req_" in f)
-            for req_file in req_files:
+            for req_file in _remote_requests(env, rpc_dir):
                 if stop_event.is_set():
                     break
                 call_start = time.monotonic()
-                quoted_req_file = shlex.quote(req_file)
-                read_result = env.execute(f"cat {quoted_req_file}", cwd="/", timeout=10)
                 try:
-                    request = json.loads(read_result.get("output", ""))
+                    request = json.loads(_remote_read(env, req_file, timeout=10))
                 except (json.JSONDecodeError, ValueError):
                     logger.debug("Malformed RPC request in %s", req_file)
-                    env.execute(f"rm -f {quoted_req_file}", cwd="/", timeout=5)
+                    _remote_remove(env, req_file, timeout=5)
                     continue
                 if not _rpc_token_ok(request, rpc_token):
                     logger.debug("Unauthorized RPC request in %s", req_file)
-                    env.execute(f"rm -f {quoted_req_file}", cwd="/", timeout=5)
+                    _remote_remove(env, req_file, timeout=5)
                     continue
                 seq = request.get("seq", 0)
                 if not isinstance(seq, int):
@@ -263,7 +304,7 @@ def _rpc_poll_loop(env, rpc_dir: str, task_id: str, tool_call_log: list, tool_ca
                     # polls; formatting it after dispatch would raise, leave the
                     # request in place, and replay the tool call every cycle.
                     logger.debug("RPC request with malformed seq in %s", req_file)
-                    env.execute(f"rm -f {quoted_req_file}", cwd="/", timeout=5)
+                    _remote_remove(env, req_file, timeout=5)
                     continue
                 tool_result = _handle_rpc_request(
                     request, allowed_tools=allowed_tools, tool_call_counter=tool_call_counter,
@@ -274,7 +315,7 @@ def _rpc_poll_loop(env, rpc_dir: str, task_id: str, tool_call_log: list, tool_ca
                 # on a shared-host backend.
                 _remote_write(env, f"{rpc_dir}/res_{seq:06d}", tool_result,
                               atomic=True, timeout=60)
-                env.execute(f"rm -f {quoted_req_file}", cwd="/", timeout=5)
+                _remote_remove(env, req_file, timeout=5)
         except Exception as e:
             if not stop_event.is_set():
                 logger.debug("RPC poll error: %s", e, exc_info=True)

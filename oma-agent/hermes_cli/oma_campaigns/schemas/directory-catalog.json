@@ -4995,6 +4995,11 @@
         "checked_on": "2026-12-03",
         "url": "https://www.startupfa.st/submit",
         "source": "LaunchDB"
+      },
+      "free_terms": {
+        "wait_days": 90,
+        "nofollow": true,
+        "checked_on": "2026-12-03"
       }
     },
     {
@@ -5088,6 +5093,10 @@
         "checked_on": "2026-12-03",
         "url": "https://aidirs.best/submit",
         "source": "LaunchDB"
+      },
+      "free_terms": {
+        "nofollow": true,
+        "checked_on": "2026-12-03"
       }
     },
     {

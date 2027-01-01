@@ -7,7 +7,7 @@ from pathlib import PurePath
 
 _PROGRAMS = frozenset({"ffmpeg", "hyperframes", "remotion"})
 _PACKAGES = frozenset({"hyperframes", "remotion", "@hyperframes", "@remotion"})
-# OMA's own kits: cinetic, physical-product-video and clip-make.
+# OMA's own kits: cinetic, product-video and clip-make.
 _SCRIPTS = frozenset({"frames.mjs", "render.mjs", "render.py"})
 _RECORDERS = frozenset({"capture.mjs"})  # openscreen-capture; the tutorial kit records with Playwright
 # Playwright's own ffmpeg. It runs only while Playwright films, so it also tells of a script that OMA doesn't know.

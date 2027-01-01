@@ -20,14 +20,14 @@ import shlex
 import shutil
 import struct
 import subprocess
-import sys
 import tempfile
 from threading import Event, Lock, Thread
 import time
 from urllib.parse import urlsplit
 
-from hermes_cli._subprocess_compat import kill_process_tree
+from hermes_cli._subprocess_compat import kill_process_tree, windows_hide_flags
 from hermes_cli.process_identity import release_process_group_once_empty, spawn_owned
+from hermes_platform.host.facts import os_family
 
 from .errors import WorkspaceError
 from .model_catalog import CLAUDE_TOKEN_PREFIX
@@ -40,6 +40,10 @@ SIGN_IN_SECONDS = 15 * 60
 TOKEN_SECONDS = 60 * 60
 # The installer downloads in full before any of it runs.
 INSTALL = 'script=$(curl -fsSL https://claude.ai/install.sh) && exec bash -c "$script"'
+INSTALL_ON_WINDOWS = (
+    "$ErrorActionPreference = 'Stop'; $file = Join-Path $env:TEMP ('oma-claude-' + [guid]::NewGuid() + '.ps1'); "
+    "try { & $env:SystemRoot\\System32\\curl.exe -fsSL -o $file https://claude.ai/install.ps1; if ($LASTEXITCODE) { exit 1 }; "
+    "& $file; exit $LASTEXITCODE } finally { Remove-Item $file -ErrorAction SilentlyContinue }")
 
 _LOG = logging.getLogger(__name__)
 _ACTIVE = {"starting", "installing", "waiting", "finishing"}
@@ -50,7 +54,11 @@ _LINK = re.compile(r"https://[^\s'\"<>]+")
 _LINK_HOSTS = ("claude.ai", "claude.com", "anthropic.com")
 # What the sign-in needs from this process; its API keys and agent settings stay out.
 _ENV = ("HOME", "PATH", "LANG", "LC_ALL", "TMPDIR", "USER", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY",
-        "http_proxy", "https_proxy", "no_proxy", "all_proxy", "SSL_CERT_FILE", "SSL_CERT_DIR", "NODE_EXTRA_CA_CERTS")
+        "http_proxy", "https_proxy", "no_proxy", "all_proxy", "SSL_CERT_FILE", "SSL_CERT_DIR", "NODE_EXTRA_CA_CERTS",
+        # What every program needs on Windows, which has none of these names elsewhere.
+        "SystemRoot", "SystemDrive", "ComSpec", "PATHEXT", "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "APPDATA", "LOCALAPPDATA",
+        "ProgramData", "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "TEMP", "TMP", "USERNAME", "USERDOMAIN", "OS",
+        "PROCESSOR_ARCHITECTURE", "NUMBER_OF_PROCESSORS", "CLAUDE_CODE_GIT_BASH_PATH")
 # Wide enough that neither the link nor the token wraps.
 _ROWS, _COLUMNS = 50, 1000
 _TERMINAL = re.compile(
@@ -162,14 +170,21 @@ def _stop(process) -> None:
     release_process_group_once_empty(process.pid, proc=process)
 
 
+def _installer() -> list[str]:
+    if os_family() != "win32":
+        return ["bash", "-c", INSTALL]
+    shell = os.path.join(os.environ.get("SystemRoot", "C:\\Windows"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+    return [shell, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", INSTALL_ON_WINDOWS]
+
+
 def _install(session: _Session) -> str:
     """Install Claude Code for the account this agent runs as, with Anthropic's own installer."""
     from agent.anthropic_adapter import find_claude_code_cli
 
     session.status = "installing"
     with tempfile.TemporaryFile() as output:
-        process = spawn_owned(["bash", "-c", INSTALL], purpose="claude-install", stdin=subprocess.DEVNULL,
-                              stdout=output, stderr=subprocess.STDOUT, env=_environment())
+        process = spawn_owned(_installer(), purpose="claude-install", stdin=subprocess.DEVNULL, stdout=output,
+                              stderr=subprocess.STDOUT, env=_environment(), creationflags=windows_hide_flags())
         try:
             deadline = time.monotonic() + INSTALL_SECONDS
             while process.poll() is None and time.monotonic() < deadline and not session.cancelled.wait(0.25):
@@ -250,7 +265,36 @@ class _Terminal:
         os.close(self.fd)
 
 
-def _run_terminal(session: _Session, terminal: _Terminal) -> None:
+class _WindowsTerminal:
+    """The same on Windows, whose own pseudo-terminal repaints what the program wrote."""
+
+    def __init__(self, cli: str, workdir: Path):
+        from hermes_cli.win_pty_bridge import WinPtyBridge
+        from hermes_platform.host.windows_program import program_bytes
+
+        self.opened = workdir / "opened"
+        browser = workdir / "browser.exe"  # Claude Code starts it directly, so it can't be a script
+        browser.write_bytes(program_bytes(
+            f"import sys\nwith open({str(self.opened)!r}, 'a', encoding='utf-8') as file:\n    print(*sys.argv[1:], file=file)\n"))
+        self.screen, self.decoder = _Screen(), codecs.getincrementaldecoder("utf-8")("replace")
+        self.bridge = WinPtyBridge.spawn([cli, "setup-token"], cwd=str(workdir), cols=_COLUMNS, rows=_ROWS, env=_environment(
+            TERM="xterm-256color", BROWSER=str(browser), CLAUDE_CONFIG_DIR=str(workdir / "config")))
+
+    def read(self) -> bool | None:
+        chunk = self.bridge.read(0.25)
+        self.screen.feed(self.decoder.decode(chunk or b""))
+        return None if chunk is None else bool(chunk)
+
+    def type(self, code: str) -> None:
+        self.bridge._write_blocking(code.encode())
+        time.sleep(0.5)
+        self.bridge._write_blocking(b"\r")
+
+    def close(self) -> None:
+        self.bridge.close()
+
+
+def _run_terminal(session: _Session, terminal: _Terminal | _WindowsTerminal) -> None:
     deadline, quiet_since = time.monotonic() + SIGN_IN_SECONDS, time.monotonic()
     while not session.cancelled.is_set():
         if time.monotonic() > deadline:
@@ -295,7 +339,7 @@ def _run(session: _Session) -> None:
         session.status = "starting"
         workdir = Path(tempfile.mkdtemp(prefix="oma-claude-"))
         try:
-            terminal = _Terminal(cli, workdir)
+            terminal = (_WindowsTerminal if os_family() == "win32" else _Terminal)(cli, workdir)
             try:
                 _run_terminal(session, terminal)
             finally:
@@ -324,8 +368,6 @@ def _find(request) -> _Session:
 
 
 def _start(_request) -> _Session:
-    if sys.platform == "win32":
-        raise WorkspaceError(422, "Claude sign-in from Console needs an agent on macOS or Linux.")
     session = _Session(secrets.token_urlsafe(16))
     with _lock:
         for key, other in list(_sessions.items()):

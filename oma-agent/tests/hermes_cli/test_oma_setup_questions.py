@@ -103,26 +103,40 @@ def test_questions_that_are_out_of_order_are_refused_and_never_asked(campaign):
     assert setup_questions.projection(home, read_mapping(path)) == {}
 
 
-def test_gemini_can_be_picked_and_stays_whatever_is_picked(campaign):
-    """An answer takes out the tools that weren't picked. Gemini needs no account and makes the pictures without the
-    product beside every other tool, so neither picking Kling nor "None" may remove it."""
+def test_gemini_is_a_tool_of_the_campaign_only_when_the_owner_picks_it(campaign):
+    """It is paid from the owner's Composio balance, so neither another pick nor "None" may leave it in, whether the plan
+    listed it or not. An open question brings nothing."""
     home, _, path, *_ = campaign("product-social")
-    for picked, left in ((["gemini"], []), (["gemini", "kling"], ["kling"]), (["kling"], ["kling"]), (["none"], [])):
-        record = {**read_mapping(path), "integrations": ["instagram", "gemini", *VIDEO],
-                  "integration_groups": play("product-social")["integration_groups"]}
-        assert tools_after(home, record, {"picture-tool": picked}) == ["instagram", "gemini", *left], picked
+    for listed in ([], ["gemini"]):
+        for picked, left in ((["gemini"], {"gemini"}), (["gemini", "kling"], {"gemini", "kling"}), (["kling"], {"kling"}), (["none"], set())):
+            record = {**read_mapping(path), "integrations": ["instagram", *listed, *VIDEO],
+                      "integration_groups": play("product-social")["integration_groups"]}
+            assert set(tools_after(home, record, {"picture-tool": picked})) == {"instagram", *left}, (listed, picked)
+            validate_record("campaign", record, path)
+    record = {**read_mapping(path), "integrations": ["instagram"]}
+    assert tools_after(home, record, {}) == ["instagram"]
+
+
+def test_a_tool_paid_from_the_owners_balance_is_never_picked_ahead(campaign):
+    """A brand whose site uses Gemini or fal.ai didn't ask OMA to spend on it. Kling needs the owner's sign-in first."""
+    home, source, path, *_ = campaign("product-social")
+    (source / "brand").mkdir(exist_ok=True)
+    atomic_config_write(source / "brand/config.yaml", {
+        "integrations": {key: {"status": "observed"} for key in ("gemini", "fal-ai", "kling")}})
+    suggested = {question["id"]: question["suggested"] for question in setup_questions.projection(home, read_mapping(path))["questions"]}
+    assert suggested["picture-tool"] == suggested["video-tool"] == ["kling"]
 
 
 def test_videos_and_pictures_have_their_own_tools(campaign):
-    """A tool stays when either answer picks it, and the limit is asked with a tool for either."""
+    """A tool stays when either answer picks it, and the limit is asked with a connected tool for either, not with Gemini alone."""
     home, _, path, *_ = campaign("product-social")
     for videos, pictures, left, limited in ((["kling"], ["fal-ai"], ["fal-ai", "kling"], True), (["none"], ["fal-ai"], ["fal-ai"], True),
                                             (["kling"], ["none"], ["kling"], True), (["kling"], ["kling"], ["kling"], True),
-                                            (["none"], ["gemini"], [], False), (["none"], ["none"], [], False)):
-        record = {**read_mapping(path), "integrations": ["instagram", "gemini", *VIDEO],
+                                            (["none"], ["gemini"], ["gemini"], False), (["none"], ["none"], [], False)):
+        record = {**read_mapping(path), "integrations": ["instagram", *VIDEO],
                   "integration_groups": play("product-social")["integration_groups"]}
         answers = {"video-tool": videos, "picture-tool": pictures, "video-limit": ["usd-25"]}
-        assert tools_after(home, record, answers) == ["instagram", "gemini", *left], answers
+        assert tools_after(home, record, answers) == ["instagram", *left], answers
         given = setup_questions.checked(setup_questions.play_questions(home, record), answers)
         assert ("video-limit" in given) is limited, answers
     words = setup_questions.as_lines(setup_questions.described(home, read_mapping(path), {"video-tool": ["kling"], "picture-tool": ["fal-ai"]}))

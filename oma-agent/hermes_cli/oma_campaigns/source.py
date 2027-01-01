@@ -1,6 +1,7 @@
 """Resolve a campaign and exactly the OMA skills its agents declare."""
 
 import re
+from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -11,7 +12,7 @@ from agent.skill_selection import (
     OMA_RETIRED_LEAD_SKILLS, role_skills,
 )
 from hermes_constants import PROFILE_ID_RE
-from hermes_cli.oma_campaigns.bundle import HUMANIZER_SKILL, bundle_dir
+from hermes_cli.oma_campaigns.bundle import HUMANIZER_SKILL, RENAMED_FUNCTIONS, bundle_dir
 from hermes_cli.oma_campaigns.schema import validate_record
 from tools.skill_usage import read_skill_name
 
@@ -188,6 +189,25 @@ def with_role_skills(agent_id: str, names: list[str]) -> list[str]:
     return [*names, *(name for name in sorted(added) if name not in names)]
 
 
+def usable_skills(index: dict[str, list[Path]]) -> set[str]:
+    """The skills of an index that resolve to one package; two packages with one name resolve to none."""
+    return {name for name, packages in index.items() if len(packages) == 1}
+
+
+def lists_renamed_function(names: object) -> bool:
+    """Whether a saved ``oma_skills`` value has a renamed function. A hand-edited value of another shape has none."""
+    return isinstance(names, list) and any(isinstance(name, str) and name in RENAMED_FUNCTIONS for name in names) \
+        and all(isinstance(name, str) for name in names)
+
+
+def with_renamed_functions(names: list[str], available: Collection[str]) -> list[str]:
+    """*names* with the new name of every renamed function in it, where *available* has the new one. The old name stays
+    while *available* has that too, so that work in progress keeps its files."""
+    renamed = {name: RENAMED_FUNCTIONS[name] for name in names if RENAMED_FUNCTIONS.get(name) in available}
+    kept = [name for name in names if name not in renamed or name in available]
+    return [*kept, *(name for name in dict.fromkeys(renamed.values()) if name not in kept)]
+
+
 def without_lead_only_skills(names: list[str]) -> list[str]:
     """A standalone agent's ``oma_skills`` never list the team-lead-only skills; older default agents did."""
     return [name for name in names if name not in OMA_LEAD_ONLY_SKILLS | OMA_RETIRED_LEAD_SKILLS]
@@ -209,7 +229,7 @@ def keeps_own_words(package: Path) -> bool:
 
 def resolve_agent_skills(names: object, agent_id: str, index: dict[str, list[Path]],
                          *, defaults: tuple[str, ...] = ()) -> dict[str, Path]:
-    authored = _names(names, f"{agent_id}.oma_skills")
+    authored = with_renamed_functions(_names(names, f"{agent_id}.oma_skills"), usable_skills(index))
     if HUMANIZER_SKILL in defaults and HUMANIZER_SKILL not in authored and any(
             len(index.get(name, [])) == 1 and keeps_own_words(index[name][0]) for name in authored):
         defaults = tuple(name for name in defaults if name != HUMANIZER_SKILL)

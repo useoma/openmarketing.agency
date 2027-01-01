@@ -28,7 +28,7 @@ from uuid import uuid4
 from tools.skill_usage import skill_file_lock
 
 from . import directory_ledger as ledger
-from .directory_catalog import directory_named_in, directory_names, get_directory, social_sign_in_only
+from .directory_catalog import badge_not_worth, directory_named_in, directory_names, get_directory, social_sign_in_only
 from .directory_provider import DirectoryProviderError
 from .directory_routes import DIRECTORY_ROUTES
 from .source import _member, read_mapping
@@ -43,7 +43,13 @@ SKIP_REASONS = {"paid": "paid listing only",
                 "broken": "its own submission form doesn't work",
                 "captcha": "needs a person for its CAPTCHA (OMA asks about these once the others are done)",
                 "not_a_fit": "its own entry rules turn this product down (stage, customers, team, email domain...)",
-                "same_site": "the same site as another directory, so one listing covers both"}
+                "same_site": "the same site as another directory, so one listing covers both",
+                "badge_not_worth": "needs its badge on the site and gives too little back for it",
+                "badge_place": "takes its badge only on the homepage or in the footer, where the most OMA adds already stand",
+                "badge_limit": "needs its badge on the site, and the owner's limit of badges is reached"}
+# Where a directory accepts its badge. Anything but ``any`` (any page, such as "Featured on") shows on every visit.
+BADGE_PLACES = ("any", "footer", "homepage")
+MAX_PROMINENT_BADGES = 3
 _SUBMITTED_STATES = {"submitting", "awaiting-verification", "verifying", "ready-to-publish", "publishing-listing",
                      "queued", "live", "unknown"}
 # A blocked attempt counts only when the form went out or the directory already held the product.
@@ -146,9 +152,10 @@ def record(home: Path, campaign_id: str, directory_id: str, *, listed: bool, url
             entry["url"] = url
         if listed:
             entry["found_at"] = _first_found(previous, "listed")
-            entry.update({key: previous[key] for key in ("reviewed_at", "live_url", "live_at") if previous.get(key)})
+            entry.update({key: previous[key] for key in ("reviewed_at", "live_url", "live_at", "badge", "badge_rule",
+                                                         "badge_place") if previous.get(key)})
         elif previous.get("skipped") or previous.get("badge"):
-            entry.update({key: previous[key] for key in ("skipped", "detail", "badge", "badge_rule", "found_at")
+            entry.update({key: previous[key] for key in ("skipped", "detail", "badge", "badge_rule", "badge_place", "found_at")
                           if key in previous})
         records[directory_id] = entry
         _save(home, campaign_id, records)
@@ -184,7 +191,7 @@ BADGE_NEXT = {
     "owner": "The owner adds badges themselves: go on, and bring back the exact badge code and the page it goes on, "
              "so the writer puts it in the draft's `content.code` and the approval card shows it.",
     "github": "End the read here; OMA closes this directory's listing card itself. It goes with the other badge "
-              "directories in one pull request once shortlist.py's badge_batch is ready.",
+              "directories, a few in each pull request, once shortlist.py's badge_batch is ready.",
     "wait": "End the read here; OMA closes this directory's listing card itself. Badge directories wait until GitHub is "
             "connected, and the weekly report says so.",
     "skip": "End the read here; OMA closes this directory's listing card itself. The owner chose to leave badge "
@@ -192,11 +199,43 @@ BADGE_NEXT = {
 }
 
 
-def badge(home: Path, campaign_id: str, directory_id: str, *, rule: str, route: str) -> dict:
-    """Record that this directory lists the product free only while its badge is on the product's site."""
+def _badges_given_up(home: Path, campaign_id: str) -> set[str]:
+    """Directories whose listing ended without one, under every name: their badge has no place on the site any more."""
+    from .launches import campaign_listings
+
+    # Oldest first, so the latest listing of each directory decides. One that ended ``badge_only`` still waits for its badge.
+    latest = {directory_names(item["directory"]): item for item in campaign_listings(home, campaign_id)}
+    return {name for names, item in latest.items() for name in names
+            if item["stage"] in ("skipped", "failed", "already_listed") and item.get("next_step") != "badge_only"}
+
+
+def _badge_refused(records: dict, directory_id: str, place: str | None, route: str, limit: int,
+                   given_up: set[str]) -> tuple[str, str] | None:
+    """Why this badge does not go on the product's site: the skip's reason and its detail. None when it does."""
+    names = directory_names(directory_id)
+    if why := badge_not_worth(next((entry for name in names if (entry := get_directory(name))), {})):
+        return "badge_not_worth", why
+    others = {directory_names(key)[0]: entry for key, entry in records.items()
+              if key not in names and key not in given_up and entry.get("badge") and not entry.get("skipped")}.values()
+    if place in ("footer", "homepage") and sum(
+            entry.get("badge_place") in ("footer", "homepage") for entry in others) >= MAX_PROMINENT_BADGES:
+        return "badge_place", f"{MAX_PROMINENT_BADGES} badges stand there already"
+    # With GitHub the shortlist keeps to the limit itself; the owner's own badges are decided here, read by read.
+    if route == "owner" and len(others) >= limit:
+        return "badge_limit", f"{limit} at most"
+    return None
+
+
+def badge(home: Path, campaign_id: str, directory_id: str, *, rule: str, route: str, place: str | None = None,
+          limit: int = 10) -> dict:
+    """Record that this directory lists the product free only while its badge is on the product's site, and where it
+    accepts the badge. One that isn't worth its place on the site is recorded as skipped."""
     name = _known(directory_id)
     if not isinstance(rule, str) or not rule.strip() or len(rule) > 500 or not rule.isprintable():
         raise ExistingListingError("Say the badge rule in one short line.")
+    if place is not None and place not in BADGE_PLACES:
+        raise ExistingListingError("The badge's place is " + ", ".join(BADGE_PLACES) + ".")
+    given_up = _badges_given_up(home, campaign_id)
     with _locked(home, campaign_id):
         records = load(home, campaign_id)
         previous = records.get(directory_id) or {}
@@ -208,9 +247,39 @@ def badge(home: Path, campaign_id: str, directory_id: str, *, rule: str, route: 
                  "found_at": _first_found(previous, "badge"),
                  **{key: previous[key] for key in ("skipped", "detail") if key in previous},
                  "badge": True, "badge_rule": rule.strip()}
+        if place := place or previous.get("badge_place"):
+            entry["badge_place"] = place
+        if not entry.get("skipped") and route != "skip" and (
+                refused := _badge_refused(records, directory_id, place, route, limit, given_up)):
+            entry.update(skipped=refused[0], detail=refused[1], found_at=_now())
         records[directory_id] = entry
         _save(home, campaign_id, records)
-    return {**entry, "route": route, "next": BADGE_NEXT[route]}
+    after = (f"End the read here, with no badge; OMA closes this directory's listing card itself: "
+             f"{SKIP_REASONS[entry['skipped']]} ({entry.get('detail') or 'saved before'})."
+             if entry.get("skipped") in ("badge_not_worth", "badge_place", "badge_limit") else BADGE_NEXT[route])
+    return {**entry, "route": route, "next": after}
+
+
+def reopen_badges(home: Path, campaign_id: str, *, route: str, limit: int) -> list[str]:
+    """Open the badge directories again that had no place on the site and have one now: a listing that held one failed
+    for good, or the owner's choice changed. The highest Domain Rating comes first."""
+    given_up = _badges_given_up(home, campaign_id)
+    opened = []
+    with _locked(home, campaign_id):
+        records = load(home, campaign_id)
+        waiting = [key for key, entry in records.items()
+                   if entry.get("skipped") in ("badge_place", "badge_limit") and not entry.get("listed")]
+        def rating(key: str) -> int:
+            return max((get_directory(name) or {}).get("domain_rating") or 0 for name in directory_names(key))
+
+        for key in sorted(waiting, key=rating, reverse=True):
+            entry = records[key]
+            if _badge_refused(records, key, entry.get("badge_place"), route, limit, given_up) is None:
+                records[key] = {name: value for name, value in entry.items() if name not in ("skipped", "detail")}
+                opened.append(key)
+        if opened:
+            _save(home, campaign_id, records)
+    return opened
 
 
 def unskip(home: Path, campaign_id: str, reason: str) -> list[str]:

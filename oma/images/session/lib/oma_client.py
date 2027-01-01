@@ -15,12 +15,14 @@ import os
 from pathlib import Path
 import re
 import select
+import shutil
 import signal
 import socket
 import stat
 import subprocess
 import sys
 import tempfile
+import threading
 
 BROKER = ("oma-gate", 8080)
 PASS_ENV = "OMA_PASS"
@@ -56,7 +58,7 @@ def main(program: str, argv: list[str]) -> int:
         _say(program, str(error))
         return error.code
     except OutputClosed:
-        return 128 + signal.SIGPIPE
+        return 128 + 13  # as SIGPIPE, which Windows doesn't have
     except KeyboardInterrupt:
         return 128 + signal.SIGINT
 
@@ -225,6 +227,14 @@ class Input:
             return self._until_the_end(None)
         if not (stat.S_ISFIFO(kind.st_mode) or stat.S_ISSOCK(kind.st_mode)):
             return b""
+        if os.name == "nt":  # it can't wait for a pipe, and the session's own input is a file there
+            waiting = threading.Timer(10, _say, (self._program, "waiting for input on stdin..."))
+            waiting.daemon = True
+            waiting.start()
+            try:
+                return self._until_the_end(None)
+            finally:
+                waiting.cancel()
         if stat.S_ISSOCK(kind.st_mode) or _session_input(kind):  # may stay silent
             return self._until_the_end(5 * _IDLE) if select.select([0], [], [], _IDLE)[0] else b""
         if not select.select([0], [], [], 10)[0]:
@@ -279,7 +289,8 @@ def _area(path: str, cwd: str) -> str:
 
 
 def _inside(path: str, folder: str) -> bool:
-    return path == folder or path.startswith(folder.rstrip("/") + "/")
+    path, folder = os.path.normcase(path), os.path.normcase(folder)
+    return path == folder or path.startswith(folder.rstrip(os.sep) + os.sep)
 
 
 def _resolve(path: str, cwd: str) -> str:
@@ -336,7 +347,7 @@ def _read_part(program: str, path: str, cwd: str, given: Input, budget: _Budget)
                 if not stat.S_ISREG(os.lstat(full).st_mode):
                     links.append(name)
                     continue
-                entries[os.path.relpath(full, real)] = _read_file(full, path, budget)
+                entries[os.path.relpath(full, real).replace(os.sep, "/")] = _read_file(full, path, budget)
     except (FileNotFoundError, NotADirectoryError):
         return {"missing": True}
     except OSError as error:
@@ -351,7 +362,8 @@ def _raise(error: OSError) -> None:
 
 
 def _read_file(real: str, path: str, budget: _Budget) -> str:
-    descriptor = os.open(real, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    flags = os.O_BINARY if os.name == "nt" else os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
+    descriptor = os.open(real, os.O_RDONLY | flags)
     with os.fdopen(descriptor, "rb") as file:
         kind = os.fstat(descriptor)
         if not stat.S_ISREG(kind.st_mode):
@@ -433,6 +445,8 @@ def _execute(wanted: dict, given: Input) -> int:
         typed.write(given.read())
         typed.seek(0)
     try:
+        if os.name == "nt":  # it only finds the programs that end in .exe
+            argv[0] = shutil.which(program) or program
         process = subprocess.Popen(argv, env=env, stdin=typed, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     except OSError as error:
         missing = isinstance(error, FileNotFoundError)
@@ -440,7 +454,7 @@ def _execute(wanted: dict, given: Input) -> int:
     finally:
         if typed is not None:
             typed.close()
-    for number in (signal.SIGTERM, signal.SIGHUP):
+    for number in (signal.SIGTERM, *([] if os.name == "nt" else [signal.SIGHUP])):
         signal.signal(number, lambda received, _frame: process.send_signal(received))
     signal.signal(signal.SIGINT, signal.SIG_IGN)  # Ctrl+C reaches the program itself, which decides
     assert process.stdout is not None

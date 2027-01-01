@@ -6,14 +6,12 @@
 # comment-reply answers in a founder's voice and
 # gives prices in public; weekly-review reads founder-posts metrics.
 play: product-social
-play_version: 22
+play_version: 27
 functions:
-  physical-product-video: 10  # also has the check, the licensed music and the pictures of all photos and clips for the other two
-  digital-product-video: 4
-  service-video: 3
-  story-video: 5              # stories for all three kinds, by the video tool or drawn in code, as often as the story mix says
-  ugc-video: 6                # hands or a labelled presenter that show a product, the test of openings, the files for ads
-  product-capture: 5          # real screens for digital-product-video
+  product-video: 2            # the three kinds, and for every video the check, the licensed music and the pictures of all photos and clips
+  story-video: 6              # stories for all three kinds, by the video tool or drawn in code, as often as the story mix says
+  ugc-video: 7                # hands or a labelled presenter that show a product, the test of openings, the files for ads
+  product-capture: 5          # real screens for digital products
   screen-tutorial: 3          # only its kit: the voice and the transcript that checks it
   brand-look: 1               # look.json from the brand folder: palette, type set and logo for every video
   media-shelf: 1              # the book of days for videos on a shared account

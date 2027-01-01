@@ -25,21 +25,24 @@ export function CampaignModeSettings({ campaignId, configuration, installed, run
   const savedCaptchas = configuration.captchas ?? "ask";
   // Only a campaign that lists on badge directories has this choice.
   const savedBadges = configuration.asksBadges ? configuration.badges ?? null : null;
+  const savedLimit = String(configuration.badgeLimit ?? 10);
   const [mode, setMode] = useState(saved);
   const [replies, setReplies] = useState(savedReplies);
   const [captchas, setCaptchas] = useState(savedCaptchas);
   const [badges, setBadges] = useState(savedBadges);
+  const [limit, setLimit] = useState(savedLimit);
   const [editing, setEditing] = useState(false);
   const [result, action, pending] = useActionState(saveCampaignModeAction.bind(null, campaignId), {});
   const captchasChanged = captchas !== savedCaptchas;
   const badgesChanged = badges !== savedBadges;
-  const changed = mode !== saved || (mode === "approve" && replies !== savedReplies) || captchasChanged || badgesChanged;
+  const limitChanged = Boolean(configuration.asksBadges) && badges !== "skip" && limit !== savedLimit;
+  const changed = limitChanged || mode !== saved || (mode === "approve" && replies !== savedReplies) || captchasChanged || badgesChanged;
   const autoReplies = saved === "approve" && savedReplies === "auto";
 
   const summary = [
     saved === "approve" && (autoReplies ? "Replies go out without review" : "Replies wait for your review"),
     savedCaptchas === "skip" ? "CAPTCHAs OMA can’t clear wait until the other listings are done" : "CAPTCHAs come to you",
-    savedBadges && `Directory badges: ${badgeChoices[savedBadges].label}`,
+    savedBadges && `Directory badges: ${badgeChoices[savedBadges].label}${savedBadges === "skip" ? "" : `, ${savedLimit} at most`}`,
   ].filter(Boolean).join("  ·  ");
 
   return (
@@ -50,7 +53,7 @@ export function CampaignModeSettings({ campaignId, configuration, installed, run
           <span>{editing ? "Choose how much OMA does before you check it." : `${options[saved].label}: ${options[saved].short}.`}</span>
         </div>
         <button type="button" className="set-soft" aria-expanded={editing} aria-controls="campaign-mode-form"
-          onClick={() => { setEditing(!editing); setMode(saved); setReplies(savedReplies); setCaptchas(savedCaptchas); setBadges(savedBadges); }}>
+          onClick={() => { setEditing(!editing); setMode(saved); setReplies(savedReplies); setCaptchas(savedCaptchas); setBadges(savedBadges); setLimit(savedLimit); }}>
           {editing ? "Close" : "Change"}
         </button>
       </div>
@@ -59,6 +62,7 @@ export function CampaignModeSettings({ campaignId, configuration, installed, run
         <input type="hidden" name="revision" value={configuration.revision} />
         <input type="hidden" name="savedCaptchas" value={savedCaptchas} />
         {savedBadges && <input type="hidden" name="savedBadges" value={savedBadges} />}
+        {configuration.asksBadges && <input type="hidden" name="savedBadgeLimit" value={savedLimit} />}
         <fieldset className="set-modes" disabled={pending}>
           <legend className="sr-only">Mode</legend>
           {(Object.entries(options) as [CampaignMode, typeof options[CampaignMode]][]).map(([value, option]) => (
@@ -92,6 +96,12 @@ export function CampaignModeSettings({ campaignId, configuration, installed, run
           <strong>Directory badges</strong>
           <span>{badgeQuestion}</span>
           <BadgeOptions value={badges} onChange={setBadges} disabled={pending} />
+          {badges !== "skip" && <label className="set-badge-limit">
+            <span>Most badges on your site</span>
+            <input type="number" name="badgeLimit" min={1} max={50} step={1} required value={limit} disabled={pending}
+              onChange={(event) => setLimit(event.target.value)} />
+            <span>OMA picks the best directories first.</span>
+          </label>}
         </div>}
         {mode === "yolo" && changed && <p className="cmp-warning">New drafts will publish without anyone reviewing them.</p>}
         {running && changed && <p className="set-fine" role="note">Saving briefly pauses the campaign. It resumes once the agents have synced.</p>}
@@ -102,6 +112,7 @@ export function CampaignModeSettings({ campaignId, configuration, installed, run
               : changed ? (mode !== saved ? `Switch from ${options[saved].label} to ${options[mode].label}.`
                 : captchasChanged ? (captchas === "ask" ? "Show CAPTCHAs in Approvals." : "Leave CAPTCHAs for the end.")
                 : badgesChanged && badges ? `Directory badges: ${badgeChoices[badges].label}.`
+                : limitChanged ? `Directory badges: ${limit || "0"} at most.`
                 : replies === "auto" ? "Send replies without review." : "Review each reply again.")
               : result.saved ? (installed ? "Mode synced." : "Mode saved for first start.") : ""}
           </p>

@@ -17,7 +17,7 @@ import { useId, useState, useSyncExternalStore, useTransition, type ReactNode } 
 import { ArrowUpRight, Check, Pencil } from "lucide-react";
 
 import { updateCampaignPublicationAction } from "@/app/actions/workspace";
-import { confirmAction, Select } from "@/components/design-system";
+import { confirmAction, DateField, Select } from "@/components/design-system";
 import { characterBudget, titleBudget } from "@/components/publications/native-preview";
 import { SkipDraft } from "@/components/publications/skip-draft";
 import { remadeLine } from "@/lib/publications/skip-reasons";
@@ -107,7 +107,7 @@ function Timing({ item, busy, run, late = false }: {
         run({ operation: "schedule", scheduled_at: date.toISOString() }, () => setEditing(false));
       }}>
         <label htmlFor={id}>Goes out (your time{zone ? `, ${zone}` : ""})</label>
-        <input className="ds-input" id={id} type="datetime-local" value={value} required disabled={busy} onChange={(event) => setValue(event.target.value)} />
+        <DateField className="ds-input" id={id} value={value} required disabled={busy} onChange={setValue} />
         <button type="submit" className="cb wh sm q-cush" disabled={busy}>Save time</button>
         <button type="button" className="qb" disabled={busy} onClick={() => { setEditing(false); setProblem(""); }}>Cancel</button>
       </form> : <>

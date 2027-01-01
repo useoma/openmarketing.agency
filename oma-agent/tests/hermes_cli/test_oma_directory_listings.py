@@ -1403,8 +1403,7 @@ def test_a_form_read_leaves_every_card_that_still_has_work(directory_campaign):
         read("G2", lambda: directory_existing.skip(home, "demo", "g2-com", "paid"), also_after=(facts,))
         # The owner adds badges themselves, so the badge goes on the draft the card writes.
         atomic_config_write(path, {**read_mapping(path), "badge_directories": "owner"})
-        read("Startup Tracker", lambda: directory_existing.badge(home, "demo", "startuptracker-io", rule="Its badge",
-                                                                 route="owner"))
+        read("Springwise", lambda: directory_existing.badge(home, "demo", "springwise-com", rule="Its badge", route="owner"))
         states = {name: kanban_db.get_task(conn, task).status for name, task in kept}
         assert "archived" not in states.values(), states
 
@@ -2275,9 +2274,130 @@ def test_the_badge_code_the_owner_adds_rides_on_the_listing_not_in_its_text(dire
     for body in (owner, github, wait):
         assert "`next_step` `add_badge`" in body and "served HTML" in body
     assert "`next_step` `revise`" in owner and "pull-request" not in owner
-    assert "`pull-request` publication" in github and "badge_only" not in github
+    assert "`pull-request` publication" in github and "--place <any|footer|homepage>" in github
     assert "`next_step` `badge_only`" in wait and "directory-existing badge" in wait
     # The owner adds the badge and tries again; a badge directory OMA can't place yet is skipped for now.
     assert "add_badge" in NEXT_STEPS and "add_badge" not in FINAL_STEPS and "badge_only" in FINAL_STEPS
     assert _listing_stage("failed", None, {"error": "x", "next_step": "add_badge"}, False) == "parked"
     assert _listing_stage("failed", None, {"error": "x", "next_step": "badge_only"}, False) == "skipped"
+
+
+def test_a_badge_goes_only_where_it_is_worth_it_and_three_at_most_on_every_page(directory_campaign, monkeypatch):
+    from hermes_cli.oma_campaigns import directory_catalog, directory_existing
+    from hermes_cli.oma_campaigns.lifecycle import set_mode
+
+    home, _ = directory_campaign
+    for number in range(7):
+        directory_catalog.add_directory(f"https://badge{number}.site/", domain_rating=60)
+    directory_catalog.add_directory("https://tiny.site/", domain_rating=12)
+
+    def badge(name, place=None, **options):
+        return directory_existing.badge(home, "demo", f"{name}-site", rule="Its badge", place=place,
+                                        **{"route": "github", **options})
+
+    tiny = badge("tiny")
+    assert tiny["skipped"] == "badge_not_worth" and "with no badge; OMA closes" in tiny["next"]
+    for number, place in enumerate(("footer", "homepage", "footer")):
+        assert "skipped" not in badge(f"badge{number}", place)
+    # Saving a listed directory keeps its badge and place, so it still counts.
+    directory_existing.record(home, "demo", "badge0-site", listed=True, url="https://badge0.site/t/demo")
+    assert badge("badge3", "footer")["skipped"] == "badge_place"
+    assert "skipped" not in badge("badge4", "any")
+    # The owner adds the badges themselves: their limit is kept read by read, and a higher one opens the rest again.
+    assert badge("badge5", "any", route="owner", limit=4)["skipped"] == "badge_limit"
+    # A listing that failed for good gives its place back, as in shortlist.py.
+    monkeypatch.setattr("hermes_cli.oma_campaigns.launches.campaign_listings",
+                        lambda *_: [{"directory": "badge1-site", "stage": "failed"}])
+    assert "skipped" not in badge("badge6", "footer", route="owner", limit=4)
+    # The freed footer place went to badge6, so badge3 stays out until another one is given up; then it opens by itself.
+    assert directory_existing.reopen_badges(home, "demo", route="github", limit=4) == ["badge5-site"]
+    monkeypatch.setattr("hermes_cli.oma_campaigns.launches.campaign_listings",
+                        lambda *_: [{"directory": f"badge{n}-site", "stage": "failed"} for n in (1, 2)])
+    assert directory_existing.reopen_badges(home, "demo", route="github", limit=4) == ["badge3-site"]
+    opened = directory_existing.load(home, "demo")["badge3-site"]
+    assert opened["badge"] and opened["badge_place"] == "footer" and "skipped" not in opened
+    assert badge("badge5", "any", route="owner", limit=1)["skipped"] == "badge_limit"
+    # A listing that only found the badge still waits for it, and only a directory's latest listing counts.
+    stages = [("badge0", "skipped", "badge_only"), ("badge6", "failed", None), ("badge6", "live", None)]
+    monkeypatch.setattr("hermes_cli.oma_campaigns.launches.campaign_listings", lambda *_: [
+        {"directory": f"{name}-site", "stage": stage, "next_step": step} for name, stage, step in stages])
+    assert directory_existing._badges_given_up(home, "demo") == set()
+    # A directory with a route of its own is judged by its catalog row under either name.
+    routed = directory_existing.badge(home, "demo", "curlship", rule="Its badge", route="github")
+    assert routed.get("detail") != "its Domain Rating is not known"
+    with pytest.raises(ValueError, match="any, footer, homepage"):
+        badge("badge5", "sidebar")
+    from hermes_cli.oma_campaigns.lifecycle import set_lifecycle
+
+    set_lifecycle(home, "demo", "paused")
+    set_mode(home, "demo", "approve", {"badge_limit": 12})
+    assert publications.badge_limit(publications._campaign(home, "demo")[1]) == 12
+    records = directory_existing.load(home, "demo")
+    assert "skipped" not in records["badge5-site"] and records["badge5-site"]["badge"]
+
+
+def test_a_badge_card_goes_on_to_its_pull_request_unless_the_badge_is_refused():
+    from hermes_cli.oma_campaigns.publication_tasks import _badge_guidance
+
+    # The form read's `next` says "End the read here" for every GitHub badge, so the card goes by `skipped` instead.
+    for route in ("github", "owner"):
+        words = _badge_guidance("save-command", "tools", route)
+        assert "when the answer has `skipped`" in words and "says to end the read" not in words
+    assert "Otherwise go on here, whatever its `next` says" in _badge_guidance("save-command", "tools", "github")
+    # In the listings play a card never opens a pull request of its own: the badges go together, up to the owner's limit.
+    connected = {"integrations": ["github"], "integration_connections": {"composio": {"source": "composio", "integrations": ["github"]}}}
+    assert publications._card_badges({**connected, "play": "directory-listings"}) == "batch"
+    assert publications._card_badges({**connected, "play": "product-hunt-launch", "id": "directory-listings-2"}) == "github"
+    assert publications._card_badges({**connected, "id": "directory-listings-2"}) == "batch"
+    assert publications._card_badges({"play": "directory-listings"}) == "wait"
+    batch = _badge_guidance("save-command", "tools", "batch")
+    assert "when it is there, submit" in batch and "`badge_only`" in batch and "save-command save" not in batch
+    assert batch.index("directory-existing badge") < batch.index("when it is there, submit") < batch.index("<the exact badge code>")
+
+
+def test_searches_for_more_directories_are_kept_for_the_next_one(directory_campaign):
+    from hermes_cli.oma_campaigns import directory_desk
+
+    home, path = directory_campaign
+    first = directory_desk.save_search(home, "demo", "web", [" invoicing directory "], 4)
+    assert first["queries"] == ["invoicing directory"]
+    directory_desk.save_search(home, "demo", "github-lists", ["awesome invoicing"], 0)
+    assert [(row["way"], row["added"]) for row in directory_desk.searches(path.parent)] == [("web", 4), ("github-lists", 0)]
+    for way, queries, added in (("luck", ["a"], 0), ("web", [], 0), ("web", ["a\nb"], 0), ("web", ["a"], -1)):
+        with pytest.raises(ValueError):
+            directory_desk.save_search(home, "demo", way, queries, added)
+    (path.parent / directory_desk.DESK).write_text("broken")
+    assert directory_desk.searches(path.parent) == []
+
+
+def test_a_github_list_is_a_directory_of_its_own_sent_as_a_pull_request(directory_campaign):
+    from hermes_cli.oma_campaigns import directory_accounts, directory_catalog
+    from hermes_cli.oma_campaigns.publication_tasks import _task_body
+
+    one = directory_catalog.add_directory("https://github.com/Acme/Awesome-Tools/blob/main/README.md", domain_rating=96, cost="free")
+    two = directory_catalog.add_directory("https://www.github.com/acme/awesome-saas.git", name="Awesome SaaS", cost="free")
+    assert (one["id"], one["name"]) == ("github-acme--awesome-tools", "Acme/Awesome-Tools")
+    assert one["website"] == one["submission_url"] == "https://github.com/Acme/Awesome-Tools"
+    assert one["domain_rating"] is None and two["id"] == "github-acme--awesome-saas"
+    for url in ("https://github.com/", "https://github.com/acme", "https://github.com/acme/..", "https://github.com/topics/awesome",
+                "https://github.com/orgs/acme/repositories"):
+        with pytest.raises(ValueError, match="repository"):
+            directory_catalog.add_directory(url)
+    assert {row["id"] for row in directory_catalog.match_directories(niche="Added by a campaign")} >= {one["id"], two["id"]}
+    # A list saved under an earlier ID keeps it: adding it again never makes a second directory of it.
+    path = directory_catalog._added_path()
+    saved = json.loads(path.read_text())
+    saved["github-acme-old-list"] = {**one, "id": "github-acme-old-list", "website": "https://github.com/acme/old-list"}
+    path.write_text(json.dumps(saved))
+    assert directory_catalog.add_directory("https://github.com/Acme/Old-List")["id"] == "github-acme-old-list"
+    # Two repositories whose names read the same in an ID stay two lists, however often they are added.
+    dotted, dashed = ([directory_catalog.add_directory(f"https://github.com/acme/{name}")["id"] for _ in range(2)]
+                      for name in ("a.b", "a-b"))
+    assert len(set(dotted)) == len(set(dashed)) == 1 and dotted[0] != dashed[0]
+    # There is no account to keep and no form to fill: its card opens one pull request from a fork.
+    assert not directory_accounts.supports_account(one["id"])
+    body = _task_body("a" * 32, 1, directory_listing=True, web_listing=True, listing_platform=one["id"])
+    assert "fork the repository" in body and "never open a second pull request" in body and "directory-account" not in body
+    other = directory_catalog.add_directory("https://newtools.site/")
+    assert directory_accounts.supports_account(other["id"]) and "submits_by" not in other
+    assert "directory-account" in _task_body("a" * 32, 1, directory_listing=True, web_listing=True, listing_platform=other["id"])

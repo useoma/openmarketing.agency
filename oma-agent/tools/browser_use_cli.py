@@ -305,8 +305,9 @@ def _find_cli() -> Optional[list[str]]:
 
 
 def browser_exec_available() -> bool:
-    """check_fn: browser-harness is importable (a core dependency). Never launches or opens sockets."""
-    return _find_cli() is not None
+    """check_fn: browser-harness is importable (a core dependency) and the sandbox, if there is one, has a browser: on Windows
+    OMA's has none. Never launches or opens sockets."""
+    return _find_cli() is not None and not sandbox_required.powershell()
 
 
 def _workspace_dir(task_id: Optional[str]) -> Optional[str]:

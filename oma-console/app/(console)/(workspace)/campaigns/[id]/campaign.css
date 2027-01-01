@@ -877,7 +877,7 @@ a.cmp-tile:hover { border-color: #dedad3; }
 .set-mode input { position: absolute; opacity: 0; pointer-events: none; }
 .set-mode .set-text strong { display: inline-flex; align-items: center; gap: 8px; color: var(--ds-ink); }
 .set-form label.set-check { display: flex; flex-direction: row; align-items: flex-start; gap: 12px; padding: 4px 14px; cursor: pointer; font-weight: 400; }
-.set-check input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--harbor-navy); }
+.set-check input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; }
 .set-check input:focus-visible { outline: 2px solid #0a6e7e; outline-offset: 2px; }
 .set-current {
   padding: 1px 8px;
@@ -1292,7 +1292,7 @@ button.agc-face { padding: 0; cursor: pointer; }
 .set-cards .set-mode .set-current { padding: 0; background: none; color: inherit; font: inherit; }
 .set-rule { margin: 0; border: 0; border-top: 1px solid #ece9e4; }
 .set-cards .set-form label.set-check { gap: 12px; padding: 0; }
-.set-cards .set-check input { width: 20px; height: 20px; margin: 0; accent-color: #3f9a5c; }
+.set-cards .set-check input { width: 20px; height: 20px; margin: 0; }
 .set-cards .set-check .set-text strong { color: #14232e; font-size: 14px; font-weight: 500; line-height: 19px; }
 .set-cards .set-check .set-text > span { color: #6b7680; font-size: 12.5px; line-height: 16px; }
 @media (max-width: 640px) {

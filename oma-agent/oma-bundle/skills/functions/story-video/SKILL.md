@@ -1,13 +1,13 @@
 ---
 name: story-video
-version: 5
+version: 6
 description: >-
   Makes a short story film (vertical, up to 60 s) with one to three characters, a problem, a turn and an
   ending, by a video tool or drawn in code, in which the brand's product or service helps. It does not post.
 humanize: false
 ---
 
-# Story video (v5)
+# Story video (v6)
 
 A small film with somebody in it. They want something, it goes wrong, the product or service helps, and the ending makes people smile.
 
@@ -35,7 +35,7 @@ A small film with somebody in it. They want something, it goes wrong, the produc
 | You want | Use |
 |---|---|
 | To show how something works, with facts and a voice | `motion-explainer` |
-| One small joke or one drawn scene in 10 to 20 seconds | The types `story` (`digital-product-video`), `story-2d` (`physical-product-video`), `guide-2d` (`service-video`) |
+| One small joke or one drawn scene in 10 to 20 seconds | The types `story` (digital), `story-2d` (physical) and `guide-2d` (service) of `product-video` |
 | To show how the product looks, or that it really works | A type made from photos or clips |
 | Serious news, an apology, health, legal or money matters | No story film |
 
@@ -72,7 +72,7 @@ In the `product-social` play, the writer does steps 1 and 2 and the video maker 
 7. **The animation.** Work scene by scene, by the [rules for movement](#movement). Then make a half-size preview (`node scripts/frames.mjs render`) and look at it in strips and at every join.
 8. **The final and the checks.** `CINETIC_CONCURRENCY=2 node scripts/frames.mjs final` writes `out/main.mp4`. Two finals at most.
    - Copy it to `video.mp4`, and write `CREDITS.md` with `node scripts/sfx.mjs credits`. Take the cover from the film, at a second with a large face and short words: `ffmpeg -v error -y -ss <second> -i video.mp4 -frames:v 1 -q:v 2 cover.jpg`.
-   - `check_video.py video.mp4 --format reel|short --credits CREDITS.md --cover cover.jpg`, in the scripts of `physical-product-video`. For a FAIL, change the film.
+   - `check_video.py video.mp4 --format reel|short --credits CREDITS.md --cover cover.jpg`, in the scripts of `product-video`. For a FAIL, change the film.
    - With a voice in a film drawn in code: `python3 -I <this skill>/scripts/voice.py check video.mp4 <film folder>`. It fails a line that the music or an effect covers.
    - Make the frame sheets, and the joins and the closing with `check_video.py video.mp4 --looks <folder>`. Look at every row ([looking at the joins](../../oma/oma-campaigns/references/video-types.md#looking-at-the-joins)).
    - Watch it as a stranger, on the frame sheets without the script: who is it about, what do they want, what helped? When one answer is missing, change the pictures, not the words.

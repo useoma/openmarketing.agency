@@ -49,8 +49,8 @@ test('the limits run in the agent, with its folder', () => {
 
 test('without the sandbox runtime the Console hears that agents can\'t run commands', () => {
   assert.deepEqual(sandboxState({ OMA_DESKTOP: '1', OMA_DESKTOP_SRT: '/payload/sandbox' }), { enabled: true });
+  assert.deepEqual(sandboxState({ OMA_DESKTOP: '1', OMA_DESKTOP_SHELL: 'C:\\payload\\powershell\\pwsh.exe' }), { enabled: true });
   const { available, reason } = sandboxState({ OMA_DESKTOP: '1' }) as { available?: boolean; reason?: string };
   assert.equal(available, false);
   assert.match(reason!, /no sandbox/);
-  assert.doesNotMatch(JSON.stringify(sandboxState({}, true)), /Install OMA again/); // that helps nobody there
 });

@@ -885,17 +885,21 @@ class Searcher:
         basename_query = os.path.basename(path)
         hint_parts = [f"Path not found: {path}"]
         lookup_cwd = self.shell.lookup_cwd()  # a missing absolute root: its parent listing needs no session directory
-        parent_check = self.shell.run(f"test -d {self.shell.quote(parent)} && echo yes || echo no", cwd=lookup_cwd)
-        if "yes" in parent_check.stdout and basename_query:
-            ls_result = self.shell.run(f"ls -1 -- {self.shell.quote(parent)} 2>/dev/null | head -20", cwd=lookup_cwd)
-            if ls_result.exit_code == 0 and ls_result.stdout.strip():
-                lq = basename_query.lower()
-                candidates = [
-                    os.path.join(parent, e) for e in ls_result.stdout.strip().split('\n')
-                    if e and (lq in e.lower() or e.lower() in lq or e.lower().startswith(lq[:3]))]
-                if candidates:
-                    hint_parts.append("Similar paths: " + ", ".join(candidates[:5]))
+        lq = basename_query.lower()
+        candidates = [
+            os.path.join(parent, e) for e in (self._names(parent, 20, lookup_cwd) if basename_query else [])
+            if lq in e.lower() or e.lower() in lq or e.lower().startswith(lq[:3])]
+        if candidates:
+            hint_parts.append("Similar paths: " + ", ".join(candidates[:5]))
         return SearchResult(error=". ".join(hint_parts), total_count=0)
+
+    def _names(self, folder: str, most: int, cwd: Optional[str]) -> list[str]:
+        """What is in *folder*, or nothing when it isn't one."""
+        q_folder = self.shell.quote(folder)
+        if "yes" not in self.shell.run(f"test -d {q_folder} && echo yes || echo no", cwd=cwd).stdout:
+            return []
+        ls_result = self.shell.run(f"ls -1 -- {q_folder} 2>/dev/null | head -{most}", cwd=cwd)
+        return [entry for entry in ls_result.stdout.strip().split("\n") if entry] if ls_result.exit_code == 0 else []
 
     def _try_multi_path_search(self, pattern: str, path: str, target: str,
                                file_glob: Optional[str], limit: int, offset: int,

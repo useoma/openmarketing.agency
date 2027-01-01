@@ -598,13 +598,18 @@ def test_the_console_saves_reply_approval_with_the_mode(bundle, monkeypatch):
     assert commands == [["mode", "demo", "approve", "--badge-directories=owner"]]
     listing = record.read_bytes().replace(b"id: demo", b"id: demo\nplay: directory-listings\nbadge_directories: skip", 1)
     assert server.campaign_configuration(listing)["asksBadges"] and server.campaign_configuration(listing)["badges"] == "skip"
+    assert server.campaign_configuration(listing)["badgeLimit"] == 10
+    commands.clear()
+    server.update_campaign_mode(source, "demo", {"revision": revision, "mode": "approve", "badgeLimit": 12})
+    assert commands == [["mode", "demo", "approve", "--badge-limit=12"]]
     commands.clear()
     server.update_campaign_mode(source, "demo", {"revision": revision, "mode": "yolo"})
     assert commands == [["mode", "demo", "yolo"]]
     for bad in ({"revision": revision, "mode": "approve", "replies": "sometimes"},
                 {"revision": revision, "mode": "approve", "replies": "auto", "posts": "auto"},
                 {"revision": revision, "mode": "approve", "captchas": "always"},
-                {"revision": revision, "mode": "approve", "badges": "sometimes"}):
+                {"revision": revision, "mode": "approve", "badges": "sometimes"},
+                *({"revision": revision, "mode": "approve", "badgeLimit": limit} for limit in (True, 12.0, 0, 51, "12"))):
         with pytest.raises(server.WorkspaceError):
             server.update_campaign_mode(source, "demo", bad)
 

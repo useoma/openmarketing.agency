@@ -588,9 +588,9 @@ def test_the_shell_names_a_folder_that_the_system_will_not_name(monkeypatch, tmp
     def refused():
         raise PermissionError(1, "Operation not permitted")
 
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(os, "getcwd", refused)  # as macOS does in a folder that may not be listed
     runpy.run_path(str(Path(channel_module.__file__).parent / "session" / "preload" / "oma_folder.py"))
-    monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("PWD", str(tmp_path))
     assert os.getcwd() == str(tmp_path.resolve())
     for wrong in (str(tmp_path.parent), str(tmp_path / "gone"), ".", ""):

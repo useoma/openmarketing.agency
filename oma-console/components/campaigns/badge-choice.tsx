@@ -15,7 +15,7 @@ import type { BadgeHandling, CampaignMode } from "@/lib/server/agent/agent-works
 export const badgeQuestion = "Some free directories list your product only while their badge is on your site.";
 
 export const badgeChoices: Record<BadgeHandling, { label: string; description: string }> = {
-  github: { label: "OMA adds them", description: "OMA adds the badges with one pull request to your site’s code on GitHub. You approve and merge it." },
+  github: { label: "OMA adds them", description: "OMA puts the badges on a “Featured on” page with pull requests to your site’s code on GitHub. You approve and merge them." },
   owner: { label: "I add them", description: "Each listing’s approval card shows its badge code with a Copy button. You add it to your site." },
   skip: { label: "Leave them out", description: "OMA lists only on directories that need no badge." },
 };

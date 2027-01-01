@@ -295,7 +295,7 @@ textarea.ds-input { height: auto; min-height: 96px; padding: 11px 14px; line-hei
 }
 .ds-secret > button { margin-left: auto; }
 .ds-check { display: flex; align-items: flex-start; gap: 10px; color: var(--ds-body); font-size: 14px; font-weight: 600; line-height: 1.4; cursor: pointer; }
-.ds-check input { width: 17px; height: 17px; margin: 1px 0 0; accent-color: var(--harbor-navy); }
+.ds-check input { width: 17px; height: 17px; margin: 1px 0 0; }
 
 /* A box: a soft well holding facts or rows. */
 .ds-box {

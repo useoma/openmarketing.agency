@@ -2,9 +2,9 @@
 
 How to make a clip with Seedance or Kling, through the tool the owner connected. The play's rules and limits win over this file. Checked on 29 December 2026 in public documentation. Kling 4.0 was paid for on 30 December 2026: two films of 15 seconds and five shots without sound, from photos of a shoe (150 credits, 2 to 4 minutes each), and two with everything in one job: an English storyteller, words on screen, music and effects, 5 seconds with one shoe (50 credits) and 15 seconds with five shots (150 credits, 2 to 3 minutes each). In both every spoken word was right. The music had gaps in both, and in the long one two shots had a small part in the wrong place or twice. Later that day it made two more: a presenter with three shoes, 15 seconds with 46 spoken words, every one of them right (150 credits), and a story of 14 seconds (140). Kling 4.5 Preview made one draft of 15 seconds at 480p from a few plain sentences and one photo of the shoe (60 credits, 9 minutes), with every spoken word right. No other tool was paid for. "Not confirmed" means: don't build on it, test it first with the cheapest job.
 
-- **When the budget holds it, the tool makes the whole film,** from the first second to the last, with its voice, music and effects: [The whole film in one job](#the-whole-film-in-one-job). Short takes with photos between them are the fallback. The logo, the words on screen and the last card [go on after filming](#logo-words-and-card-go-on-in-the-finish).
+- **When the budget holds it, the tool makes the whole film,** from the first second to the last, with its voice, music and effects: [The whole film in one job](#the-whole-film-in-one-job). One exception: a trend that is mostly screens, cards or a drawing ([what makes it](../plays/product-social/rules.md#what-makes-it)). Short takes with photos between them are the fallback. The logo, the words on screen and the last card [go on after filming](#logo-words-and-card-go-on-in-the-finish).
 - **One take is one paid job,** whether it is a whole film or one shot. Open the tool's schema before the first call, and use only the names it shows.
-- What the tool may show in `product-social`, and what `gemini` does there: [its rules](../plays/product-social/rules.md#whole-films).
+- What the tool may show in `product-social`: [its rules](../plays/product-social/rules.md#whole-films).
 
 ## Which connection
 Use only what is connected in this campaign, and not a tool that the owner picked for pictures only. With more than one, take the first line that fits:
@@ -140,7 +140,7 @@ Example, with a made-up brand's bag:
 **Ask for the film without a logo, without words on screen and without a last card.** A model draws them again: the logo changes its colour or nearly disappears, and words land on the product. The finish lays on the real ones ([how](#checking-and-finishing-it)). The voice, the music and the effects still come from the tool, and a logo or label on the product itself stays as in its photos.
 1. **In the prompt,** as its last sentence: `No words on screen, no subtitles, no logos other than the one on the product.`
 2. **A free area for the words:** a plain area above or beside the product, never on the product, a face or working hands. The script names it for each shot with words, and the shot's own sentence keeps it empty: `The plain wall above her stays empty.` It is about half of the frame's width, or a third of its height, for as long as the line is read: in less, each word gets a row of its own. No free area: another view, or no words in that shot.
-3. **For a tool that takes one first picture** (Kling 4.5 on `kling`), put the photos on one sheet: `python3 -I <physical-product-video>/scripts/brand_refs.py refs --brand <brand> --photo <photo> --photo <photo>`. `<brand>` is the brand record's folder, the one with `config.yaml`. It prints which photo is where. The lowest row of `sheet.png` is the logo, so paint it black: `ffmpeg -v error -y -i refs/sheet.png -vf "drawbox=y=1590:h=330:color=black:t=fill" -frames:v 1 sheet.png`. The tool never gets `logo.png` or `card.png`.
+3. **For a tool that takes one first picture** (Kling 4.5 on `kling`), put the photos on one sheet: `python3 -I <product-video>/scripts/brand_refs.py refs --brand <brand> --photo <photo> --photo <photo>`. `<brand>` is the brand record's folder, the one with `config.yaml`. It prints which photo is where. The lowest row of `sheet.png` is the logo, so paint it black: `ffmpeg -v error -y -i refs/sheet.png -vf "drawbox=y=1590:h=330:color=black:t=fill" -frames:v 1 sheet.png`. The tool never gets `logo.png` or `card.png`.
 
 - **The first words are there by second 1,** also when the trend opens without any: many people watch without sound. Each line stays for about 1 second and a quarter of a second more for each word.
 - The card of the finish adds 1.8 seconds and costs nothing: leave it out of `duration` and price.
@@ -171,7 +171,7 @@ Keep the file as it came. Then, in this order:
 2. **Nothing written by the tool:** no word, logo or card. A card at the end is cut off (`film.mp4@0-13.2`); a word or a logo in a shot is a fault of that shot.
 3. **The voice,** with the free transcriber of the [voice kit](video-types.md#making-the-voice): `.venv/bin/python -I words.py film.mp4 words.json`, with the language code when it is not English. Every line is there, word for word.
 4. **The words, the logo and the ending,** with one command, from the brand record and the campaign's look:
-   `python3 -I <physical-product-video>/scripts/finish_film.py out/video.mp4 film.mp4 --brand <brand> --look <campaign>/look --words words.json --line "..." --cover <second>`
+   `python3 -I <product-video>/scripts/finish_film.py out/video.mp4 film.mp4 --brand <brand> --look <campaign>/look --words words.json --line "..." --cover <second>`
    It gives the film the size of a post, brings the sound to -14 LUFS, and keeps the tool's voice and music. **No film goes out without it,** and no word is laid on by hand: never with your own HTML, `drawtext` or `overlay`. Give it a `timeout` of 600. In `words.json`, with the seconds of the finished film:
    `[{"text": "Dry *all* night", "from": 1, "to": 3.5, "look": "title"}, {"text": "Rs. 4,000", "from": 9, "to": 11, "look": "tag"}]`
    - **`look`:** `title` is large, for the opening and for names. `line` is the default. `tag` stands on a plate in the brand's colour, for a price or a fact. `caption` is for spoken words, 2 to 4 at a time. Stars put one word in the brand's colour.
@@ -216,7 +216,7 @@ Most people leave here, so look and measure on the finished `video.mp4`:
 | A presenter speaks, same face and voice | Seedance 2.5 with character still, product photos and voice sample | Kling 4.0 with the same references |
 | Hands use the product | Seedance 2.5 with product photos | Kling 4.5 Preview on fal, or Kling 4.0 |
 | It must start on the real photo | Kling from a first picture | Seedance from a first picture |
-| Life around the product | Seedance from text, 9:16 | Kling; `gemini` in `product-social` when no video tool is connected |
+| Life around the product | Seedance from text, 9:16 | Kling |
 | Close detail, label, small print | **No model.** The real photo | The real clip |
 
 - This order is our starting point, not a test result. Follow the campaign's own take ledger once it has one.
@@ -331,7 +331,7 @@ Dollars for one second of 9:16 video, without a video as reference:
 Finishing a fal draft costs the full 1080p price on top of the draft. Higgsfield quoted 3, 7 and 16 credits a second for Seedance 2.5 on 15 December 2026, and its guides give 2.75 for Muse Video 2 (read on 1 January 2027, not charged yet). Prices change: this table is for planning, the tool's own price decides.
 
 ## Checking a take
-`vision_analyze` opens pictures, not videos. Use `video_analyze` when you have it. Otherwise the role with `terminal` downloads the take and makes a picture sheet with the `clips` command of `physical-product-video` ([clips](video-types.md#clips)), and you look at the sheet beside the real photos.
+`vision_analyze` opens pictures, not videos. Use `video_analyze` when you have it. Otherwise the role with `terminal` downloads the take and makes a picture sheet with the `clips` command of `product-video` ([clips](video-types.md#clips)), and you look at the sheet beside the real photos.
 
 | Look at | It fails when |
 |---|---|

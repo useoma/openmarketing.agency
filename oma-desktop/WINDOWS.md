@@ -8,24 +8,47 @@ says how to build and submit it.
 
 | What | What happens without it | What it needs |
 | --- | --- | --- |
-| **The sandbox of agents' commands** | No command of an agent runs: OMA never runs one outside its sandbox. Cards of campaigns wait, and onboarding says so and doesn't start, because its research runs as such cards. Chat works | An AppContainer and a shell that runs in one: see [below](#the-sandbox-still-to-be-built) |
-| The agents' browser | Agents have no browser | `oma-desktop/browser` for Windows |
+| The agents' browser | Agents have no browser. They read the web with their other tools and with commands | `oma-desktop/browser` for Windows |
+| The kits for clips and screen tutorials | Agents can't make those videos. Other videos and pictures work | Their setup in PowerShell or Python, and the browser |
 | Limits on heavy work | Heavy work runs without a queue, and Settings doesn’t ask how much of the computer OMA may use | `hermes_cli.oma_desktop` for Windows |
-| Sign in with a Claude subscription in the Console | An API key works | A terminal for it: `claude_sign_in.py` uses a Unix one |
 | Checks of the built app | `npm run check` is for the Mac | The same for the installed package |
 
-### The sandbox, still to be built
+## The sandbox of agents' commands
 
-`@anthropic-ai/sandbox-runtime`, which the Mac uses, has a program for Windows too (`vendor/srt-win`). OMA can't use it: an administrator has to
-allow it once, and [the Store accepts no app that needs one for any part of it](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-prepare).
+Every command of an agent runs in an AppContainer, which Windows has for apps of the Store. It needs no administrator, and
+[the Store accepts no app that needs one for any part of it](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-prepare). That rules out
+`@anthropic-ai/sandbox-runtime`, which the Mac uses: its program for Windows needs one once. The code is in
+`oma-agent/plugins/oma_session_sandbox/desktop/windows`, and the rules are those of the Mac's:
 
-An AppContainer needs no administrator. A trial with Python, Node and Git on Windows 11 showed what a program in one can do:
+- **Files.** A session reads Windows, `Program Files` and OMA's own programs, and the folders of its agent that the broker lists. It writes only in those that the list
+  says, and in a home and a temp folder that go with it. The person's other files are refused.
+- **Network.** None, not even this computer's own. Two pipes lead to the session's gate, and so to the broker and its web proxy. A server in a session can be reached
+  from that session only.
+- **Programs.** All that a command starts is in its job object and ends with it. A session can't see or end programs outside.
 
-- It reads Windows, `Program Files` and the folders that OMA gives the container, and writes only where OMA lets it. Other files of the person are refused.
-- It can listen on a port and connect to it, also from a program it started. Every other port of the computer and every network are refused, so a session's way out
-  has to go through pipes that it gets at its start.
-- It can't end a program outside.
-- Git's `bash` doesn't start (`0xC0000142`), so the payload needs a shell that is a plain Windows program.
+**Commands are PowerShell 7**, which is in the app (`payload.json`: `shell`). Git's own Bash can't run in an AppContainer, and Windows' PowerShell 5.1 has no `&&`
+and writes files in another encoding. The agent's prompt says so, and the error of a command that only Bash has names the one of PowerShell.
+
+Good to know:
+
+- **The drive `O:`** is OMA's folder, or another letter where `O:` is taken. PowerShell and Node look at every folder above the one they work in, and a session is refused
+  `C:\Users`. The person sees the drive in Explorer while OMA runs.
+- **Variables that the person set in Windows can be read** by agents' commands, as Windows lets every program of an AppContainer read `HKEY_CURRENT_USER`. So a key that
+  was put there with `setx` is not safe from them. What OMA itself knows is not there.
+- **Git and uv don't run on most versions of Windows.** Windows closes the device `NUL` to containers there, and both need it to start. Windows 11 build 26300
+  (a preview) allows it, and there they work. The agent's prompt says which it is (`appcontainer.nul_is_open`). Python and Node get a `NUL` of the session's own
+  (`session/nothing.py`). Other programs that write to `NUL` fail.
+- **PowerShell and the session's files go with the agent** (`agent/desktop` in the payload), so they are in OMA's folder and not in the Store's package. Windows
+  lets only the package's own programs run what is in there. The agent's programs run from OMA's folder, so they don't count as those
+  (`inAgentCopy` in `src/main/payload.ts`).
+- **Named pipes** of a container have to be below `\\.\pipe\LOCAL\`. Python gets that from `session/preload`, and OMA's package manager changes the name in `node.exe`
+  (`rename_node_pipes` in `oma-agent/pm/packages.py`), which takes away the signature of that program.
+- **Git**, where it runs, keeps the branches of new repositories in its newer way (`reftable`). To change one in the older way it looks at `C:\` itself. In a repository from elsewhere
+  `git refs migrate --ref-format=reftable` is needed once. Hooks don't run, as they need Bash.
+- **A skill's `.sh` script doesn't run.** That concerns the kits of `clip-make` and `screen-tutorial`, which also need the agents' browser.
+- **The first session** after a new version takes 10 to 30 seconds more: Windows notes the rights to some 50,000 files.
+
+To try it from the source: `tests/plugins/test_oma_desktop_windows.py` in `oma-agent`, with PowerShell 7 and Node on the computer.
 
 ## What is different from a Mac
 
@@ -54,5 +77,7 @@ Everything here is behind a check for Windows, and Linux and macOS do what they 
 | `oma-agent/hermes_cli/{oma_files,oma_files_windows}.py` | Files relative to an open folder, locks and private files, under the names that `os` and `fcntl` have |
 | `oma-agent/hermes_cli/oma_broker/local_socket.py` | The broker's port and key |
 | `oma-agent/hermes_cli/oma_desktop/stop.py` | The stop event |
+| `oma-agent/plugins/oma_session_sandbox/desktop/windows` | The sandbox of agents' commands |
+| `oma-agent/terminal_backends/{powershell,sandbox_files}.py`, `oma-agent/tools/builtin/files/sandbox.py` | Commands in PowerShell, and the file tools without a shell |
 
 Some of the agent's tests are for Unix only, such as those with file modes, signals or shell scripts, and fail on Windows.

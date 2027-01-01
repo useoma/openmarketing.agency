@@ -30,7 +30,7 @@ from typing import NoReturn
 try:
     import numpy as np
 except ImportError:  # one of OMA's session containers has a bare Python: the video check's helper installs numpy once
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "physical-product-video/scripts"))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "product-video/scripts"))
     try:
         import oma_session
         oma_session.packages({"numpy": "numpy>=1.26,<3"})

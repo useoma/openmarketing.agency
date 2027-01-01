@@ -85,8 +85,9 @@ def test_a_collector_says_which_setting_is_wrong(monkeypatch, address):
 
 def _env(folder: Path) -> dict[str, str]:
     return {"OMA_BROKER_DIR": str(folder), "OMA_INSTALL_ID": "here", "OMA_BROKER_GATE_PORT": "7001", "OMA_BROKER_PROXY_PORT": "7002",
-            "OMA_DESKTOP_NODE": f"{folder}/node", "OMA_DESKTOP_SRT": f"{folder}/srt", "OMA_DESKTOP_CA_FILE": f"{folder}/ca.pem",
-            "OMA_DESKTOP_STATE_DIR": f"{folder}/state"}
+            "OMA_DESKTOP_NODE": f"{folder}/node", "OMA_DESKTOP_CA_FILE": f"{folder}/ca.pem", "OMA_DESKTOP_STATE_DIR": f"{folder}/state",
+            **({"OMA_DESKTOP_SHELL": f"{folder}/pwsh.exe", "OMA_DESKTOP_DIR": str(folder)} if sys.platform == "win32" else
+               {"OMA_DESKTOP_SRT": f"{folder}/srt"})}
 
 
 def test_a_missing_or_wrong_setting_is_named(tmp_path):

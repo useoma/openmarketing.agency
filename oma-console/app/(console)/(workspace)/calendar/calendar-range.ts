@@ -1,7 +1,10 @@
 /** The days a calendar shows, a week's seven or a whole month's, and the range to read for them, independent of any time zone. */
 
+import { DAY, isoDay, miniMonth, mondayOf, monthDay } from "@/lib/shared/months";
+
+export { dayName, longDay, miniMonth, monthName, shiftMonth } from "@/lib/shared/months";
+
 const monthPattern = /^(\d{4})-(0[1-9]|1[0-2])$/;
-const DAY = 86_400_000;
 
 /** Seven days from a picked one, or a whole month (`?view=month`). */
 export type CalendarMode = "week" | "month";
@@ -13,19 +16,7 @@ export function monthParam(value: string | undefined, now: Date) {
   return now.toISOString().slice(0, 7);
 }
 
-/** The month before or after, as `YYYY-MM`. */
-export function shiftMonth(month: string, by: number) {
-  const [year, index] = month.split("-").map(Number);
-  return new Date(Date.UTC(year, index - 1 + by, 1)).toISOString().slice(0, 7);
-}
-
 const dayPattern = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
-const isoDay = (time: number) => new Date(time).toISOString().slice(0, 10);
-/** The Monday on or before a `YYYY-MM-DD` day. */
-function mondayOf(day: string) {
-  const time = Date.parse(`${day}T00:00:00Z`);
-  return isoDay(time - ((new Date(time).getUTCDay() + 6) % 7) * DAY);
-}
 
 /** What to read for a run of days: one extra day either side, so every time zone's view of them is covered. */
 const rangeOf = (first: string, last: string) => ({
@@ -52,18 +43,6 @@ export function weekGrid(week: string) {
   const start = Date.parse(`${week}T00:00:00Z`);
   const days = Array.from({ length: 7 }, (_, offset) => isoDay(start + offset * DAY));
   return { days, ...rangeOf(days[0], days[6]) };
-}
-
-/** A month's Monday-first weeks: whole weeks, from the one holding the 1st to the one holding its last day. */
-export function miniMonth(month: string) {
-  const first = mondayOf(`${month}-01`);
-  const [year, index] = month.split("-").map(Number);
-  const last = Date.UTC(year, index, 0);
-  const weeks: string[][] = [];
-  for (let start = Date.parse(`${first}T00:00:00Z`); start <= last; start += 7 * DAY) {
-    weeks.push(Array.from({ length: 7 }, (_, offset) => isoDay(start + offset * DAY)));
-  }
-  return weeks;
 }
 
 /** The month board's weeks, and the range to read for them. */
@@ -94,18 +73,8 @@ export const weekOfMonth = (month: string, today: string) =>
 export const weekHref = (day: string) => "/calendar?" + new URLSearchParams({ week: day });
 export const monthHref = (month: string) => "/calendar?" + new URLSearchParams({ view: "month", month });
 
-const written = (options: Intl.DateTimeFormatOptions) => {
-  const format = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...options });
-  return (day: string) => format.format(Date.parse(`${day}T12:00:00Z`));
-};
-/** "Mon" and "March" for a `YYYY-MM-DD` day. */
-export const dayName = written({ weekday: "short" });
-export const monthName = written({ month: "long" });
-const monthDay = written({ month: "short", day: "numeric" });
 /** A run of days by its ends: "Jan 4 – 10", "Dec 28 – Jan 3". */
 export function runName(days: string[]) {
   const last = days.at(-1)!;
   return `${monthDay(days[0])} – ${last.startsWith(days[0].slice(0, 7)) ? Number(last.slice(8)) : monthDay(last)}`;
 }
-/** "Mon 7 March" */
-export const longDay = (day: string) => `${dayName(day)} ${Number(day.slice(8))} ${monthName(day)}`;

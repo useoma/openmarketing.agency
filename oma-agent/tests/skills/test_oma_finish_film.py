@@ -14,7 +14,7 @@ import pytest
 np = pytest.importorskip("numpy")
 Image = pytest.importorskip("PIL.Image")
 
-SCRIPT = Path(__file__).resolve().parents[2] / "oma-bundle/skills/functions/physical-product-video/scripts/finish_film.py"
+SCRIPT = Path(__file__).resolve().parents[2] / "oma-bundle/skills/functions/product-video/scripts/finish_film.py"
 RATE = 48000
 pytestmark = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg is not installed")
 

@@ -22,7 +22,7 @@ import {
   addCampaignToolWithConnection, applyCampaignInstructions, campaignJobUpdate, campaignUpdate, changeCampaignRunState, loadAgentProfile,
   loadAgentWorkspace, loadModelCatalog, readCampaignInstructions, readCampaignKanbanStatus, readCampaignToolConnections, readInstructionsVersion,
   refreshCampaignToolConnections, requestComposioSignIn, saveCampaignConfiguration, saveCampaignInstructions,
-  saveCampaignIntegrationConnection, saveCampaignJobSchedule, saveCampaignMode, saveCampaignPlan, searchCampaignIntegrations,
+  badgeLimit, saveCampaignIntegrationConnection, saveCampaignJobSchedule, saveCampaignMode, saveCampaignPlan, searchCampaignIntegrations,
   syncCampaignAgents, syncCampaignTools, undoCampaignInstructions, updateCampaignAppLogin, updateCampaignIntegrations,
   workspaceId, workspaceRequest, WorkspaceRequestError, type AgentWorkspace, type CampaignConfigurationResult, type SavedCampaign,
 } from "@/lib/server/agent/agent-workspace";
@@ -447,13 +447,15 @@ const saveCampaignModeTool = defineTool({
     replies: z.enum(["approve", "auto"]).optional().describe("Approve mode only: `auto` sends replies without approval, `approve` asks for each."),
     captchas: z.enum(["ask", "skip"]).optional().describe("`ask` brings listings that stop at a CAPTCHA to the owner (and queues stopped ones again); `skip` skips them. Omit to keep."),
     badges: z.enum(["github", "owner", "skip"]).optional().describe("Badge directories: `github` (OMA adds the badge on GitHub), `owner` (the owner adds it) or `skip`. Omit to keep."),
+    badgeLimit: badgeLimit.optional().describe("The most directory badges OMA adds to the product's site, the best directories first. 10 unless set. Omit to keep."),
   },
   covers: [ACTIONS + "saveCampaignModeAction", ACTIONS + "saveBadgeChoiceAction"],
-  run: async ({ id, revision, mode, replies, captchas, badges }, context) => {
+  run: async ({ id, revision, mode, replies, captchas, badges, badgeLimit }, context) => {
     await requireSetup(context);
     try {
       const saved = await saveCampaignMode(id, { revision, mode,
-        ...(mode === "approve" && replies && { replies }), ...(captchas && { captchas }), ...(badges && { badges }) });
+        ...(mode === "approve" && replies && { replies }), ...(captchas && { captchas }), ...(badges && { badges }),
+        ...(badgeLimit && { badgeLimit }) });
       return { saved: true, mode: saved };
     } finally {
       refreshCampaign(id);

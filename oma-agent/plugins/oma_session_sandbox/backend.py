@@ -43,6 +43,7 @@ class Command:
     def __init__(self, client: subprocess.Popen[str], backend: SessionBackend, command: str) -> None:
         self._client, self._backend, self._command = client, backend, command
         self._reported = False
+        self.stdin = self.stderr = None  # what looks for them is made for a ``Popen``
 
     @property
     def stdout(self) -> IO[str] | None:

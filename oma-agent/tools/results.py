@@ -479,6 +479,11 @@ def _sandbox_visible_spillover_path(host_path: str, env) -> str | None:
     except Exception as exc:
         logger.debug("Spillover sync failed: %s", exc)
     try:
+        from terminal_backends.sandbox_files import files_of  # health: allow PLC0415 -- its package imports this module
+
+        if (files := files_of(env)) is not None:
+            files.read(visible, most=1)
+            return visible
         if env.execute(f"test -r {shlex.quote(visible)}", timeout=15).get("returncode", 1) == 0:
             return visible
     except Exception as exc:
@@ -985,6 +990,15 @@ def _write_to_sandbox(content: str, remote_path: str, env) -> bool:
     storage_dir = os.path.dirname(remote_path)
     # Private dir: archived results carry tool output (can hold secrets) under a
     # shared temp root on remote backends. The umask also covers the cat redirect.
+    from terminal_backends.sandbox_files import files_of  # health: allow PLC0415 -- its package imports this module
+
+    if (files := files_of(env)) is not None:
+        try:
+            files.write(remote_path, content.encode("utf-8", errors="replace"))
+        except OSError as exc:
+            logger.debug("Sandbox spill to %s failed: %s", remote_path, exc)
+            return False
+        return True
     from tools.code_execution_rpc import _private_dirs_cmd
     cmd = (f"{_private_dirs_cmd(storage_dir)} "
            f"&& cat > {shlex.quote(remote_path)}")

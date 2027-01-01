@@ -3,6 +3,7 @@
  * and access lists. Loaded only on Windows, at the first use.
  */
 import { randomUUID } from 'node:crypto';
+import { realpathSync } from 'node:fs';
 import { dlopen, FFIType, ptr, read, toArrayBuffer, type Pointer } from 'bun:ffi';
 
 const { ptr: pointer, u32, i32, u64 } = FFIType;
@@ -20,6 +21,8 @@ const load = () => ({
     CreateEventW: { args: [pointer, i32, i32, pointer], returns: u64 },
     SetEvent: { args: [u64], returns: i32 },
     LocalFree: { args: [pointer], returns: pointer },
+    QueryDosDeviceW: { args: [pointer, pointer, u32], returns: u32 },
+    DefineDosDeviceW: { args: [u32, pointer, pointer], returns: i32 },
     GetLastError: { args: [], returns: u32 },
   }).symbols,
   security: dlopen('advapi32.dll', {
@@ -121,6 +124,28 @@ export class Bell {
   }
 }
 
+// ---------------------------------------------------------------------------- drive letters
+
+const rawTarget = 1, removeIt = 2, exactMatch = 4, tellNobody = 8;
+
+/** What a drive letter leads to, in Windows' own words: `\\??\\C:\\some folder` for one that stands for a folder. */
+function leadsTo(drive: string) {
+  const room = new Uint16Array(32_768), length = system().kernel.QueryDosDeviceW(ptr(wide(drive)), ptr(room), room.length);
+  return Buffer.from(room.buffer, 0, length * 2).toString('utf16le').split('\0')[0]!;
+}
+
+/** Take away every drive letter that stands for `folder`. `oma-agent/plugins/oma_session_sandbox/desktop/windows/appcontainer.py` makes one,
+ * for the folder's real name: the one here may lead there by a link, or be a short one such as `C:\Users\PERSON~1`. */
+export function takeDriveLetters(folder: string) {
+  const names = [folder];
+  try { names.push(realpathSync.native(folder)); } catch { /* It is gone. */ }
+  const targets = names.map(name => `\\??\\${name}`.toLowerCase());
+  for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
+    const drive = `${letter}:`, there = leadsTo(drive);
+    if (targets.includes(there.toLowerCase())) system().kernel.DefineDosDeviceW(rawTarget | removeIt | exactMatch | tellNobody, ptr(wide(drive)), ptr(wide(there)));
+  }
+}
+
 // ---------------------------------------------------------------------------- access lists
 
 const fileObject = 1, daclInformation = 4, protectedDacl = 0x80000000, tokenQuery = 8, tokenUser = 1;
@@ -141,24 +166,41 @@ export function currentSid() {
 
 /** The access list of a file or folder, in Windows' own notation (SDDL). */
 export function accessList(path: string) {
-  const { kernel, security } = system(), descriptor = new BigUint64Array(1), text = new BigUint64Array(1);
-  const code = security.GetNamedSecurityInfoW(ptr(wide(path)), fileObject, daclInformation, null, null, null, null, ptr(descriptor));
+  const descriptor = new BigUint64Array(1);
+  const code = system().security.GetNamedSecurityInfoW(ptr(wide(path)), fileObject, daclInformation, null, null, null, null, ptr(descriptor));
   if (code) throw failed(`show who may use ${path}`, code);
+  return written(descriptor, `show who may use ${path}`);
+}
+
+/** The list of a descriptor as text. Frees the descriptor. */
+function written(descriptor: BigUint64Array, what: string) {
+  const { kernel, security } = system(), text = new BigUint64Array(1);
   try {
-    if (!security.ConvertSecurityDescriptorToStringSecurityDescriptorW(Number(descriptor[0]) as Pointer, 1, daclInformation, ptr(text), null)) {
-      throw failed(`show who may use ${path}`);
-    }
+    if (!security.ConvertSecurityDescriptorToStringSecurityDescriptorW(Number(descriptor[0]) as Pointer, 1, daclInformation, ptr(text), null)) throw failed(what);
     return taken(text);
   } finally { kernel.LocalFree(Number(descriptor[0]) as Pointer); }
 }
 
-/** Whether only this account, the system and administrators are on the list, and it takes nothing from the folder above. */
-export function isPrivateList(list: string, sid: string) {
+function descriptorOf(list: string, what: string) {
+  const descriptor = new BigUint64Array(1);
+  if (!system().security.ConvertStringSecurityDescriptorToSecurityDescriptorW(ptr(wide(list)), 1, ptr(descriptor), null)) throw failed(what);
+  return descriptor;
+}
+
+/** An account as Windows writes it in a list: two letters for one that it has them for, such as `LA` for its built-in administrator, else the number. */
+export function nameInLists(sid: string) {
+  const what = 'say who runs OMA', [, name] = /;([^;()]+)\)$/.exec(written(descriptorOf(`D:(A;;FA;;;${sid})`, what), what)) ?? [];
+  if (!name) throw new Error(`Windows couldn't ${what}.`);
+  return name;
+}
+
+/** Whether only this account, the system and administrators are on the list, and it takes nothing from the folder above. `me` is from `nameInLists`. */
+export function isPrivateList(list: string, me: string) {
   const [, flags, entries] = /^D:([A-Z]*)((?:\([^()]*\))+)$/.exec(list) ?? [];
   if (!flags?.includes('P')) return false;
   const all = [...entries!.matchAll(/\(([^()]*)\)/g)].map(entry => entry[1]!.split(';'));
-  return all.every(([type, , , , , who]) => type === 'A' && (who === sid || always.includes(who!)))
-    && all.some(([, inherit, rights, , , who]) => who === sid && rights === 'FA' && inherit!.includes('OI') && inherit!.includes('CI'));
+  return all.every(([type, , , , , who]) => type === 'A' && (who === me || always.includes(who!)))
+    && all.some(([, inherit, rights, , , who]) => who === me && rights === 'FA' && inherit!.includes('OI') && inherit!.includes('CI'));
 }
 
 /**
@@ -166,17 +208,16 @@ export function isPrivateList(list: string, sid: string) {
  * already is looked at first, so it is done once and not at each start.
  */
 export function claimFolder(path: string) {
-  const sid = currentSid();
-  if (isPrivateList(accessList(path), sid)) return;
-  const { kernel, security } = system(), descriptor = new BigUint64Array(1), dacl = new BigUint64Array(1), present = new Int32Array(1), usual = new Int32Array(1);
-  const list = `D:P${[sid, ...always].map(who => `(A;OICI;FA;;;${who})`).join('')}`;
-  if (!security.ConvertStringSecurityDescriptorToSecurityDescriptorW(ptr(wide(list)), 1, ptr(descriptor), null)) throw failed(`close ${path}`);
+  const me = nameInLists(currentSid());
+  if (isPrivateList(accessList(path), me)) return;
+  const { kernel, security } = system(), dacl = new BigUint64Array(1), present = new Int32Array(1), usual = new Int32Array(1);
+  const descriptor = descriptorOf(`D:P${[me, ...always].map(who => `(A;OICI;FA;;;${who})`).join('')}`, `close ${path}`);
   try {
     if (!security.GetSecurityDescriptorDacl(Number(descriptor[0]) as Pointer, ptr(present), ptr(dacl), ptr(usual)) || !present[0]) throw failed(`close ${path}`);
     const code = security.SetNamedSecurityInfoW(ptr(wide(path)), fileObject, (daclInformation | protectedDacl) >>> 0, null, null, Number(dacl[0]) as Pointer, null);
     if (code) throw failed(`close ${path}`, code);
   } finally { kernel.LocalFree(Number(descriptor[0]) as Pointer); }
-  if (!isPrivateList(accessList(path), sid)) throw new Error(`${path} can't be closed to other accounts of this computer. OMA needs a folder on a disk that has access lists, such as NTFS.`);
+  if (!isPrivateList(accessList(path), me)) throw new Error(`${path} can't be closed to other accounts of this computer. OMA needs a folder on a disk that has access lists, such as NTFS.`);
 }
 
 /** 0 to 100. Undefined when this computer has no battery, or doesn't say. */

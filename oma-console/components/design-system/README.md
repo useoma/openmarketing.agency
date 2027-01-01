@@ -8,7 +8,7 @@ headings over Figtree, pastel surfaces, and a few mascots that move. Screens are
 | Tokens | `tokens.css` | Fonts, the ink and colours, shadows, easing. Nothing else defines a colour. |
 | Primitives | `primitives.css`, `motion.css`, `scene.css`, `sea.css` | `ds-*` classes: cushion, well, card, pill, glass, tick, chip, band, sheen, beads, avatar, word, kbd, ring, live dot, quiet link, step pills, scenes, the onboarding sea, motion. `data-tint` picks a colour for any of them. |
 | Surfaces | `surfaces.css`, `select.css` | `ds-*` classes the console's own pages are laid out with: page, panel, tabs, fields, options, toggles, dialog, notes such as the tip, the done line and the next step, and the "Technical details" fold (`ds-tech`) that keeps raw messages out of plain text. `skeletons.css` lays out loading states (`sk-*`) from `ds-bone` shapes. |
-| Components | `*.tsx`, exported from `index.ts` | React parts with behaviour or variants: `Cushion`, `Scene`, `Sea`, `Sailboat`, `StepPills`, `CrewAvatar`, `CrewStack`, `HarborWord`, `ChannelChip`, `HarborDialog`, `ConfirmDialog`, `Select`. |
+| Components | `*.tsx`, exported from `index.ts` | React parts with behaviour or variants: `Cushion`, `Scene`, `Sea`, `Sailboat`, `StepPills`, `CrewAvatar`, `CrewStack`, `HarborWord`, `ChannelChip`, `HarborDialog`, `ConfirmDialog`, `Select`, `DateField`, `FieldMessage`. |
 | Art | `art.ts` → `public/design-system/` | Every picture by name, with the canvas blob (or Figma node) it's exported from. |
 | Screens | next to their route, such as `app/onboarding/link.css`, `progress/research.css`, `plan/guide.css` | Layout only, prefixed by screen (`flow-*` for onboarding). |
 
@@ -22,6 +22,9 @@ headings over Figtree, pastel surfaces, and a few mascots that move. Screens are
   Name its button after what it does. Lint refuses the browser's own `confirm`, `alert` and `prompt`.
 - Choose from a list with `Select`, which takes the class of the page's other fields and adds a search to a long list. Lint
   refuses the browser's own `<select>`. Options that arrive later say so with `loading`, never with another kind of field meanwhile.
+- Ask for a day or a time with `DateField`. Lint refuses the browser's own there too.
+- Leave the checks of a form to the browser (`required`, `type`, `setCustomValidity`), and mark nothing yourself: `FieldMessage`, in the root
+  layout, says what is missing in our words. Ticks, dots, numbers and searches get their look from `fields.css`; a page sets only their size.
 - Ask `art.ts` for pictures by name, and `components/settings/provider-logos.ts` for a model provider's logo. Never hard-code a
   picture's path in a screen.
 - Every loop in `motion.css` stops under `prefers-reduced-motion`; a screen's own animations must too.

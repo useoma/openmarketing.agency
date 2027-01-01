@@ -40,7 +40,8 @@ A directory listing whose submission is itself a pull request to someone else's 
 - Release notes describe what changed, with breaking changes first.
 
 ## Limits
-- At most 1 pull request per external list, and no resubmission after a rejection.
+- At most 1 pull request per external list, 1 new one a day across all lists, and no resubmission after a rejection
+  ([GitHub lists](../plays/directory-listings/rules.md#github-lists)).
 - Never ask for stars in exchange for anything.
 
 ## Sources to re-check

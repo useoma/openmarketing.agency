@@ -16,7 +16,7 @@ Videos and posts share the limit of the first research and of each scan. In such
 |---|---|---|
 | Videos | `--budget 0.35` | `--budget 0.06 --accounts 35` |
 | Posts | `--budget 0.15`, 8 to 10 searches and 3 to 5 tags | `--budget 0.04 --accounts 12`, 3 searches and 2 tags |
-| Posts to look at | 10 to 15 | Free: up to 5. Light: up to 6. Standard and Deep: up to 8 |
+| Posts to look at | 15 to 20, up to 30 while [the list is short](trend-scouting.md#a-short-list) | Free: up to 5. Light: up to 6. Standard and Deep: up to 8 |
 
 - A scan that does the two extra reads of [creator-style videos](trend-scouting.md#for-creator-style-videos) gives its videos `--budget 0.05`.
 - **Write the cost down** like a video search, with its own key: `spend-record getanyapi <usd> --key <YYYY-MM-DD>-<HHMM>-posts`.
@@ -37,7 +37,7 @@ One "no" is enough:
 - **The photos and the payoff:** open the photos you would name. They show every side, pose and detail the pages need, and what people swipe or save it for can be shown with them. If not: another product, or drop it.
 
 ## The posts' part of the list
-Posts have their own part in `trends.md`, after the videos' "Use", so neither pushes the other out. At most 5:
+Posts have their own part in `trends.md`, after the videos' "Use", so neither pushes the other out. At least 6 (`min_post_trends_ready`) and at most 10 (`max_trends_ready_per_list`). **At least 2 of them are for a single image and 2 for a carousel,** because the week has slots for both and one can't fill the other's. With fewer, go on: [A short list](trend-scouting.md#a-short-list). **Without `getanyapi` there is no least number for posts:** the free way can't read Instagram and sees only the first picture of a photo post. Keep what it finds, and finish the scan.
 
 ```md
 ## Posts: use
@@ -48,6 +48,7 @@ Page 1: <what is on it, picture and words, in our own words>
 What makes people swipe/save: <one line>
 Pages: <one line for each page; "one" for a single image>
 How its pictures are made: <camera or drawing, light, ground, angle, how the product lies or is held, where words stand>
+Frames: <the folder with the saved pages of each post under "Seen">
 For us: <our true thing>, material <photo names>, made with <existing photos | the image tool>
 Use by: <date, at most 21 days after it was found; it never moves>
 ```

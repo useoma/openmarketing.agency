@@ -5,8 +5,9 @@
 
 "use client";
 
-import { useActionState, useId, useRef, useState } from "react";
+import { useActionState, useId, useState } from "react";
 import { updateCampaignPublicationAction } from "@/app/actions/workspace";
+import { DateField } from "@/components/design-system";
 import { OmaIcon } from "@/components/shared/oma-icons";
 import type { CalendarPublication } from "@/lib/server/publications/agent-publications";
 import { answerFailures } from "@/lib/shared/action-failure";
@@ -17,26 +18,17 @@ export function localInput(instant: Date) {
   return local.toISOString().slice(0, 16);
 }
 
-/**
- * The popover's date field: the time written the design's way ("Mar 7, Mon · 1:00 PM") over the browser's own date
- * and time picker, which opens on a click and takes the keyboard as usual.
- */
+/** The popover's date field: the time written the design's way ("Mar 7, Mon · 1:00 PM") over the field itself, unseen. */
 export function WhenField({ value, onChange, format, label, disabled }: {
   value: string; onChange: (value: string) => void; format: (at: Date) => string; label: string; disabled?: boolean;
 }) {
   const inputId = useId();
-  const input = useRef<HTMLInputElement>(null);
   const shown = value && Number.isFinite(new Date(value).getTime()) ? format(new Date(value)) : "Pick a date and time";
-  return <label className="cal-field" data-editable="" htmlFor={inputId} onClick={(event) => {
-    if (event.target !== input.current && !disabled) {
-      try { input.current?.showPicker?.(); } catch { /* a browser without the picker still focuses the field */ }
-    }
-  }}>
+  return <label className="cal-field" data-editable="" htmlFor={inputId}>
     <OmaIcon name="calendar16" />
     <span aria-hidden="true">{shown}</span>
     <span className="sr-only">{label}</span>
-    <input ref={input} id={inputId} type="datetime-local" value={value} required disabled={disabled}
-      onChange={(event) => onChange(event.target.value)} />
+    <DateField id={inputId} value={value} required disabled={disabled} onChange={onChange} />
   </label>;
 }
 

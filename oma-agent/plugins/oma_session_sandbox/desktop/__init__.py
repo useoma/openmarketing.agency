@@ -13,4 +13,5 @@ It is used only with ``OMA_SANDBOX_BACKEND=desktop``. The broker, its passes and
 * ``saved.py``     - that record as OMA's own process sees it, also for after a crash
 * ``records.py``   - a file for each running command, for the app and the limits
 * ``system.py``    - what an operating system has to offer; ``seatbelt.py`` and ``seatbelt.mjs`` do it on a Mac
+* ``windows/``     - the sandbox on Windows, where most of this works in another way
 """

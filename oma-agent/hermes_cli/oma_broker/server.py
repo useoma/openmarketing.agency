@@ -131,7 +131,7 @@ def parse_run(body: bytes) -> Request:
     argv, files, cwd = value["argv"], value.get("files", {}), _text(value["cwd"])
     if value["program"] not in ("hermes", "oma"):
         raise HttpError(400, "The program is hermes or oma.")
-    if not isinstance(argv, list) or not isinstance(files, dict) or not cwd.startswith("/"):
+    if not isinstance(argv, list) or not isinstance(files, dict) or not (cwd.startswith("/") or os.path.isabs(cwd)):
         raise HttpError(400, "The request isn't a command.")
     if len(argv) > MAX_ARGUMENTS or len(files) > MAX_FILES:
         raise HttpError(413, "The command has too many arguments or files.")

@@ -1014,7 +1014,7 @@ def _remote_backend_hint(backend: str) -> str:
     return lead + (
         f"{description} — NOT on the machine where Hermes itself runs. The backend probe didn't respond at "
         f"prompt-build time, so the sandbox's OS, current user, $HOME, and working directory are unknown from here. "
-        f"If you need them, probe directly with a terminal call like `uname -a && whoami && pwd`."
+        f"If you need them, probe directly with a terminal call like `{_plugin_backend_attr(backend, 'env_probe') or 'uname -a && whoami && pwd'}`."
     )
 
 

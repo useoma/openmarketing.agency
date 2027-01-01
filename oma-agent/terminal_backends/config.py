@@ -9,10 +9,12 @@ so ``tools.terminal_tool.<name>`` keeps resolving (and monkeypatching) as before
 import functools
 import logging
 import json
+import ntpath
 import os
 import posixpath
 import re
 from contextlib import contextmanager
+from types import ModuleType
 from typing import Any, overload
 
 # Log-record parity with the origin module.
@@ -190,17 +192,22 @@ def plugin_sandbox_home(env: Any) -> str | None:
     """The home a plugin environment started in (``_build_plugin_env`` stamps it per environment, so two
     sandboxes of one backend never share it), or None."""
     home = getattr(env, "_hermes_sandbox_home", None)
-    return home if isinstance(home, str) and posixpath.isabs(home) and home != "/" else None
+    return home if isinstance(home, str) and _names_of(home).isabs(home) and home != "/" else None
+
+
+def _names_of(path: str) -> ModuleType:
+    """A sandbox has the names of Linux, except OMA Desktop's own on Windows."""
+    return ntpath if ntpath.splitdrive(path)[0] else posixpath
 
 
 def _in_sandbox_home(cwd: Any, env: Any) -> bool:
     """True for *cwd* at or under *env*'s sandbox home: a ``cd`` inside that sandbox, not a host workspace,
     even when it looks like one (``/home/...``)."""
     home = plugin_sandbox_home(env)
-    if not home or not isinstance(cwd, str) or not posixpath.isabs(cwd):
+    if not home or not isinstance(cwd, str) or not (names := _names_of(home)).isabs(cwd):
         return False
-    home, cwd = posixpath.normpath(home), posixpath.normpath(cwd)
-    return cwd == home or cwd.startswith(home + "/")
+    home, cwd = names.normpath(home), names.normpath(cwd)
+    return cwd == home or cwd.startswith(home + names.sep)
 
 
 @functools.lru_cache(maxsize=32)

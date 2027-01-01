@@ -232,6 +232,26 @@ class TestOwnershipIsolation(RemoteKernelBase):
         self.assertEqual(remaining_owner, "owner-b")
 
 
+@pytest.mark.parametrize("fails", ["kill", "wait", ""])
+def test_the_folder_of_a_kernel_goes_however_its_program_ends(fails):
+    """It has the token that the kernel's calls need."""
+    removed = []
+
+    class Program:
+        def kill(self):
+            if fails == "kill":
+                raise OSError("gone")
+
+        def wait(self, _timeout):
+            if fails == "wait":
+                raise TimeoutError
+
+    kernel = RemoteKernel(env=object(), env_type="x", kernel_dir="/k", pid="1", rpc_token="t", owner="o", process=Program())
+    with patch("tools.code_kernel_remote._remote_remove", lambda _env, path, **options: removed.append((path, options["tree"]))):
+        kernel.kill()
+    assert removed == [("/k", True)]
+
+
 class TestIdleReapAndCapEviction(RemoteKernelBase):
     """Unlike local session kernels, remote kernels had no idle-reap or
     process-wide cap: _REMOTE_KERNELS grew one entry per distinct

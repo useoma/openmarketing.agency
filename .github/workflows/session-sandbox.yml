@@ -1,4 +1,5 @@
-# The session sandbox with real containers: broker, launcher, gate and session image together, on Linux.
+# The session sandbox with real containers: broker, launcher, gate and session image together, on Linux. And the one of the
+# desktop app on Windows, which needs no Docker.
 # The tests that need no Docker run on every pull request, in "OMA CI" (agent-sandbox) and "OMA CLI".
 name: Session sandbox
 
@@ -11,11 +12,18 @@ on:
       - 'oma-agent/plugins/oma_session_sandbox/**'
       - 'oma-agent/terminal_backends/**'
       - 'oma-agent/tests/plugins/test_oma_session_sandbox*'
+      - 'oma-agent/tests/plugins/test_oma_desktop_*'
+      - 'oma-agent/tests/tools/test_powershell_commands.py'
+      - 'oma-agent/hermes_cli/oma_workspace/claude_sign_in.py'
+      - 'oma-agent/hermes_cli/win_pty_bridge.py'
+      - 'oma-agent/tests/hermes_cli/test_oma_claude_sign_in.py'
       - 'oma-agent/tests/plugins/test_oma_app_copy_docker.py'
       - 'oma-agent/tests/hermes_cli/test_oma_broker_jobs.py'
       - 'oma-agent/tests/tools/test_oma_browser_sandbox*'
       - 'oma-cli/src/sandbox-*.ts'
       - 'oma-cli/src/broker-host-*.ts'
+      - 'oma-cli/src/windows.ts'
+      - 'oma-cli/tests/windows-*.test.ts'
       - 'oma-cli/tests/sandbox-docker.docker.test.ts'
       - 'oma-cli/tests/broker-host-app-copy.docker.test.ts'
       - '.github/workflows/session-sandbox.yml'
@@ -28,11 +36,18 @@ on:
       - 'oma-agent/plugins/oma_session_sandbox/**'
       - 'oma-agent/terminal_backends/**'
       - 'oma-agent/tests/plugins/test_oma_session_sandbox*'
+      - 'oma-agent/tests/plugins/test_oma_desktop_*'
+      - 'oma-agent/tests/tools/test_powershell_commands.py'
+      - 'oma-agent/hermes_cli/oma_workspace/claude_sign_in.py'
+      - 'oma-agent/hermes_cli/win_pty_bridge.py'
+      - 'oma-agent/tests/hermes_cli/test_oma_claude_sign_in.py'
       - 'oma-agent/tests/plugins/test_oma_app_copy_docker.py'
       - 'oma-agent/tests/hermes_cli/test_oma_broker_jobs.py'
       - 'oma-agent/tests/tools/test_oma_browser_sandbox*'
       - 'oma-cli/src/sandbox-*.ts'
       - 'oma-cli/src/broker-host-*.ts'
+      - 'oma-cli/src/windows.ts'
+      - 'oma-cli/tests/windows-*.test.ts'
       - 'oma-cli/tests/sandbox-docker.docker.test.ts'
       - 'oma-cli/tests/broker-host-app-copy.docker.test.ts'
       - '.github/workflows/session-sandbox.yml'
@@ -42,6 +57,49 @@ permissions:
   contents: read
 
 jobs:
+  windows:
+    strategy:
+      fail-fast: false
+      matrix: { runner: [windows-2022, windows-2025] } # they close different things to containers than the newest Windows
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    defaults:
+      run: { working-directory: oma-agent, shell: pwsh }
+    env:
+      OMA_DESKTOP_DIR: 'C:\Users\runneradmin\.oma-desktop'
+      OMA_DESKTOP_SHELL: 'C:\Users\runneradmin\.oma-desktop\powershell\pwsh.exe'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # 8.2.0
+        with:
+          version: "0.12.13"
+          enable-cache: true
+          cache-dependency-glob: |
+            oma-agent/pyproject.toml
+            oma-agent/uv.lock
+      - run: uv sync --locked --python 3.14 --extra messaging --group dev --group test
+      - name: OMA's own programs and PowerShell, as the app has them
+        run: |
+          $pin = (Get-Content ../oma-desktop/packaging/pins.json -Raw | ConvertFrom-Json).powershell
+          New-Item -ItemType Directory -Force $env:OMA_DESKTOP_DIR | Out-Null
+          curl.exe -fsSLo "$env:RUNNER_TEMP/powershell.zip" $pin.url
+          if ((Get-FileHash "$env:RUNNER_TEMP/powershell.zip").Hash -ne $pin.sha256) { throw 'This is not the pinned PowerShell.' }
+          Expand-Archive "$env:RUNNER_TEMP/powershell.zip" "$env:OMA_DESKTOP_DIR/powershell"
+          $env:HERMES_RUNTIME_DIR = "$env:OMA_DESKTOP_DIR\tools"
+          uv run --no-sync python -m pm.cli install node npm git ripgrep ffmpeg
+      - name: Real sessions in AppContainers
+        run: uv run --no-sync python -m pytest -q -p no:cacheprovider --tb=short tests/plugins/test_oma_desktop_windows.py tests/tools/test_powershell_commands.py
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: '1.4.4'
+      - name: OMA's folder is closed to others, and its drive goes
+        working-directory: oma-cli
+        run: bun test tests/windows-access-lists.test.ts tests/windows-drive-letters.test.ts
+      - name: Claude's own sign-in on a Windows terminal
+        run: uv run --no-sync python -m pytest -q -p no:cacheprovider --tb=short tests/hermes_cli/test_oma_claude_sign_in.py
+
   containers:
     runs-on: ubuntu-24.04
     timeout-minutes: 60

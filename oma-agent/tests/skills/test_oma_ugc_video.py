@@ -10,7 +10,7 @@ import pytest
 SKILLS = Path(__file__).resolve().parents[2] / "oma-bundle/skills"
 FUNCTION = SKILLS / "functions/ugc-video"
 GUIDE = SKILLS / "oma/oma-campaigns/references/generated-video.md"
-sys.path.insert(0, str(SKILLS / "functions/physical-product-video/scripts"))
+sys.path.insert(0, str(SKILLS / "functions/product-video/scripts"))
 
 from sv import storyboard as sb
 

@@ -35,14 +35,17 @@ from hermes_cli.oma_campaigns.install import (
     ensure_analyst, installed,
 )
 from hermes_cli.oma_campaigns.role_jobs import apply_role_jobs, plan_role_jobs
-from hermes_cli.oma_campaigns.role_skills import apply_role_skills, plan_refresh_role_skills, plan_role_skills
+from hermes_cli.oma_campaigns.role_skills import (
+    apply_role_skills, bundled_skills, managed_skills, plan_refresh_role_skills, plan_role_skills,
+)
 from hermes_cli.oma_campaigns.schema import validate_record
 from hermes_cli.oma_campaigns.settings import (
     apply_profile_settings, credential_keys, enforce_toolset_baseline,
     inline_mcp_credential_keys, mcp_toolset_names, settings_from,
 )
 from hermes_cli.oma_campaigns.source import (
-    _member, campaign_role_id, read_mapping, with_role_skills, without_lead_only_skills,
+    _member, campaign_role_id, lists_renamed_function, read_mapping, usable_skills, with_renamed_functions,
+    with_role_skills, without_lead_only_skills,
 )
 from hermes_cli.oma_workspace import managed_mcp
 from hermes_constants import PROFILE_ID_RE, named_profile_is_live
@@ -181,6 +184,8 @@ def _plan_agent(home: Path, agent_id: str, env: dict[str, str], *, campaign: _Ca
     if source_soul is not None and not source_soul.strip():
         raise ValueError(f"{agent_id}: SOUL.md is missing or empty")
     skills = record.get("oma_skills")
+    if lists_renamed_function(skills):
+        skills = with_renamed_functions(skills, usable_skills(bundled_skills(home)))
     if campaign and role_skills(agent_id) and isinstance(skills, list):
         seed_lead_skills(home)
         # Team leads and scouts installed before these skills shipped get them here.
@@ -578,8 +583,25 @@ def sync_default_inheritance(home: Path) -> list[str]:
     return updated
 
 
+def _list_renamed_functions(home: Path, agent_id: str, profile: Path) -> bool:
+    """Put the new name of a renamed function into the agent's record, once its profile has it."""
+    path = _member(record_dir(home, agent_id), "config.yaml")
+    if not path.is_file():
+        return False
+    record = read_mapping(path)
+    skills = record.get("oma_skills")
+    if not lists_renamed_function(skills):
+        return False
+    names = with_renamed_functions(skills, managed_skills(profile))
+    if names == skills:
+        return False
+    atomic_config_replace(path, {**record, "oma_skills": names})
+    return True
+
+
 def refresh_agent_skills(home: Path, agents: list[str]) -> list[str]:
-    """Bring each role's managed skill copies up to the bundle. The caller holds the campaign lock."""
+    """Bring each role's managed skill copies up to the bundle, and give a role that has a renamed function the new one.
+    The caller holds the campaign lock."""
     updated = []
     for agent_id in agents:
         try:
@@ -588,7 +610,7 @@ def refresh_agent_skills(home: Path, agents: list[str]) -> list[str]:
             continue
         with bind_profile_scope(profile, hydrate_secrets=False), \
                 apply_role_skills(plan_refresh_role_skills(home, profile)) as changed:
-            if changed:
+            if _list_renamed_functions(home, agent_id, profile) or changed:
                 updated.append(agent_id)
     return updated
 
