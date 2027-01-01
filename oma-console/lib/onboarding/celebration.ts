@@ -28,7 +28,11 @@ export function winOf({ step, title, summary, tags, stats, themes }: Finding): W
     return first ? { title: `You could win “${first}”`, detail: second ? `And “${second}”, in search` : "In search" }
       : { title: "Your search presence is mapped", detail: "" };
   }
-  if (step === "posts") return { title: "Your posts are in", detail: /^.+?[.!?](?=\s|$)/.exec(summary)?.[0] ?? "" };
+  if (step === "posts") {
+    const none = /^Collected 0 posts/.test(summary);
+    if (none || !summary) return { title: "Your social channels are checked", detail: none ? "No posts of yours to learn from yet" : "" };
+    return { title: "Your posts are in", detail: /^.+?[.!?](?=\s|$)/.exec(summary)?.[0] ?? "" };
+  }
   return { title: "Your playbook is written", detail: title };
 }
 

@@ -134,6 +134,9 @@ test("a win says only what was found", () => {
   assert.deepEqual(win({ step: "market" }), { title: "Your market is mapped", detail: "" });
   assert.deepEqual(win({ step: "posts", summary: "Collected 6 posts across 3 platforms. More." }),
     { title: "Your posts are in", detail: "Collected 6 posts across 3 platforms." });
+  assert.deepEqual(win({ step: "posts", summary: "Collected 0 posts across 0 platforms." }),
+    { title: "Your social channels are checked", detail: "No posts of yours to learn from yet" });
+  assert.deepEqual(win({ step: "posts" }), { title: "Your social channels are checked", detail: "" });
   assert.deepEqual(win({ step: "playbook", title: "Competitor ads, decoded" }), { title: "Your playbook is written", detail: "Competitor ads, decoded" });
 });
 

@@ -57,8 +57,8 @@ const typicalMs: Record<Exclude<StepId, "campaigns">, number> = {
 };
 
 const shownBubbles = 5;
-/** How long a celebration stays when nobody closes it. */
-const celebrationMs = 7_000;
+/** How long a finished step waits for what it found before it is celebrated without, as when its report can't be read. */
+const lateFindingMs = 10_000;
 /** Paper thrown from the middle of the screen: each piece has its own way out, turn, size and colour. */
 const paper = ["peach", "mint", "lilac", "sky", "lemon"];
 const confetti = Array.from({ length: 80 }, (_, index) => {
@@ -250,35 +250,38 @@ function scrollToCard(id: StepId) {
   document.getElementById(`flow-card-${id}`)?.closest("li")?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
 }
 
+/** Ends a step's celebration for good, and brings its card into view. `key` is the step with when it finished. */
+function endCelebration(key: string) {
+  markCelebrated(key);
+  scrollToCard(key.split(":")[0] as StepId);
+}
+
 /**
- * A finished step takes the whole screen for a moment: its picture, the best thing it found, and confetti. Each is
- * celebrated once, when someone is looking: what finished while they were away waits, and only the newest of it plays.
- * However it closes, the board then scrolls to the card that finished.
+ * Every finished step takes the whole screen: its picture, the best thing it found, and confetti. It stays until the
+ * person goes on to what was found, so none is missed. Steps finish in any order and some at once: the next one waits
+ * until this one and the report it opened are closed, or until the page is in view again.
  */
 function Celebration({ steps, findings, paused, onReport }: {
   steps: ResearchStep[]; findings: ReadonlyMap<FindingStep, Finding>; paused: boolean; onReport: (step: FindingStep) => void;
 }) {
-  const [showing, setShowing] = useState<StepId | null>(null);
-  const caughtUp = useRef(false);
-  const findingOf = (id: StepId) => findings.get(id === "campaigns" ? "playbook" : id);
-  const finished = steps.filter(({ id, state }) => state === "done" && (id === "campaigns" ? findingOf(id)?.campaigns?.length : findingOf(id)))
-    .sort((a, b) => (a.completedAt ?? 0) - (b.completedAt ?? 0)).map(({ id, completedAt }) => `${id}:${completedAt ?? ""}`).join(" ");
+  const [showing, setShowing] = useState<string | null>(null);
+  const findingOf = (id: StepId) => {
+    const finding = findings.get(id === "campaigns" ? "playbook" : id);
+    return id === "campaigns" && !finding?.campaigns?.length ? undefined : finding;
+  };
+  // Each with when it finished, so a step that ran again is new. A "?" says that what it found isn't here yet.
+  const finished = steps.filter(({ state }) => state === "done")
+    .map(({ id, completedAt }) => `${id}:${completedAt ?? ""}${findingOf(id) ? "" : "?"}`).join(" ");
 
   useEffect(() => {
     if (showing || paused || !finished) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const celebrate = () => {
       clearTimeout(timer);
-      if (document.visibilityState !== "visible") { caughtUp.current = false; return; }
-      timer = setTimeout(() => {
-        const news = finished.split(" ").filter((key) => !wasCelebrated(key));
-        // The playbook and the campaigns can finish together: the finished plan is then the one moment.
-        const finale = news.find((key) => key.startsWith("campaigns:"));
-        const next = finale ?? (caughtUp.current ? news[0] : news.at(-1));
-        for (const key of caughtUp.current && !finale ? news.slice(0, 1) : news) markCelebrated(key);
-        caughtUp.current = true;
-        if (next) setShowing(next.split(":")[0] as StepId);
-      }, 700);
+      if (document.visibilityState !== "visible") return;
+      const news = finished.split(" ").filter((key) => !wasCelebrated(key.replace("?", "")));
+      const next = news.find((key) => !key.endsWith("?")) ?? news[0];
+      if (next) timer = setTimeout(() => setShowing(next.replace("?", "")), next.endsWith("?") ? lateFindingMs : 700);
     };
     celebrate();
     document.addEventListener("visibilitychange", celebrate);
@@ -287,31 +290,32 @@ function Celebration({ steps, findings, paused, onReport }: {
 
   useEffect(() => {
     if (!showing) return;
-    const close = () => { setShowing(null); scrollToCard(showing); };
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") close(); };
-    const timer = setTimeout(close, celebrationMs);
+    // An Escape that closed a dialog above it was not meant for it.
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape" && !event.defaultPrevented) { setShowing(null); endCelebration(showing); } };
     window.addEventListener("keydown", onKey);
-    return () => { clearTimeout(timer); window.removeEventListener("keydown", onKey); };
+    return () => window.removeEventListener("keydown", onKey);
   }, [showing]);
 
-  const finding = showing && findingOf(showing);
-  const win = !finding ? null : showing === "campaigns"
-    ? { title: "Your marketing plan is ready", detail: `${campaignCount(finding.campaigns?.length ?? 0)} to pick from` } : winOf(finding);
+  const id = showing?.split(":")[0] as StepId | undefined;
+  const finding = id && findingOf(id);
+  const win = !id ? null : id !== "campaigns" ? winOf(finding ?? { step: id, title: "", summary: "", tags: [], groups: [] })
+    : { title: "Your marketing plan is ready", detail: finding?.campaigns ? `${campaignCount(finding.campaigns.length)} to pick from` : "" };
+  // The campaigns have no report: their card is it.
+  const report = id !== "campaigns" && finding?.report ? finding.step : null;
   return (
     <div role="status" className="flow-party" data-on={win ? "" : undefined}>
-      {showing && win && (
-        <div key={showing} className="flow-party-stage" data-tint={looks[showing].tone} onClick={() => { setShowing(null); scrollToCard(showing); }}>
+      {showing && id && win && (
+        <div key={showing} className="flow-party-stage" data-tint={looks[id].tone}>
           <span className="flow-party-paper" aria-hidden="true">{confetti.map((style, index) => <i key={index} style={style} />)}</span>
           <div className="flow-party-win">
             {/* eslint-disable-next-line @next/next/no-img-element -- a decorative picture from public/ */}
-            <span className="flow-party-art"><img src={findingArt[looks[showing].art].src ?? undefined} alt="" /></span>
-            <p>{looks[showing].title} done</p>
+            <span className="flow-party-art"><img src={findingArt[looks[id].art].src ?? undefined} alt="" /></span>
+            <p>{looks[id].title} done</p>
             <strong>{win.title}</strong>
             {win.detail && <span className="flow-party-detail">{win.detail}</span>}
             <Cushion asChild tone="coal" size="control">
-              {/* Its click also closes the moment, like one anywhere else. The campaigns have no report: their card is it. */}
-              <button type="button" onClick={() => { if (showing !== "campaigns" && finding?.report) onReport(finding.step); }}>
-                {showing === "campaigns" ? "See the campaigns" : "See what I found"}<ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
+              <button type="button" onClick={() => { setShowing(null); endCelebration(showing); if (report) onReport(report); }}>
+                {id === "campaigns" ? "See the campaigns" : report ? "See what I found" : "Continue"}<ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
               </button>
             </Cushion>
           </div>
