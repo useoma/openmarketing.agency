@@ -67,6 +67,7 @@ In week 3 one video idea is a story, 24 seconds: a paper map rides to work in an
 Story: You believe the ride home is lost when the sky turns black, but the bag is waxed. Then the rain runs off it, and in the end only you are wet.
 Built like: `hands-on-details`, after https://www.tiktok.com/@owala/video/7525578854929321229
 Looks like: the thing itself, very close, fills the picture, and something is done to it in every beat; few words, a cut a second or two. Ours adds a voice and the rain, so it is longer.
+Told like: nobody speaks in the trend. The order comes from its pictures: the thing lands, one close detail after another, all of it in use at the end. Beats 1 to 5 keep that order, and the lines are ours.
 Point: Rain runs off the bag, and mud wipes off.
 Facts: waxed cotton canvas; rain runs off; clean with a damp cloth (product facts, lines 4, 5, 9)
 Material: roll-olive, roll-buckle, roll-navy, roll-bike, roll-rust, roll-sand

@@ -193,12 +193,13 @@ Keep the file as it came. Then, in this order:
 | One shot | Cut the shot out (`film.mp4@0-6 film.mp4@9-`) when the story still makes sense. Else make only that shot again, as one short job without sound, and lay it over the film: `--patch shot.mp4=6`. It covers the shot from its first frame to its last (`check_video.py film.mp4 --looks <folder>` prints the times of the cuts); look at both joins frame by frame, because one frame of the wrong shot shows as a flash. The film's voice and music go on |
 | The opening shot, twice | Another good shot of the film becomes the opening, or the idea gets another opening. **A still photo never opens a film** |
 | The music is thin or stops, and the voice is right | Lay a licensed track under the film's own sound: `--under track.mp3`. `CREDITS.md` names it too |
-| The voice says something else | Take a licensed track in place of the sound (`--track`), then the voice kit and `lay_voice.py` ([Making the voice](video-types.md#making-the-voice)). The picture is paid for and stays |
+| A person who is seen speaking says something else, or words are missing | No other voice over a mouth that moves: [A paid take that fails](#a-paid-take-that-fails) |
+| The voice says something else, and nobody is seen speaking | Take a licensed track in place of the sound (`--track`), then the voice kit and `lay_voice.py` ([Making the voice](video-types.md#making-the-voice)). The picture is paid for and stays |
 | The tool can't speak, or not this language | Ask for the film without speech, then the same way |
 
 - **Nothing else is added:** no photo cards between the shots, no still that zooms, no rings, arrows or dashed lines drawn on a photo, and no take slowed down to fill time.
 - **What stays the brand's own,** full frame, between two shots: a real clip that proves something, a real screen, small print.
-- **Never pay for the whole film again** because of one shot.
+- **Never pay for the whole film again** because of one shot that can be cut out, covered or made again alone. What can't: [A paid take that fails](#a-paid-take-that-fails).
 
 ### The first two seconds
 Most people leave here, so look and measure on the finished `video.mp4`:
@@ -305,7 +306,7 @@ Most tools fetch each photo or voice sample from a public `https` link. They can
 1. **Get a price before each paid call,** and write it in the ledger.
 2. **The limits come from the play** and the owner's budget; the lower one wins. Add the price to what the video and the month have cost. Over 90 % of a limit: don't make the call, and say so on the card.
 3. **Cheap draft first:** the lowest resolution, the real length. Check it, then finish that draft by its ID. A new job at a higher resolution makes a different video.
-4. **A retake only for a hard fault,** and only of the shot that has it: wrong product, broken hand or face, wrong words, wrong voice. "Could be nicer" is not one.
+4. **A retake only for a hard fault,** and only of the shot that has it: wrong product, broken hand or face, wrong or missing words, wrong voice. "Could be nicer" is not one. What to do then: [A paid take that fails](#a-paid-take-that-fails).
 5. **Record each paid call right after it,** also a failed one that was charged: `hermes --run-module hermes_cli.oma_campaigns spend-record <tool> <cost in dollars> --key <take name and try> --note "<video, shot>"`. For credits without a dollar price, record 0 and write the credits in the note. A role without `terminal` writes the cost on the card, and the role with `terminal` records it.
 6. **Own credits before the Composio wallet,** unless the owner prefers otherwise.
 7. **Credits of one service never pay for another.** Kling credits do nothing on fal.ai or Higgsfield.
@@ -347,6 +348,21 @@ Finishing a fal draft costs the full 1080p price on top of the draft. Higgsfield
 - **In a whole film, judge each shot** and write its seconds with its verdict.
 - Use the good seconds of a bad take before you pay for another, at their normal speed. Write the verdict and those seconds in the ledger.
 
+## A paid take that fails
+A take was paid for, and the check finds a [hard fault](#money) in it. The owner expects the video they paid for. **Never swap it for another kind of video unasked:** no voice over cards in place of a person who speaks, no drawn or photo film in place of a filmed one. This also holds when the script, the go-ahead or an older plan names a fallback or says "no retake". Go down this list:
+
+1. **Mend it for free** when the fault is then gone and it stays the same video: [What is wrong](#checking-and-finishing-it). A wrong line may be cut out with its picture, or from the sound alone where a screen or a card covers the mouth, when the story still makes sense and the rest keeps in step.
+2. **Make it again** when the limits of the video and the month, its paid jobs and the account's balance hold the price. Don't ask: the limit is the owner's yes. Only the shot with the fault; the whole take only when the fault can't be mended or patched, such as the wrong words of a person who is seen speaking. Change what caused it first, such as a shorter line or a slower one.
+3. **Ask the owner** when a limit or the number of paid jobs doesn't hold it, or when the second try fails too. When only the account's balance is too low: [Not enough credits](#not-enough-credits).
+
+**How to ask:** the video maker publishes the best take as a preview, finished as far as it can be, and blocks the video card with `kanban_block`, kind `needs_input`:
+- **Title:** what to decide, such as "Choose what to do with Saturday's Reel".
+- **Reason:** the link of the preview, what is wrong and at which second, what was spent, what another try costs, and which limit it goes over.
+- **`options`:** "Make it again", "Use this take" and "Make it without the video tool".
+- Leave out "Use this take" when the product is wrong, or when what is said or shown is not true.
+
+Until they answer, save no other video in its place. A post whose time passes moves to the next free day. "Make it again" is a yes to the price on the card, and raises the limit of this one video to it. "Use this take" still goes through Approvals like every post.
+
 ## Not enough credits
 The owner connected a video tool and gave it a budget, so they expect its films. When its account can't pay for one, that is a blocker for this video, and the owner decides. **Never make it without the tool unasked,** also when an older plan says that nothing waits for the tool.
 
@@ -355,7 +371,7 @@ The owner connected a video tool and gave it a budget, so they expect its films.
 2. Its account can't pay: the balance is below the price, the plan has none of the models that fit, or the tool refused the job for credits. Read the balance and get the price of **each** model in the order above first. "Free plan" or "few credits" alone is no reason.
 3. No other connected tool can make the film inside the limits.
 
-When the balance holds a whole film from line 2 or 3 of [the order](#the-whole-film-in-one-job), make that one and don't ask. A limit that is reached is not this blocker: the owner set it, so the play's fallback goes on.
+When the balance holds a whole film from line 2 or 3 of [the order](#the-whole-film-in-one-job), make that one and don't ask. A limit that is reached is not this blocker: the owner set it, so the play's fallback goes on. One exception: a take of this video was already paid for and failed ([A paid take that fails](#a-paid-take-that-fails)).
 
 **Who asks:** the orchestrator, on the go-ahead card, before the video card starts. When the job is refused later, the video maker, on the video card. Block that card with `kanban_block`, kind `needs_input`:
 - **Title:** what to do, such as "Add Higgsfield credits for Tuesday's Reel".
@@ -382,7 +398,7 @@ Never buy credits, start a trial or change a plan: that is the owner's money.
 | **Refused reference** | Check that the link still opens without a sign-in. For a face, see [A presenter](#a-presenter). |
 | **Slow job** | Wait, and ask for the status of the same ID. After 30 minutes leave the ID on the card and look again later. |
 | **No answer, or no job ID** | It may be running and paid for. Write it in the ledger and look at the balance or the service's job list. Still unclear: count it as paid and use the real photo. |
-| **Two failed tries of one shot** | Stop. Leave the shot out, use the real clip or photo, or change the beat. The opening is never a photo. |
+| **Two failed tries of one shot** | Stop. Leave the shot out, use the real clip or photo, or change the beat. The opening is never a photo. When the video is another kind without that shot, ask the owner: [A paid take that fails](#a-paid-take-that-fails). |
 
 **Never start a second paid job for the same take** while the first may still be running, in this tool or another.
 

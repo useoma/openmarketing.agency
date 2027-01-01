@@ -4,7 +4,7 @@
 # Not used, on purpose: the digital and service pages of product-video show files and work, not a product in somebody's hands; clip-make cuts long
 # recordings (the clips play); comment-reply answers in a founder's voice.
 play: ugc
-play_version: 10
+play_version: 11
 functions:
   ugc-video: 7                # the two versions, the types, the script's shape, the presenter's label
   product-video: 2            # the final check, the licensed music, and the pictures of all photos and clips
