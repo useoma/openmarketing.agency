@@ -9,6 +9,8 @@ import type { OnboardingProgress } from "@/lib/server/onboarding/onboarding-prog
 
 const pollMs = 3_000;
 const backgroundPollMs = 15_000;
+/** One read can be lost while the agent works on, and the next one answers: it is only a problem when none has for this long. */
+const lostAfterMs = 30_000;
 
 export function useOnboardingProgress(initial?: OnboardingProgress, { background = false }: {
   /** Keep reading while the tab is in the background, for a notification. */
@@ -23,26 +25,33 @@ export function useOnboardingProgress(initial?: OnboardingProgress, { background
   useEffect(() => {
     let disposed = false;
     let timer: ReturnType<typeof setTimeout>;
+    /** When the reads that fail now began to, in a row. */
+    let failingSince: number | null = null;
     async function poll() {
       clearTimeout(timer);
       if (disposed) return;
       if (!document.hidden || background) {
+        const asked = Date.now();
+        const missed = (said?: string) => {
+          if (disposed) return;
+          failingSince ??= asked;
+          const lasting = Date.now() - failingSince >= lostAfterMs;
+          setOffline((lost) => lost || lasting);
+          setProblem(said);
+        };
         try {
           const response = await fetch("/api/onboarding", { cache: "no-store" });
           if (response.status === 401) return router.replace("/login");
           if (!disposed && response.ok) {
             setProgress(await response.json() as OnboardingProgress);
+            failingSince = null;
             setOffline(false);
           } else if (!disposed) {
-            setOffline(true);
             const answer = await response.json().catch(() => null) as { error?: string } | null;
-            setProblem(answer?.error);
+            missed(answer?.error);
           }
         } catch {
-          if (!disposed) {
-            setOffline(true);
-            setProblem(undefined);
-          }
+          missed();
         }
       }
       if (!disposed) timer = setTimeout(poll, document.hidden ? backgroundPollMs : pollMs);

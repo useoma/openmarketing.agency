@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
+import { Socket } from 'node:net';
 import { test } from 'node:test';
 import { loadAgentWorkspace, workspaceRequest, workspaceStream } from '../lib/server/agent/agent-workspace';
 import { confirmOnboarding } from '../lib/server/onboarding/onboarding-progress';
@@ -65,4 +66,35 @@ test('workspace JSON, conflicts and streaming go over HTTP with the service bear
   assert(requests.every(([, , authorization]) => authorization === `Bearer ${token}`));
   assert.deepEqual(requests.slice(0, 3).map(([method]) => method), ['GET', 'PUT', 'POST']);
   assert.match((await loadAgentWorkspace()).error ?? '', /workspace/i);
+});
+
+test('a connection that never opens is given up for a new one, and what was asked arrives once', async (t) => {
+  const asked: string[] = [];
+  const server = createServer(async (req, res) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(chunk);
+    asked.push(`${req.method} ${req.url} ${Buffer.concat(chunks).toString()}`);
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end('{"saved":true}');
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const previous = { url: process.env.OMA_WORKSPACE_URL, key: process.env.OMA_WORKSPACE_API_KEY };
+  t.after(() => {
+    server.close();
+    if (previous.url === undefined) delete process.env.OMA_WORKSPACE_URL; else process.env.OMA_WORKSPACE_URL = previous.url;
+    if (previous.key === undefined) delete process.env.OMA_WORKSPACE_API_KEY; else process.env.OMA_WORKSPACE_API_KEY = previous.key;
+  });
+  process.env.OMA_WORKSPACE_URL = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  process.env.OMA_WORKSPACE_API_KEY = token;
+  // As when Docker on a Mac loses the connection: it goes on opening, without an answer or an error.
+  const connect = Socket.prototype.connect as (...args: unknown[]) => Socket;
+  let tries = 0;
+  t.mock.method(Socket.prototype, 'connect', function (this: Socket, ...args: unknown[]) {
+    tries += 1;
+    return tries === 1 ? Object.assign(this, { connecting: true }) : connect.apply(this, args);
+  });
+  assert.deepEqual(await workspaceRequest('/workspace/onboarding/setup', { campaignId: 'blog' }, 'POST'), { saved: true });
+  assert.equal(tries, 2);
+  assert.deepEqual(asked, ['POST /workspace/onboarding/setup {"campaignId":"blog"}']);
 });

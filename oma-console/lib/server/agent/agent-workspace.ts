@@ -455,15 +455,24 @@ export async function workspaceUpload(path: string, content: Uint8Array): Promis
   return exchange(path, "PUT", 70_000, { type: "application/octet-stream", content });
 }
 
-/** Send one request and parse its JSON reply; any status but 200 or 202 rejects with the reply's message. */
+/**
+ * How long a connection to the agent may take to open. Docker on a Mac loses one now and then while it opens, which then
+ * hangs until the request's time is up, though the agent is free and the next one gets through.
+ */
+const openWithinMs = 500;
+
+/**
+ * Send one request and parse its JSON reply; any status but 200 or 202 rejects with the reply's message. A connection
+ * that doesn't open is given up for a new one: nothing was sent on it. Each gets twice as long, for a road that is slow.
+ */
 function exchange(
   path: string, method: string, timeout: number, body?: { type: string; content: string | Uint8Array }, headers?: Record<string, string>,
 ): Promise<unknown> {
   const { send, address, authorization } = workspaceTransport();
-  return new Promise((resolve, reject) => {
+  const signal = AbortSignal.timeout(timeout);
+  const attempt = (openWithin: number): Promise<unknown> => new Promise((resolve, reject) => {
     const req = send({
-      ...address, path, method,
-      signal: AbortSignal.timeout(timeout),
+      ...address, path, method, signal,
       headers: { ...headers, ...authorization, ...(body && { "Content-Type": body.type, "Content-Length": Buffer.byteLength(body.content) }) },
     }, (response) => {
       const chunks: Buffer[] = [];
@@ -493,9 +502,15 @@ function exchange(
         }
       });
     });
+    req.on("socket", (socket) => {
+      if (!socket.connecting) return;
+      const lost = setTimeout(() => { resolve(attempt(openWithin * 2)); req.destroy(); }, openWithin);
+      socket.once("connect", () => clearTimeout(lost)).once("close", () => clearTimeout(lost));
+    });
     req.on("error", () => reject(unavailable()));
     req.end(body?.content);
   });
+  return attempt(openWithinMs);
 }
 
 /** Read uncached workspace data when the console is connected to an agent. */
