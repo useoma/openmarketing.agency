@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
 import test from "node:test";
 
 import { splitAbout } from "../lib/chat/chat-about";
+import { campaignBasics } from "../lib/onboarding/campaign-basics";
 import { afterStep, beforeStep, currentStep, guidedCampaign, guidePrefix, openingSteps, placeSteps, planIdeas, readGuide, type Guide } from "../lib/onboarding/first-campaign";
 
 const chat = "0f8fad5b-d9cb-469f-a165-70867728950e";
@@ -70,6 +72,29 @@ test("ideas are the plan's campaigns in the plan's order, with the ones already 
   const setup = [{ campaignId: "listings", card: "campaign-1", state: "installed" as const }];
   const ideas = planIdeas(campaigns, ["listings", "posts", "gone", "seo"], setup);
   assert.deepEqual(ideas.map(({ id, picked, notice }) => [id, picked, notice]), [["listings", true, undefined], ["posts", false, undefined], ["seo", false, "Costs money."]]);
+  const [planned] = planIdeas([{ ...campaigns[0], requiredIntegrations: [{ id: "zoom", name: "Zoom", slug: "zoom" }] }], ["seo"], []);
+  assert.deepEqual(planned.tools, [{ id: "zoom", name: "Zoom", composio: "zoom" }], "the tools its own plan names");
+  assert.equal(ideas[0].tools, undefined, "an idea names none yet");
+});
+
+test("a card says in plain words what its campaign does, and with which apps", () => {
+  const basics = (id: string, name: string, description = "") => {
+    const { does, apps } = campaignBasics({ id, name, description });
+    return { does, apps: apps.map((each) => each.name) };
+  };
+  for (const play of readdirSync(new URL("../../oma-agent/oma-bundle/skills/oma/oma-campaigns/plays/", import.meta.url), { withFileTypes: true })) {
+    if (!play.isDirectory()) continue;
+    const { does, apps } = basics(play.name, "Our campaign", "A line of the agent's own.");
+    assert.match(does, /^[A-Z][a-z]+s [^;]{20,80}\.$/, `${play.name} says what it does in one short line`);
+    assert.ok(apps.length > 0 && apps.length <= 3, `${play.name} names its apps`);
+  }
+  assert.deepEqual(basics("buying-intent-listening", "Buyer Questions").apps, ["Reddit", "Hacker News", "X"]);
+  assert.deepEqual(basics("buying-intent-listening", "Reddit Posts & Replies", "Answer them before they ask on X.").apps, ["Reddit"], "only where its name says");
+  assert.deepEqual(basics("founder-posts", "Founder Posts", "Turn your own LinkedIn into first buyers.").apps, ["LinkedIn"], "or else where its line says");
+  assert.deepEqual(basics("product-hunt-launch", "Product Hunt Launch").apps, ["Product Hunt", "YouTube"], "a launch needs both, whatever its name");
+  assert.deepEqual(basics("seo-blog-engine-2", "Comparison Pages"), basics("seo-blog-engine", "SEO Blog Engine"), "a second campaign of the same play");
+  const zoom = { id: "zoom", name: "Zoom", composio: "zoom" };
+  assert.deepEqual(campaignBasics({ id: "webinars", name: "Webinars", description: "One webinar a month.", tools: [zoom] }), { does: "One webinar a month.", apps: [zoom] });
 });
 
 test("each step stays where it was shown while the person and OMA go on talking", () => {

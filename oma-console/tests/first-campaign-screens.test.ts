@@ -101,6 +101,19 @@ test("the owner picks from every campaign of the plan at once", () => {
   assert.match(text(html), /Campaign 7$/);
 });
 
+test("a card names the first three apps of its campaign and counts the rest", () => {
+  const tools = ["Zoom", "Slack", "Notion", "Airtable", "Gmail"].map((name) => ({ id: name.toLowerCase(), name, composio: null }));
+  const webinars = { id: "webinars", name: "Partner Webinars", description: "One webinar a month with a partner.", tools, picked: false };
+  const html = render(createElement(PickStep, {
+    ideas: [webinars, { ...webinars, id: "tutorials", name: "Product Tutorials" }], pick: webinars, chosen: "webinars", done: false, later: true,
+    revising: false, onChoose: noop,
+  }));
+  assert.match(text(html), /Partner Webinars One webinar a month with a partner\. Works with .*Zoom .*Slack .*Notion \+2 more/);
+  assert.doesNotMatch(text(html), /Airtable/);
+  assert.match(text(html), /Product Tutorials Records short tutorials of your real product and writes a guide for each\. Works with YouTube$/);
+  assert.doesNotMatch(html, /title=/, "nothing of a card waits behind a hover hint");
+});
+
 test("the row under a step leads back to the one before it, which the plan has none of", () => {
   const foot = (props: ComponentProps<typeof StepFoot>) => text(render(createElement(StepFoot, props)));
   assert.deepEqual(guideSteps.map((step) => foot({ step, back: { press: noop }, next: { label: "Continue", press: noop } })), [

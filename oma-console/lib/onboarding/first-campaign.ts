@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import type { HarborTone } from "@/components/design-system";
 import { agentLabel } from "@/lib/campaigns/campaign-agents";
+import type { CampaignApp } from "./campaign-basics";
 import type { CampaignSetup } from "./onboarding-progress";
 import type { SetupAnswers, SetupQuestion } from "./setup-questions";
 import { readSavedPlanFlow, type PlanFlow } from "@/lib/campaigns/plan-flow";
@@ -92,8 +93,8 @@ type Saved = {
   installationState?: string; lifecycleState?: string; questions?: SetupQuestion[]; answers?: SetupAnswers;
 };
 
-/** A campaign of the plan: one to pick, or one that was. */
-export type Idea = { id: string; name: string; description: string; tone?: HarborTone; notice?: string; picked: boolean };
+/** A campaign of the plan: one to pick, or one that was. `tools`: what its own plan names, once that is written. */
+export type Idea = { id: string; name: string; description: string; tone?: HarborTone; notice?: string; tools?: CampaignApp[]; picked: boolean };
 
 export type TeamMember = { id: string; role: string; does: string };
 
@@ -119,14 +120,16 @@ export type GuidedCampaign = {
 
 /** The plan's campaigns in its order: the first one nobody picked yet is what OMA suggests. */
 export function planIdeas(
-  campaigns: Pick<Saved, "id" | "name" | "description" | "tone" | "notice" | "installationState">[], campaignIds: string[], setup: CampaignSetup[],
+  campaigns: Pick<Saved, "id" | "name" | "description" | "tone" | "notice" | "installationState" | "requiredIntegrations">[], campaignIds: string[],
+  setup: CampaignSetup[],
 ): Idea[] {
   return campaignIds.flatMap((id) => {
     const campaign = campaigns.find((item) => item.id === id);
     if (!campaign) return [];
-    const { name, description, tone, notice, installationState } = campaign;
+    const { name, description, tone, notice, installationState, requiredIntegrations = [] } = campaign;
+    const tools = requiredIntegrations.map((tool) => ({ id: tool.id, name: tool.name, composio: tool.slug }));
     const picked = installationState === "installed" || setup.some(({ campaignId }) => campaignId === id);
-    return [{ id, name, description, ...(tone ? { tone } : {}), ...(notice ? { notice } : {}), picked }];
+    return [{ id, name, description, ...(tone ? { tone } : {}), ...(notice ? { notice } : {}), ...(tools.length ? { tools } : {}), picked }];
   });
 }
 

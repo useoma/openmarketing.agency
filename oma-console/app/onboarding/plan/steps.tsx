@@ -11,10 +11,12 @@ import { useId, useSyncExternalStore, type CSSProperties } from "react";
 
 import { agents as mascots, Cushion, HarborWord, type AgentName } from "@/components/design-system";
 import { PlanWindow, type PlanDrawing } from "@/components/campaigns/plan/plan-graph";
+import { ToolLogo } from "@/components/campaigns/tool-logo";
 import { useCampaignFeed } from "@/components/campaigns/use-campaign-feed";
 import { agentLabel } from "@/lib/campaigns/campaign-agents";
 import { flowAgents } from "@/lib/campaigns/campaign-plan";
 import { campaignTone } from "@/lib/campaigns/campaign-tone";
+import { campaignBasics } from "@/lib/onboarding/campaign-basics";
 import { guideSteps, type GuidedCampaign, type GuideStep, type Idea } from "@/lib/onboarding/first-campaign";
 import { runningTurns } from "@/lib/onboarding/running-turns";
 import type { CampaignProgressSnapshot } from "@/lib/server/campaigns/campaign-progress";
@@ -128,11 +130,16 @@ export function PickStep({ ideas, pick, chosen, done, later, revising, onChoose 
   );
 }
 
+/** How many of its apps a card names; the rest are counted. */
+const appsNamed = 3;
+
+/** A campaign to pick: what it does and the apps it works with, so nobody has to know its play to choose. */
 function IdeaCard({ idea, name, mine, chosen, onChoose }: {
   idea: Idea; name: string; mine: boolean; chosen: boolean; onChoose: () => void;
 }) {
   const word = campaignWord(idea.name, idea.description);
   const tone = campaignTone(idea);
+  const { does, apps } = campaignBasics(idea);
   return (
     <label className="fc-idea" data-tint={tone}>
       <input type="radio" name={name} checked={chosen} onChange={onChoose} />
@@ -143,7 +150,14 @@ function IdeaCard({ idea, name, mine, chosen, onChoose }: {
       </span>
       <span className="fc-idea-body">
         <strong>{idea.name}</strong>
-        {idea.description && <span title={idea.description}>{idea.description}</span>}
+        {does && <span className="fc-idea-does">{does}</span>}
+        {apps.length > 0 && (
+          <span className="fc-idea-apps">
+            <span className="sr-only">Works with</span>
+            {apps.slice(0, appsNamed).map((each) => <span key={each.id}><ToolLogo row={each} letterClass="fc-idea-letter" />{each.name}</span>)}
+            {apps.length > appsNamed && <span>+{apps.length - appsNamed} more</span>}
+          </span>
+        )}
       </span>
     </label>
   );
