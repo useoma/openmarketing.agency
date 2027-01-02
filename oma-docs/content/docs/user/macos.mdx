@@ -10,6 +10,7 @@ OMA runs on macOS on Apple silicon (arm64) and Intel (amd64). The install steps 
 - The Agent runs as a normal macOS process, under your account. It is not inside Docker. Agent profiles are not OS sandboxes. While the optional [session sandbox](/docs/user/session-sandbox) is on, agents' commands run in Linux containers instead.
 - The Console runs in a Linux container inside your Docker VM, with your account's user and group IDs.
 - The Console reaches the Agent on your Mac through `host.docker.internal`.
+- On an Intel Mac, OMA comes without its CAPTCHA solver. Its agents still try a CAPTCHA in their browser, and ask you when they can't clear it.
 - The Console reads its private files from the project folder through a bind mount, so the Docker VM must be able to see that folder.
 
 ## Requirements

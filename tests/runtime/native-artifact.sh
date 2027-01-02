@@ -87,7 +87,7 @@ def validate_payload(root, target, local):
         require((root / "camofox-plugin/oma-captcha" / name).is_file(), f"missing browser add-on file: {name}")
     validate_tools(repo, relative_path(root, runtime["toolsDir"]),
                    relative_path(root, runtime["storePython"]), target)
-    return runtime
+    return {**runtime, "target": target}
 
 
 PROBE = """
@@ -130,6 +130,9 @@ def smoke(root, scratch, runtime, local):
     subprocess.run([python, "-I", "-B", "-c", PROBE, str(root / runtime["sitePackages"]),
                     str(root / runtime["repoDir"]), "local" if local else "release"],
                    cwd=scratch, env=env, check=True, timeout=60)
+    if runtime["target"] == "darwin-x64":  # its libraries have no build for an Intel Mac, and half a solver would be worse than none
+        require(not (root / "captcha").exists(), "an Intel Mac's archive has parts of the CAPTCHA solver")
+        return
     # The CAPTCHA solver loads its libraries from the payload alone. It has no browser here, so its exit code says no.
     solver = subprocess.run([root / "captcha/bin/oma-captcha", "doctor"], cwd=scratch, env=env, capture_output=True,
                             text=True, timeout=180)

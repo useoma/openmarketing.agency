@@ -88,20 +88,26 @@ for name in index.js handover.js plugin.json enable.cjs; do
 done
 # OMA's CAPTCHA solver, so that an installed OMA tries a site's check itself before it asks its owner. It runs on the
 # payload's Python with packages of its own: its OCR and image libraries stay out of the agent's.
-solver=$stage/payload/captcha
-runtime() { python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["runtime"][sys.argv[2]])' "$stage/payload/manifest.json" "$1"; }
-python=$stage/payload/$(runtime storePython)
-uv=$(printf '%s' "$stage/payload/$(runtime toolsDir)"/uv-*/uv)
-packages() {
-  env -u PYTHONPATH -u PYTHONHOME -u VIRTUAL_ENV -u UV_PROJECT_ENVIRONMENT UV_NO_CONFIG=1 UV_PYTHON_DOWNLOADS=never "$uv" "$@" >&2
-}
-mkdir -p "$solver/bin"
-packages export --quiet --project "$root/oma-captcha" --python "$python" --locked --no-dev --no-emit-project --output-file "$stage/solver.txt"
-packages pip install --quiet --python "$python" --target "$solver/lib" --link-mode copy --require-hashes --only-binary :all: \
-  --requirement "$stage/solver.txt"
-rm -rf "$solver/lib/bin" # the libraries' own commands, which name the Python of this build
-COPYFILE_DISABLE=1 tar -C "$root/oma-captcha/src" --exclude=__pycache__ -cf - oma_captcha | tar -C "$solver/lib" -xf -
-install -m 0755 "$root/oma-captcha/release-launcher.sh" "$solver/bin/oma-captcha"
+# An Intel Mac gets none: onnxruntime, which reads the letters, has no build for it on the release's Python. OMA then says that
+# the solver isn't installed, tries the check with its browser and asks the owner.
+if [[ $platform-$arch == darwin-amd64 ]]; then
+  printf 'No CAPTCHA solver in this archive: its libraries have no build for an Intel Mac.\n' >&2
+else
+  solver=$stage/payload/captcha
+  runtime() { python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["runtime"][sys.argv[2]])' "$stage/payload/manifest.json" "$1"; }
+  python=$stage/payload/$(runtime storePython)
+  uv=$(printf '%s' "$stage/payload/$(runtime toolsDir)"/uv-*/uv)
+  packages() {
+    env -u PYTHONPATH -u PYTHONHOME -u VIRTUAL_ENV -u UV_PROJECT_ENVIRONMENT UV_NO_CONFIG=1 UV_PYTHON_DOWNLOADS=never "$uv" "$@" >&2
+  }
+  mkdir -p "$solver/bin"
+  packages export --quiet --project "$root/oma-captcha" --python "$python" --locked --no-dev --no-emit-project --output-file "$stage/solver.txt"
+  packages pip install --quiet --python "$python" --target "$solver/lib" --link-mode copy --require-hashes --only-binary :all: \
+    --requirement "$stage/solver.txt"
+  rm -rf "$solver/lib/bin" # the libraries' own commands, which name the Python of this build
+  COPYFILE_DISABLE=1 tar -C "$root/oma-captcha/src" --exclude=__pycache__ -cf - oma_captcha | tar -C "$solver/lib" -xf -
+  install -m 0755 "$root/oma-captcha/release-launcher.sh" "$solver/bin/oma-captcha"
+fi
 printf '%s\n' "$provenance" > "$stage/payload/oma-source-revision"
 file=oma-agent-v${version}-${platform}-${arch}${suffix}.tar.gz
 # pigz writes standard gzip on every core; single-threaded gzip dominated release builds.
