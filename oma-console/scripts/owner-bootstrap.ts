@@ -77,7 +77,9 @@ async function resetPassword(): Promise<Reply> {
  * Hosted installs: give both built-in agents a model (and the default agent Composio) before the owner's first
  * visit, and skip the setup screen, once the model and Composio have taken their keys. Without that the setup stays open,
  * as it does for an owner. An owner who already finished setup keeps their own settings. With `hostKeys`,
- * the Console also stops asking the owner for keys, and the host can run this again to replace the keys it supplied.
+ * the Console also stops asking the owner for keys, and the host can run this again to replace the keys it supplied. Those
+ * are saved without a try: the owner can't put them right, so a model that is down for a minute, or an empty budget, must not
+ * keep them out of the Console. Onboarding still tries them when it starts.
  */
 async function configureAgents(): Promise<Reply> {
   const body = await readInput();
@@ -95,7 +97,7 @@ async function configureAgents(): Promise<Reply> {
   if (owner.done === 1 && !hosts) return models || !hostKeys ? "agents-kept" : "agents-failed";
   const revision = models?.revision;
   if (!revision) return "agents-failed";
-  const saved = await saveStandaloneModel({ ...settings, revision }, { requireKey: true, hostKeys, tryKeys: true });
+  const saved = await saveStandaloneModel({ ...settings, revision }, { requireKey: true, hostKeys, tryKeys: !hostKeys });
   if (saved.error) return saved.unconfirmed ? "agents-unconfirmed" : "agents-failed";
   if (hostKeys) recordHostKeys();
   getDb().prepare("UPDATE users SET agent_setup_complete = 1 WHERE id = ?").run(owner.id);

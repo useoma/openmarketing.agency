@@ -49,7 +49,10 @@ async function AgentSettings() {
       ? "OMA can’t see whether your agents’ safe space is on. Try again in a moment."
       : "Your agents’ safe space isn’t on, so they can’t run commands yet. Try again in a moment."} />}
     <StandaloneModelSettings models={records.standaloneModels} maintenance={maintenance?.enabled ?? null} hostKeys={hostKeys} known={known} />
-    {!desktop && <SandboxSettings status={sandbox} />}
+    {/* Where the host supplies the keys, its owner can't run the card's commands on the server either, unless they may switch it here. */}
+    {!desktop && (hostKeys && !sandbox.editable
+      ? sandbox.state === "unavailable" && <p className="ds-warn" role="status">Your agents can’t run commands right now, so research and campaigns can’t start. Your hosting service looks after this.</p>
+      : <SandboxSettings status={sandbox} />)}
   </>;
 }
 

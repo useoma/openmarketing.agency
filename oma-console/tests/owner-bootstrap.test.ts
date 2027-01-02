@@ -257,6 +257,10 @@ test("configure-agents records that the host supplies the keys only when asked t
     const settings = { ...workspace.selection, modelKey: "sk-fixture-virtual-key", hostKeys };
     reply(run(directory, "register", JSON.stringify(login)), "registered");
     reply(await runAsync(env, "configure-agents", JSON.stringify({ ...settings, hostKeys: "yes" })), "invalid-input");
+    // A host's keys are saved without a try: a model that is down for a minute doesn't keep the owner out.
+    workspace.state.problem = { code: "unchecked", message: "Not confirmed." };
+    reply(await runAsync(env, "configure-agents", JSON.stringify(settings)), hostKeys ? "agents-configured" : "agents-unconfirmed");
+    workspace.state.problem = null;
     reply(await runAsync(env, "configure-agents", JSON.stringify(settings)), "agents-configured");
     const db = new DatabaseSync(join(directory, "oma.sqlite"), { readOnly: true });
     try { assert.equal(db.prepare("SELECT COUNT(*) AS rows FROM host_keys").get()?.rows, hostKeys ? 1 : 0); }

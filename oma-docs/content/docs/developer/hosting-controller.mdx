@@ -64,7 +64,7 @@ This enrolls and then queues a detached worker (`oma _hosting-managed-apply`) th
 | `{"configured":true,"kept":false}` | Both agents got the model; the default agent got Composio. |
 | `{"configured":false,"kept":true}` | The owner already finished agent setup. Their settings were kept. |
 
-The command needs a registered owner. OMA asks the model and Composio whether they accept the keys, and without a yes from both it fails: the owner still gets the agent setup, and you can run it again. The Console side is `configure-agents` in [`oma-console/scripts/owner-bootstrap.ts`](https://github.com/useoma/openmarketing.agency/blob/main/oma-console/scripts/owner-bootstrap.ts). The owner can read these keys in the agents' settings, so use keys scoped to this installation.
+The command needs a registered owner. OMA asks the model and Composio whether they accept the keys, and without a yes from both it fails: the owner still gets the agent setup, and you can run it again. With `hostKeys` it saves them without asking, so an outage doesn't stop your setup, and the start of onboarding asks instead. The Console side is `configure-agents` in [`oma-console/scripts/owner-bootstrap.ts`](https://github.com/useoma/openmarketing.agency/blob/main/oma-console/scripts/owner-bootstrap.ts). The owner can read these keys in the agents' settings, so use keys scoped to this installation.
 
 ## HTTPS API the controller serves
 
