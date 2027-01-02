@@ -348,6 +348,12 @@ def test_four_actions_wait_for_the_owners_click(who, ran, asked, argv, words):
     assert len(ran) == 1
 
 
+def test_the_owner_is_asked_for_every_badge_limit_a_campaign_takes():
+    from hermes_cli.oma_campaigns.publications import MAX_BADGE_LIMIT
+
+    assert set(campaigns._MODE_OPTIONS["--badge-limit"]) == {str(most) for most in range(1, MAX_BADGE_LIMIT + 1)}
+
+
 def test_exactly_four_actions_need_a_click_and_each_has_its_sentence():
     waiting = {rule.words for rule in RULES if rule.approval}
     assert {words[-1] for words in waiting} == {"delete", "mode", "replies", "directory-browser"}
