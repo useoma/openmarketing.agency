@@ -640,7 +640,7 @@ def test_every_role_says_where_work_stands_and_writers_keep_what_the_site_hides_
         assert 'it "waits for your approval", never "opened", "posted" or "sent"' in soul
         assert "A pull request is open only once the publisher has recorded its link" in soul
         assert ("never undoes what the site keeps on purpose" in soul) == (role in ("orchestrator", "worker"))
-        assert ("start the change's title with that choice" in soul) == (role in ("orchestrator", "worker"))
+        assert ("start the change's title and `outcome` with that choice" in soul) == (role in ("orchestrator", "worker"))
 
 
 def test_resaving_ready_publication_in_yolo_auto_approves_and_assigns_latest_revision(bundle):
