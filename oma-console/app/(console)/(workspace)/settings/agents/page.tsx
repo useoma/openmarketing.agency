@@ -49,7 +49,8 @@ async function AgentSettings() {
       ? "OMA can’t see whether your agents’ safe space is on. Try again in a moment."
       : "Your agents’ safe space isn’t on, so they can’t run commands yet. Try again in a moment."} />}
     <StandaloneModelSettings models={records.standaloneModels} maintenance={maintenance?.enabled ?? null} hostKeys={hostKeys} known={known} />
-    {!desktop && <SandboxSettings status={sandbox} />}
+    {/* On a hosting service the card would only name commands for a server its owner can't reach, unless they may switch it. */}
+    {!desktop && (!hostKeys || sandbox.editable) && <SandboxSettings status={sandbox} />}
   </>;
 }
 
