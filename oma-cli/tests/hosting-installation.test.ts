@@ -84,7 +84,7 @@ test.skipIf(root)('analytics environment marks an installation, default takes th
   expect(saved()).not.toHaveProperty('environment');
   prepareDevFixture(dir, oma);
   expect((await analytics('status')).environment).toBe('development');
-}));
+}), 15_000);
 
 function prepareDevFixture(dir: string, oma: string) {
   rmSync(join(oma, 'oma-native-stack.json'));

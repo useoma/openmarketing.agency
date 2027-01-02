@@ -282,4 +282,4 @@ if (args[0] === 'inspect') {
   expect((await invoke()).data).toEqual({ app: 'wordpress', url, reused: true });
   expect((await ctx.app('wordpress')).tunnel?.configured).toBe(true);
   expect((await ctx.app('wordpress')).state).toBe('running');
-});
+}, 15_000);

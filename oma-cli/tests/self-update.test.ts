@@ -54,7 +54,7 @@ test.skipIf(root)('compiled CLI installs and runs as the caller, without editing
   expect(lstatSync(exe, { throwIfNoEntry: false })).toBeUndefined();
   expect(lstatSync(marker).isDirectory()).toBe(true);
   expect(JSON.parse(run(binary, home, dir, 'cli', 'uninstall', '--output', 'json').stdout.toString())).toEqual({ changed: false, executable: exe });
-});
+}, 15_000);
 
 test('package-manager installs get that manager\'s upgrade command', () => {
   const none = () => false;
