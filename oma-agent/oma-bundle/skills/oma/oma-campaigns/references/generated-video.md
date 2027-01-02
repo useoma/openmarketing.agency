@@ -181,7 +181,7 @@ Keep the file as it came. Then, in this order:
    - **Look at `words-1.jpg`, `words-2.jpg` and so on,** beside the film: each line in full size. Every letter is as in the script, easy to read, and nothing of it is on the product, a face or a hand. A `WARN` line names a moment to look at.
    - **The ending** comes up over the lower half of the film's last picture, for 1.8 seconds: the logo, the web address and `--line`. So the last shot ends with the face or the product in the upper half. When it can't, `--card 1` is a card of its own.
    - **The same film on another account** needs another ending and another cover, or both files are the same and OMA refuses the second post: `--card 2` or `--card 3`, with the same line.
-   - The small logo stands at the top right after the first second. `--watermark low` puts it lower, and `--watermark off` leaves it out when the owner doesn't want it. The ending stays. The logo comes from the record, else from the look. Without one as PNG, WebP or JPG in either, the name stands in letters: put the real logo there first, when there is one.
+   - The small logo stands at the top right after the first second, on a plate, so that it can be read on any picture. `--watermark low` puts it lower, and `--watermark off` leaves it out when the owner doesn't want it. The ending stays. The logo comes from the record, else from the look. Without one as PNG, WebP or JPG in either, the name stands in letters: put the real logo there first, when there is one.
 5. **The cover** is `cover.jpg` beside the film, from the second in `--cover`. Give each post a folder of its own.
 6. **Another ending of your own,** only when the trend needs it: `--end end.png@<second>` in place of `--brand`, see-through, with the real logo and the address. It takes no words.
 7. **[The first two seconds](#the-first-two-seconds).**
@@ -190,6 +190,7 @@ Keep the file as it came. Then, in this order:
 | What is wrong | Do this |
 |---|---|
 | One shot | Cut the shot out (`film.mp4@0-6 film.mp4@9-`) when the story still makes sense. Else make only that shot again, as one short job without sound, and lay it over the film: `--patch shot.mp4=6`. It covers the shot from its first frame to its last (`check_video.py film.mp4 --looks <folder>` prints the times of the cuts); look at both joins frame by frame, because one frame of the wrong shot shows as a flash. The film's voice and music go on |
+| Letters, numbers, words on screen, the small logo or the ending | Free, so always fix it and finish the film again: [Words and logo are always fixed](video-types.md#words-and-logo-are-always-fixed) |
 | The opening shot, twice | Another good shot of the film becomes the opening, or the idea gets another opening. **A still photo never opens a film** |
 | The film needs music, it is thin or stops, and the voice is right | Lay a licensed track under the film's own sound: `--under track.mp3`. `CREDITS.md` names it too |
 | A person who is seen speaking says something else, or words are missing | No other voice over a mouth that moves: [A paid take that fails](#a-paid-take-that-fails) |
@@ -348,7 +349,7 @@ Finishing a fal draft costs the full 1080p price on top of the draft. Higgsfield
 - Use the good seconds of a bad take before you pay for another, at their normal speed. Write the verdict and those seconds in the ledger.
 
 ## A paid take that fails
-A take was paid for, and the check finds a [hard fault](#money) in it. The owner expects the video they paid for. **Never swap it for another kind of video unasked:** no voice over cards in place of a person who speaks, no drawn or photo film in place of a filmed one. This also holds when the script, the go-ahead or an older plan names a fallback or says "no retake". Go down this list:
+A take was paid for, and the check finds a [hard fault](#money) in it. The owner expects the video they paid for. **Never swap it for another kind of video unasked:** no voice over cards in place of a person who speaks, no drawn or photo film in place of a filmed one. This also holds when the script, the go-ahead or an older plan names a fallback or says "no retake". Words and a logo that OMA laid on are not such a fault: [they are always fixed, for free](video-types.md#words-and-logo-are-always-fixed). For the rest, go down this list:
 
 1. **Mend it for free** when the fault is then gone and it stays the same video: [What is wrong](#checking-and-finishing-it). A wrong line may be cut out with its picture, or from the sound alone where a screen or a card covers the mouth, when the story still makes sense and the rest keeps in step.
 2. **Make it again** when the limits of the video and the month, its paid jobs and the account's balance hold the price. Don't ask: the limit is the owner's yes. Only the shot with the fault; the whole take only when the fault can't be mended or patched, such as the wrong words of a person who is seen speaking. Change what caused it first, such as a shorter line or a slower one.

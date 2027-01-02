@@ -2,7 +2,7 @@
 
 Usage:
   python3 -I check_video.py VIDEO.mp4 --format reel|short|youtube [--credits CREDITS.md] [--cover cover.jpg] [--json]
-  python3 -I check_video.py VIDEO.mp4 --looks FOLDER   # no check: pictures of every change of scene and of the closing
+  python3 -I check_video.py VIDEO.mp4 --looks FOLDER   # no check: pictures of every change of scene, of the closing, and of each scene in full size
 
 Prints one PASS or FAIL block per gate, with the time (m:ss.s) and the measured number of everything to fix.
 Exit 0: every gate passes. 1: a gate fails. 2: wrong usage, a missing tool or an unreadable file.
@@ -22,7 +22,7 @@ that hardly moves, a subject that keeps its place, a flash of empty frame), and 
 opening picture show in a youtube film (their limits are measured on vertical films).
 
 Flat colour counts as empty even when it is drawn on purpose, so a flat illustration can read as an empty frame.
-It cannot see taste or a word that something covers or cuts, and lively captions or a sticker over a still count as motion:
+It cannot see taste, wrong letters, a logo that is lost in the picture, or a word that something covers or cuts, and lively captions or a sticker over a still count as motion:
 look at the film as well, with --looks.
 
 How a zoomed still is seen: two moments of one shot are laid on each other with the best single zoom, pan, turn and
@@ -1079,6 +1079,7 @@ def check_layout(film, vertical):
 JOIN_FRAMES = 12  # pictures in the row of one change, every second frame of a film at 30 a second
 JOINS_A_SHEET = 6
 CLOSING_SECONDS = 3.0
+FULL_FROM = 0.5  # seconds a scene lasts, or more, to get a picture in full size
 
 
 def sheet(path, times, columns, height, out):
@@ -1093,7 +1094,7 @@ def sheet(path, times, columns, height, out):
 
 
 def save_looks(path, folder):
-    """Every change of scene frame by frame, and the closing: what two frames a second do not show."""
+    """Every change of scene frame by frame, the closing, and each scene in full size: what small frames do not show."""
     info = probe(path)
     film = watch(path, info)
     os.makedirs(folder, exist_ok=True)
@@ -1122,6 +1123,15 @@ def save_looks(path, folder):
     name = os.path.join(folder, "closing.jpg")
     sheet(path, [start + (info.seconds - start) * k / 16 for k in range(16)], 8, 480, name)
     print(f"{name}: {clock(start)}-{clock(info.seconds)}")
+    for old in os.listdir(folder):  # an earlier film can have had more scenes
+        if re.fullmatch(r"full-\d+\.jpg", old):
+            os.remove(os.path.join(folder, old))
+    ends = [0.0, *joins, info.seconds]
+    # late in each scene: its words have come in by then, and the next scene hasn't
+    times = [a + (b - a) * 0.7 for a, b in zip(ends, ends[1:]) if b - a >= FULL_FROM] or [info.seconds / 2]
+    for n, at in enumerate(times, 1):
+        sheet(path, [at], 1, info.height, os.path.join(folder, f"full-{n}.jpg"))
+    print(f"{os.path.join(folder, 'full-*.jpg')}: full size, at {', '.join(clock(t) for t in times)}")
 
 
 # --------------------------------------------------------------------------------------------- the report
@@ -1154,7 +1164,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("video")
     parser.add_argument("--format", choices=sorted(FORMATS))
-    parser.add_argument("--looks", metavar="FOLDER", help="write pictures of every change of scene and of the closing")
+    parser.add_argument("--looks", metavar="FOLDER", help="write pictures of every change of scene, of the closing, and of each scene in full size")
     parser.add_argument("--credits", help="default: CREDITS.md beside the video")
     parser.add_argument("--cover", help="the cover picture, checked for shape and content")
     parser.add_argument("--json", action="store_true")

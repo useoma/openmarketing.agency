@@ -9,7 +9,7 @@ Usage:
 
   PART     a film, or seconds of it: film.mp4, film.mp4@3-, film.mp4@0-9.5. Several follow each other, which cuts a wrong
            shot out or puts another opening in front: opening-b.mp4@0-3 film.mp4@3-
-  --brand  the brand record's folder. A small see-through logo stands at the top right after the first second, and the logo and the address close the
+  --brand  the brand record's folder. A small logo on a plate stands at the top right after the first second, and the logo and the address close the
            film. Both are made from the record.
   --look   the campaign's look folder, with its look.json: its letters, and its logo when the record has none
   --words  the words on screen, as a list: [{"text": "Dry *all* night", "from": 1, "to": 3.5, "look": "title"}]. The seconds are those of the finished

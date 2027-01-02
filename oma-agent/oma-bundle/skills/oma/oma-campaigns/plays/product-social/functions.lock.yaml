@@ -6,7 +6,7 @@
 # comment-reply answers in a founder's voice and
 # gives prices in public; weekly-review reads founder-posts metrics.
 play: product-social
-play_version: 29
+play_version: 30
 functions:
   product-video: 2            # the three kinds, and for every video the check, the licensed music and the pictures of all photos and clips
   story-video: 6              # stories for all three kinds, by the video tool or drawn in code, as often as the story mix says

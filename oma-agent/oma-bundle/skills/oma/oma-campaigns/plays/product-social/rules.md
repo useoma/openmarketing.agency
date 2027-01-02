@@ -367,9 +367,9 @@ Closing: <one line> + <the site>
 4. Make one video at a time. A FAIL line: change it and make it again, 3 rounds at most. Then block the card with the FAIL lines. Then check [the first two seconds](../../references/generated-video.md#the-first-two-seconds): something moves, the subject is clear, the opening is not much quieter than the rest, and the music, when there is any, goes on after it. A WARN line names a moment: look at it, then fix it or write on the card why it is right.
 5. Make the frame sheets from the finished file and look at each with `vision_analyze`:
    `ffmpeg -v error -y -i video.mp4 -vf "fps=2,scale=270:-2,tile=8x3" frames-%d.jpg`
-   Then make the joins and the closing with `check_video.py video.mp4 --looks <folder>`, and look at every row: [Looking at the joins](../../references/video-types.md#looking-at-the-joins).
+   Then make the joins, the closing and the full-size scenes with `check_video.py video.mp4 --looks <folder>`, and look at every row and every `full-*.jpg`: [Looking at the joins](../../references/video-types.md#looking-at-the-joins). Wrong letters or a logo that is hard to see: [fix it now, it is free](../../references/video-types.md#words-and-logo-are-always-fixed).
 6. Send it back to yourself when you see one of these: a still card that only zooms, a small subject in an empty frame, the wrong product, shape or colour, words or a subject cut off at the edge, two lines on top of each other, words on the product in a filmed shot, words that are hard to read or not in the script, an empty frame between two scenes, a moving edge that cuts a word.
-7. Put `video.mp4`, `cover.jpg`, `CREDITS.md`, the frame sheets, for a whole film the `words-*.jpg` with each line on screen in full size, `joins-*.jpg` and `closing.jpg` in one folder and publish it:
+7. Put `video.mp4`, `cover.jpg`, `CREDITS.md`, the frame sheets, for a whole film the `words-*.jpg` with each line on screen in full size, `joins-*.jpg`, `closing.jpg` and `full-*.jpg` in one folder and publish it:
    `hermes --run-module hermes_cli.oma_workspace.previews publish <campaign> <name> <folder> --title "<title>" --entry video.mp4`
    A preview file can have up to 100 MB. The post uses this full-quality file. Never make a smaller copy.
 8. On the card, write: the transcript of the voice, the preview's name and version, the PASS lines, each WARN line with its answer, the function and the trend, the opening scene and picture, the track id, the credit line word for word or "none", the folder with the frame sheets, and the path of every original file the video shows.
@@ -385,10 +385,10 @@ Closing: <one line> + <the site>
 ### 3. The post
 **A still:** the writer looks at each file beside the photos it shows and the post's entry, then saves it. A wrong product, word or page goes back to card 3.
 
-**A video:** the writer did not make the video, so the writer looks at it as a stranger would. Open every frame sheet, every `joins-*.jpg`, `closing.jpg`, `cover.jpg` and the original files named on the card. Save the post only when all six are true; else send card 3 back with the seconds and the change.
+**A video:** the writer did not make the video, so the writer looks at it as a stranger would. Open every frame sheet, every `joins-*.jpg` and `full-*.jpg`, `closing.jpg`, `cover.jpg` and the original files named on the card. Save the post only when all six are true; else send card 3 back with the seconds and the change.
 1. The card has the PASS lines, and an answer to each WARN line.
 2. The words in the frames are the script's words.
-3. The seven points of [the check by somebody else](../../references/video-types.md#the-check-by-somebody-else) pass, side by side with the originals.
+3. The eight points of [the check by somebody else](../../references/video-types.md#the-check-by-somebody-else) pass, side by side with the originals.
 4. Nothing in it breaks "The facts" or "Non-negotiables".
 5. `CREDITS.md` names the music, or says why there is none. Music that the trend doesn't have, or a track that would fit any other video as well: back to card 3, unless the owner asked for it. If it has a line that must be in the caption, that line is in the caption or description, word for word.
 6. **It looks like its trend.** Open `whole.jpg` of the trend beside our frame sheets, and write one line for each: the main picture, the words on screen, the pace and length, the opening and the ending, and the order in which it is told. A difference that `Looks like:` or `Told like:` doesn't name is a fail, also when a failed take is the reason, unless the owner chose it on the card. "The same topic" or "also a list" is not the same kind of video. A video made without a trend skips this.

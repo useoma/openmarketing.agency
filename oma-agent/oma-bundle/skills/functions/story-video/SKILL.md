@@ -74,9 +74,9 @@ In the `product-social` play, the writer does steps 1 and 2 and the video maker 
    - Copy it to `video.mp4`, and write `CREDITS.md` with `node scripts/sfx.mjs credits`. Take the cover from the film, at a second with a large face and short words: `ffmpeg -v error -y -ss <second> -i video.mp4 -frames:v 1 -q:v 2 cover.jpg`.
    - `check_video.py video.mp4 --format reel|short --credits CREDITS.md --cover cover.jpg`, in the scripts of `product-video`. For a FAIL, change the film.
    - With a voice in a film drawn in code: `python3 -I <this skill>/scripts/voice.py check video.mp4 <film folder>`. It fails a line that the music or an effect covers.
-   - Make the frame sheets, and the joins and the closing with `check_video.py video.mp4 --looks <folder>`. Look at every row ([looking at the joins](../../oma/oma-campaigns/references/video-types.md#looking-at-the-joins)).
+   - Make the frame sheets, and the joins and the closing with `check_video.py video.mp4 --looks <folder>`. Look at every row and every `full-*.jpg` ([looking at the joins](../../oma/oma-campaigns/references/video-types.md#looking-at-the-joins)). Wrong letters or a logo that is hard to see: [fix it, it is free](../../oma/oma-campaigns/references/video-types.md#words-and-logo-are-always-fixed).
    - Watch it as a stranger, on the frame sheets without the script: who is it about, what do they want, what helped? When one answer is missing, change the pictures, not the words.
-9. **Hand over** `video.mp4`, `cover.jpg`, `CREDITS.md`, the character sheet, the frame sheets, `joins-*.jpg`, `closing.jpg` and the path of every original file the film shows. This function does not post.
+9. **Hand over** `video.mp4`, `cover.jpg`, `CREDITS.md`, the character sheet, the frame sheets, `joins-*.jpg`, `full-*.jpg`, `closing.jpg` and the path of every original file the film shows. This function does not post.
 
 ## Movement
 - **Eyes first.** The character looks, then moves, then the words come.

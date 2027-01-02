@@ -118,6 +118,7 @@ Its rule against generated pictures doesn't count for approved takes. Keep the o
 |---|---|
 | Is the product the real one in shape, length, folds, colour, label and logo, in every shot? | The sheets beside the photos |
 | Can every line be read, and is none of it on the product? | A full-size frame of each line |
+| Are the letters well formed, and can the small logo be read in every scene? If not, [fix it, it is free](../../oma/oma-campaigns/references/video-types.md#words-and-logo-are-always-fixed) | Every `full-*.jpg` |
 | With anything generated that looks real: is the channel's AI setting on, or for Instagram the file marked with `mark_ai.py`? | The post, the card |
 | Is every spoken and written claim in the record? | The script beside the facts |
 | Is nobody a customer, a colleague or an expert, and does nobody give a result as their own? | Every spoken line, the words on screen, the caption |
@@ -125,7 +126,7 @@ Its rule against generated pictures doesn't count for approved takes. Keep the o
 | Has every real person said yes, in writing? | The material list |
 
 ## Hand over
-For each opening: `video.mp4`, `cover.jpg`, `frames-*.jpg`, a full-size frame of each line on screen, `joins-*.jpg`, `closing.jpg` and the lines of the check. Once for the film: `CREDITS.md` (the music, every generated take with its model, "The presenter is made with AI"), the ledger, the paths of the real photos and clips it shows, what differs between the openings, and whether the AI setting has to be on.
+For each opening: `video.mp4`, `cover.jpg`, `frames-*.jpg`, a full-size frame of each line on screen, `joins-*.jpg`, `full-*.jpg`, `closing.jpg` and the lines of the check. Once for the film: `CREDITS.md` (the music, every generated take with its model, "The presenter is made with AI"), the ledger, the paths of the real photos and clips it shows, what differs between the openings, and whether the AI setting has to be on.
 
 ## When there is no take
 No connection, no budget left, or a second failed take: use the brand's clips and photos, with a clip as the opening, and change the beat, not the truth. With fewer than 2 good clips left, give the slot to `product-video`. [When it does not work](../../oma/oma-campaigns/references/generated-video.md#when-it-does-not-work) has the rest.
