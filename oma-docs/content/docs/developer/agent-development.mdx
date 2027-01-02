@@ -166,7 +166,7 @@ From `oma-agent/AGENTS.md` and the root `AGENTS.md`. Read both in full.
 How it fits:
 
 - Agents call it through `hermes --run-module hermes_cli.oma_campaigns captcha solve --url <site>`.
-- An installed release brings it along in the `captcha/` folder of its Agent archive, with its own packages on the release's Python. `oma/build-native-agent.sh` builds that folder from `uv.lock`, so nothing is downloaded when OMA is installed.
+- An installed release brings it along in the `captcha/` folder of its Agent archive, with its own packages on the release's Python. `oma/build-native-agent.sh` builds that folder from `uv.lock`, so nothing is downloaded when OMA is installed. The archive for Intel Macs has no solver, because `onnxruntime` has no build for them: agents there clear checks without it.
 - In a checkout, `make dev-install` builds its environment in `.oma/captcha-venv`. The solver is optional: if it can't be prepared, setup prints a warning and agents clear checks without it.
 - A Camofox plugin in `camofox-plugin/oma-captcha/` runs inside the browser server so the solver can reach cross-origin frames. It also puts the code of a box the owner ticked in their own browser into OMA's page. The CLI mounts it read-only into the Camofox container and sets `OMA_CAPTCHA_PLUGIN=1`. A checkout uses its own copy, and an installed release brings one in the Agent archive. It sits behind Camofox's API key.
 
