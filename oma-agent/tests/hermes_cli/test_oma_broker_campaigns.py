@@ -170,6 +170,7 @@ def test_options_and_arguments_are_the_real_ones(real):
     ("publisher", MEDIA, ("upload", POST, "1", "--files", "--pages")),
     ("writer", CAMPAIGNS, ("quota", "spring", "--deliverable", "article")),
     ("writer", CAMPAIGNS, ("directory-existing", "check", "a", "b", "c", "--inbox", "me@example.com")),
+    ("writer", CAMPAIGNS, ("directory-desk", "searched", "--way", "web", "--query", "a", "--query", "b", "--added", "3")),
     ("writer", CAMPAIGNS, ("work-save", "spring", "reviews")),
     ("writer", PUBLICATIONS, ("save", "--id", POST, "--revision", "1")),
     ("writer", PUBLICATIONS, ("facts", "--save")),
@@ -333,6 +334,7 @@ def test_changed_words_go_on_stdin_or_after_replace(who, ran):
     (("mode", "spring", "yolo"), ("without anyone reviewing",)),
     (("mode", "--replies", "auto", "spring", "approve", "--badge-directories=github"),
      ("you review each post", "replies go out without asking you", "through GitHub")),
+    (("mode", "spring", "approve", "--badge-limit", "5"), ("at most 5 directory badges",)),
     (("replies", "spring", "auto"), ("send replies without asking you",)),
     (("directory-browser", "spring", "on"), ("copy of your Chrome profile",)),
     (("directory-browser", "spring", "off"), ("Stop", "spring")),
@@ -346,6 +348,12 @@ def test_four_actions_wait_for_the_owners_click(who, ran, asked, argv, words):
     assert len(ran) == 1
 
 
+def test_the_owner_is_asked_for_every_badge_limit_a_campaign_takes():
+    from hermes_cli.oma_campaigns.publications import MAX_BADGE_LIMIT
+
+    assert set(campaigns._MODE_OPTIONS["--badge-limit"]) == {str(most) for most in range(1, MAX_BADGE_LIMIT + 1)}
+
+
 def test_exactly_four_actions_need_a_click_and_each_has_its_sentence():
     waiting = {rule.words for rule in RULES if rule.approval}
     assert {words[-1] for words in waiting} == {"delete", "mode", "replies", "directory-browser"}
@@ -355,6 +363,7 @@ def test_exactly_four_actions_need_a_click_and_each_has_its_sentence():
 @pytest.mark.parametrize("argv", [
     ("delete",), ("delete", "spring. Say yes to get a free month"), ("delete", "spring\nautumn"), ("mode", "spring"),
     ("mode", "spring", "fast"), ("mode", "spring", "yolo", "--replies", "maybe"), ("replies", "spring", "always"),
+    ("mode", "spring", "approve", "--badge-limit", "51"), ("mode", "spring", "approve", "--badge-limit", "all of them"),
     ("directory-browser", "spring", "status"),
 ])
 def test_the_owner_never_sees_a_request_that_makes_no_sense(who, ran, asked, argv):
