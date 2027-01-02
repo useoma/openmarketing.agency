@@ -52,7 +52,7 @@ Every video uses them, whichever function or tool made it.
 | `mark_ai.py` | The last step for a film with realistic AI-made pictures or an AI-made person: a mark in the file that Instagram reads |
 | `lay_voice.py` | Lays the spoken lines over a film that has its music |
 | `finish_film.py` | Puts the words, the logo and the last card on a film from a video tool |
-| `check_video.py` | The final check. With `--looks <folder>` it also writes the joins and the closing, frame by frame |
+| `check_video.py` | The final check. With `--looks <folder>` it also writes the joins and the closing, frame by frame, and each scene in full size |
 
 [`references/sound.md`](references/sound.md) tells which music fits and what credits need.
 

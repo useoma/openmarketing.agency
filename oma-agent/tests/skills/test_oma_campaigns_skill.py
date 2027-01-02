@@ -2185,7 +2185,7 @@ def test_a_video_needs_a_reason_to_watch_before_its_script_and_again_before_its_
     assert "video-types.md#worth-watching" in rules and "`ideas_compared_per_video`" in rules
     assert limits["ideas_compared_per_video"] == 3 and "**Compare three ideas for each video,**" in guide
     assert guide.index("## Worth watching") < guide.index("## Choosing how it is made")
-    assert "Send it back when one of the seven fails." in guide
+    assert "Send it back when one of the eight fails." in guide
 
 
 @pytest.mark.parametrize("play_id", ["product-social", "ugc"])

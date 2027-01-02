@@ -411,8 +411,36 @@ def test_the_small_logo_of_one_colour_is_white_and_one_with_more_keeps_them(tmp_
             logo.paste(colour, (left, 50, left + 90, 150))
         logo.save(work / "brand/logos/wordmark.png")
         mark = np.asarray(branding.watermark(brand.load(work / "brand"))).astype(int)
-        shown = mark[mark[..., 3] > 170][:, :3]
-        assert len(shown) and (shown.min() > 240) == (name == "one")
+        place = np.argwhere(mark[..., 3] > 0)
+        (top, left), (bottom, right) = place.min(0) + 16, place.max(0) - 15
+        shown = mark[top:bottom, left:right]
+        solid = shown[shown[..., 3] == 255][:, :3]
+        assert len(solid) and (solid.min() > 240) == (name == "one")
+
+
+@pytest.mark.parametrize("colours", [("#ffffff", "#ffffff"), ("#7a3be8", "#5146e5"), ("#f5b83d", "#ffe9a8"), ("#101010", "#303a50"), ("#101010", "#ffffff")])
+def test_the_small_logo_can_be_read_on_any_picture(tmp_path, colours):
+    """A violet logo was lost on a brown wall, and a white one on a white page."""
+    sys.path.insert(0, str(SCRIPT.parent))
+    try:
+        from sv import brand, branding
+    finally:
+        sys.path.remove(str(SCRIPT.parent))
+    _brand(tmp_path)
+    logo = Image.new("RGBA", (600, 200), (0, 0, 0, 0))
+    for number, colour in enumerate(colours):
+        logo.paste(colour, (100 + 250 * number, 50, 250 + 250 * number, 150))
+    logo.save(tmp_path / "brand/logos/wordmark.png")
+    mark = branding.watermark(brand.load(tmp_path / "brand"))
+    left, top, right, _ = mark.getbbox()
+    assert right <= 1080 - 48 and top == 250
+    solid = np.asarray(mark.getchannel("A")) == 255
+    for wall in ("#ffffff", "#85776b", "#7a5af8", "#101010"):
+        film = Image.new("RGBA", mark.size, wall)
+        film.alpha_composite(mark)
+        plate = "#%02x%02x%02x" % film.getpixel((left + 30, top + 5))[:3]
+        letters = ["#%02x%02x%02x" % tuple(p) for p in np.asarray(film)[solid][:, :3]]
+        assert letters and sum(brand.contrast(p, plate) >= 3 for p in letters) >= 0.9 * len(letters), (wall, plate)
 
 
 def test_the_ending_over_the_last_shot_stays_above_the_channels_caption_with_a_tall_logo(tmp_path):

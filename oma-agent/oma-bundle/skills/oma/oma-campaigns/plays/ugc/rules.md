@@ -214,12 +214,12 @@ Read each sentence once more as the presenter. Could only a customer say it? The
 3. **For each other account, make its own file:** another last card (`--brand <brand> --line "..." --card 2`, or `--card 3`: [how](../../references/generated-video.md#checking-and-finishing-it)) and cover, and another track when the film has a licensed one. OMA refuses a file that another post already uses (`references/social-publishing.md`, "One asset, one post").
 4. Put no "AI" label in the picture. Run `mark_ai.py` on the finished file, as the last step.
 5. Run the final check of `product-video`: `check_video.py <video> --format reel|short --credits CREDITS.md --cover cover.jpg`. TikTok uses `short`. A FAIL line: change it and cut again, 3 rounds at most, then block the card with the lines.
-6. Make the frame sheets, `--looks` for the joins and the closing, and look at each one beside the real photos.
-7. Publish `video.mp4`, `cover.jpg`, `CREDITS.md`, the frame sheets and `joins-*.jpg` as one campaign preview. On the card: the preview's name and version, the PASS lines, the track id, the credit line or "none", and the paths of the original photos.
+6. Make the frame sheets, `--looks` for the joins, the closing and the full-size scenes, and look at each one beside the real photos. Wrong letters or a logo that is hard to see: [fix it now, it is free](../../references/video-types.md#words-and-logo-are-always-fixed).
+7. Publish `video.mp4`, `cover.jpg`, `CREDITS.md`, the frame sheets, `joins-*.jpg` and `full-*.jpg` as one campaign preview. On the card: the preview's name and version, the PASS lines, the track id, the credit line or "none", and the paths of the original photos.
 
 ### 4. The post
-The writer did not cut the video, so the writer looks at it as a stranger would. Save it only when all of this is true; else send card 5 back with the seconds and the change, twice at most:
-1. The product has the shape, colour, parts and logo of the photos, in every frame sheet. The brand's small logo is on the film, and the last card has the real logo and the right address.
+The writer did not cut the video, so the writer looks at it as a stranger would. Save it only when all of this is true; else send card 5 back with the seconds and the change, twice at most (words and logo: three times):
+1. The product has the shape, colour, parts and logo of the photos, in every frame sheet. On every `full-*.jpg` the letters are well formed, and the brand's small logo can be read. The last card has the real logo and the right address.
 2. Nothing in the picture says "AI", and the post has the AI setting of its channel, or the file its mark.
 3. Nothing in it breaks "Honesty". Each word is in the script and in the brand's voice, each claim in the facts file.
 4. Hands, faces and mouths look right, and everything that proves something is a real clip or photo.

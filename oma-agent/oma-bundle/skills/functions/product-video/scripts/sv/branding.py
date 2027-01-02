@@ -1,10 +1,10 @@
-"""The brand on a finished film: a small see-through mark while it runs, and the ending with the logo and the address, over
+"""The brand on a finished film: a small mark on a plate while it runs, and the ending with the logo and the address, over
 the last shot or on a card of its own.
 
 Everything comes from the brand record (`config.yaml`): the logo, the colours, the headline font and the address. A logo of
 one tone is set in the card's own ink. A logo with colours keeps them and stands on the brand's light or dark ground.
 """
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageColor, ImageDraw, ImageFont
 
 from . import brand as brands
 
@@ -12,7 +12,9 @@ W, H = 1080, 1920
 MARK_W, MARK_H = 170, 84  # the largest the mark may be
 MARK_X, MARK_Y = 48, 250  # from the right and from the top: under the channels' own bar, away from their buttons
 MARK_LOW = 384  # from the top, for a film with words in its upper part
-MARK_SHOWS = 0.72  # how solid the mark is
+MARK_PAD = 16  # the plate around the mark
+MARK_PLATE = 235  # of 255: how solid the plate is
+MIDDLE = "#767676"  # black and white can both be read on it: for a logo that has both
 CARD_W, CARD_H = 640, 420  # the largest the logo may be on the card
 COLOURED = 0.18  # a logo whose colours are richer than this keeps them
 GAP = 84  # between the logo, the address and the line
@@ -91,18 +93,35 @@ def within(pic, width, height):
 
 
 def watermark(brand, low=False):
-    """A see-through picture of the film's size with the small mark in it, to be laid over every frame."""
+    """A see-through picture of the film's size with the small mark in it, to be laid over every frame.
+
+    The mark stands on a plate of its own: one film has white pages, brown walls and dark rooms, and no colour of a logo can
+    be seen on all of them. A logo of one colour is white on the brand's ink. One with more keeps its colours, on the
+    brand's paper or ink, whichever it is clearer on. One with its own ground needs no plate."""
     pic, _ = logo_of(brand)
-    small = within(inked(pic, "#ffffff") if tone(pic) == "one" or one_colour(pic) else pic, MARK_W, MARK_H)
-    x, y = W - MARK_X - small.width, MARK_LOW if low else MARK_Y
-    shade = Image.new("L", (W, H), 0)
-    shade.paste(small.getchannel("A"), (x, y))
-    shade = shade.filter(ImageFilter.GaussianBlur(7)).point(lambda v: min(150, round(v * 1.1)))
     out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    out.putalpha(shade)  # a soft shadow, so that a white mark is seen on a white wall
-    out.alpha_composite(small, (x, y))
-    out.putalpha(out.getchannel("A").point(lambda v: round(v * MARK_SHOWS)))
+    top = MARK_LOW if low else MARK_Y
+    if tone(pic) == "tile":
+        small = within(pic, MARK_W, MARK_H)
+        out.alpha_composite(small, (W - MARK_X - small.width, top))
+        return out
+    plain = tone(pic) == "one" or one_colour(pic)
+    small = within(inked(pic, "#ffffff") if plain else pic, MARK_W, MARK_H)
+    plate = brand.ink if plain else max((brand.paper, brand.ink), key=lambda ground: clear_on(pic, ground))
+    if not plain and clear_on(pic, plate) < 3:  # a part of it is lost on both
+        plate = max((plate, MIDDLE), key=lambda ground: clear_on(pic, ground))
+    width, height = small.width + 2 * MARK_PAD, small.height + 2 * MARK_PAD
+    x = W - MARK_X - width
+    ImageDraw.Draw(out).rounded_rectangle((x, top, x + width - 1, top + height - 1), 18, fill=(*ImageColor.getrgb(plate), MARK_PLATE))
+    out.alpha_composite(small, (x + MARK_PAD, top + MARK_PAD))
     return out
+
+
+def clear_on(pic, ground):
+    """The contrast that nine in ten points of the logo have on this ground, or more."""
+    seen = [p for p in pic.resize((64, 64)).getdata() if p[3] > 160]
+    each = sorted(brands.contrast("#%02x%02x%02x" % p[:3], ground) for p in seen)
+    return each[len(each) // 10] if each else 0
 
 
 def grounded(brand, kind=1):

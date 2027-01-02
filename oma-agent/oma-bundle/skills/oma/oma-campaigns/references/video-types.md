@@ -117,6 +117,8 @@ The video maker runs `brand-look` once for the campaign, on the brand folder, an
 - `cinetic` and `story-video`: put the palette and the type set into the film's own settings before the first scene.
 - The scenes of `product-video`: set `"look"` in the storyboard to that folder.
 - Videos with a creator's look: the takes stay plain, as a phone films them. The words on screen, the label, the closing and the cover have the brand's look.
+- **The letters are the type set's,** at the weight it names, on every title, number and caption. `fonts` in `look.json` only records the brand's own: it is no choice, unless the set is `brand`. Then look at the font in full size first. Some change their shape at the heaviest weight and look stretched (Syne at 800): take a lighter one. In some the numbers stand at different heights: set `font-variant-numeric: lining-nums`.
+- **The logo can be read in every scene.** `finish_film.py` puts the small one on a plate of its own. In a film drawn in code, use the version of the logo that is made for the ground under it, or a plate.
 - The logo is small, while the film runs and in the closing, and never in the first second. The subject keeps its own colours.
 - `voice` in `look.json` is the brand's speaking voice, the same in every video: [Making the voice](#making-the-voice).
 
@@ -204,10 +206,11 @@ Two frames a second miss what happens between two scenes: a blank frame, a word 
 
 - `joins-*.jpg`: one row for each change of scene, frame by frame. The command prints the time of each row.
 - `closing.jpg`: the last 3 seconds.
+- `full-*.jpg`: each scene in full size, once its words have come in. Open each one alone: letters and logos can't be judged on a small sheet.
 
 The maker and the writer look at every row. Send it back when a frame is empty, when something covers or cuts a word that can be read, when a thing leaves before the next is there, or when the closing stands still or cannot be read in one go.
 
-### The seven points
+### The eight points
 The writer opens every sheet, the joins, the closing, the cover and the original files, and writes one line for each point:
 
 | Point | Passes when |
@@ -215,9 +218,20 @@ The writer opens every sheet, the joins, the closing, the cover and the original
 | True | What is shown matches the originals in shape, pattern, tint and colour. For `2d` and `3d`: a stranger knows it as the same thing. A generated picture has no wrong hands, letters or logos, and shows no product or screen that isn't the brand's. Every word matches the facts and the picture under it. |
 | The brand's | The look is the one in `look.json`. The words could stand beside the real lines in `brand-voice.md` ([The brand in the film](#the-brand-in-the-film)). |
 | Clear | Somebody who never heard of the brand gets the point without sound, in the first seconds. |
+| Letters and logo | On every `full-*.jpg`: the letters are those of the type set, in their normal shape, not stretched or squeezed. All numbers stand on one line and have one height. The logo is the real one and can be read at once, also the small one. |
 | Well made | Nothing is cut off, blurred, overlapping, tiny, empty or unreadable, also in the half second between two scenes. |
 | Alive | Things really change, and no two scenes feel the same. |
 | About something | Read only the spoken lines: they tell the story of the card, from its opening to its end. The transcript matches them, and every line can be heard over the music. |
 | Worth it | The film gives what the card's sentence promises ([Worth watching](#worth-watching)), and the three tests still get a yes from the frames alone. Name the second at which a stranger would leave. If there is one before the ending, it fails. |
 
-Send it back when one of the seven fails. "Correct, but dull" is a fail. Name the seconds and the change, most important first. After two rounds, give up the idea: take another type for the slot and note why in the post log.
+Send it back when one of the eight fails. "Correct, but dull" is a fail. Name the seconds and the change, most important first. After two rounds, give up the idea: take another type for the slot and note why in the post log. Words and logo have [three rounds of their own](#words-and-logo-are-always-fixed).
+
+### Words and logo are always fixed
+Wrong, ugly or misplaced letters, a typing mistake, uneven numbers, words that are hard to read or covered, and a logo that is wrong or can't be seen: OMA lays these on itself, so fixing them costs no credits. **Never save a video with one, never leave it as a note, and never ask the owner about it.**
+
+1. Find the cause and change it there: the font or weight in the film's code, the line in `words.json`, the logo or its ground. Then look for the same fault in every other scene, on the closing and on the cover.
+2. Make the film again from the takes that are there. No paid job.
+3. Run the check and `--looks` again, and look at every `full-*.jpg`. Three rounds at most, each with another cause or another way. Is it still there? Block the card with the second, what is wrong and what was tried. The video still isn't saved.
+4. The same fault in a video that waits for approval: make a new version of it and replace the one that waits.
+
+Words or a logo that a video tool drew into its own picture can't be changed this way. Cover them or cut them out when that is clean, else it is [a paid take that fails](generated-video.md#a-paid-take-that-fails).

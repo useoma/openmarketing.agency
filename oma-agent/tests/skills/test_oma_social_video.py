@@ -570,7 +570,12 @@ def test_looks_writes_every_change_of_scene_and_the_closing_without_a_verdict(fi
     run = _run(film, "--looks", folder)
     assert run.returncode == 0, run.stderr
     names = sorted(p.name for p in folder.iterdir())
-    assert names[0] == "closing.jpg" and names[1:] == [f"joins-{n}.jpg" for n in range(1, len(names))]  # no rows stay behind
+    full = [name for name in names if name.startswith("full-")]
+    joins = [name for name in names if name.startswith("joins-")]
+    assert sorted(["closing.jpg", *full, *joins]) == names and joins == [f"joins-{n}.jpg" for n in range(1, len(joins) + 1)]  # no rows stay behind
+    from PIL import Image
+    with Image.open(folder / full[0]) as one:
+        assert len(full) >= 5 and one.size == (1080, 1920), "letters and logos are judged in full size"
     rows = [int(m) * 60 + float(s) for line in run.stdout.splitlines() if "joins-" in line
             for m, s in re.findall(r"(\d+):(\d\d\.\d)", line)]
     for cut in (2, 4, 6, 8, 10):  # a row shows 0.4 s before its time and a third of a second after it
