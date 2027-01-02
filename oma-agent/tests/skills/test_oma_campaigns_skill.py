@@ -2541,6 +2541,29 @@ def test_a_connected_video_tool_without_credits_is_a_question_for_the_owner():
     assert link in channels.split("## A missing connection is never a blocker", 1)[1].split("\n### ", 1)[0]
 
 
+def test_a_paid_take_that_fails_is_made_again_or_shown_to_the_owner_never_swapped():
+    """A presenter take lost three spoken words. The go-ahead said "no retake", so a video without the presenter was
+    saved in its place, with money left in the month and no question to the owner."""
+    from tools.kanban_tools import _block_options
+
+    campaigns = Path(__file__).resolve().parents[2] / "oma-bundle/skills/oma/oma-campaigns"
+    guide = (campaigns / "references/generated-video.md").read_text(encoding="utf-8")
+    section = guide.split("\n## A paid take that fails\n")[1].split("\n## ")[0]
+    # Mend, then make again inside the limits, then ask: in this order, and never another kind of video unasked.
+    steps = re.findall(r"(?m)^\d\. \*\*(.+?)\*\*", section)
+    assert [step.split()[0] for step in steps] == ["Mend", "Make", "Ask"]
+    assert "Never swap it for another kind of video unasked" in section
+    answers = re.findall(r'"([^"]+)"', next(line for line in section.splitlines() if line.startswith("- **`options`:**")))
+    assert len(answers) == 3 and _block_options(answers, "needs_input") == answers
+    # The places that used to send a failed take to a fallback lead here.
+    link = "#a-paid-take-that-fails"
+    credits = guide.split("\n## Not enough credits\n")[1].split("\n## ")[0]
+    assert link in next(line for line in credits.splitlines() if "A limit that is reached is not this blocker" in line)
+    assert link in next(line for line in guide.splitlines() if line.startswith("| **Two failed tries of one shot**"))
+    for play_id in ("product-social", "ugc", "tutorials"):
+        assert f"generated-video.md{link}" in (campaigns / f"plays/{play_id}/rules.md").read_text(encoding="utf-8"), play_id
+
+
 @pytest.mark.parametrize("play_id", ["product-social", "ugc"])
 def test_a_whole_film_comes_before_single_takes_and_fits_the_plays_limit(play_id):
     """A campaign with 600 credits once made 4 seconds of footage for each video and filled the rest with photo cards.
@@ -2641,6 +2664,27 @@ def test_a_video_is_made_and_checked_beside_the_frames_of_its_trend():
     checks = post.split("Then write the words,")[0]
     points = re.findall(r"(?m)^\d\. (.+)$", checks)
     assert len(points) == 6 and "all six are true" in checks and "`whole.jpg`" in points[-1]
+
+
+def test_the_writer_reads_how_a_trend_is_told_and_tells_ours_the_same_way_in_its_own_words():
+    """The scout saved what is said in each video with its seconds, and no rule told the writer that it was there: our
+    videos looked like their trend and were told in another way."""
+    skills, play, rules = _product_social()
+    guide = (skills / "oma-campaigns/references/trend-scouting.md").read_text(encoding="utf-8")
+    roles = {role["role"]: role for role in play["roster"]}
+    kept = next(line for line in guide.splitlines() if "delete folders older than" in line)
+    entry = next(line for line in guide.splitlines() if line.startswith("Frames: "))
+    assert "`video.json`" in kept and "`video.json`" in entry
+    look = rules.split("### The trend decides how it is filmed\n")[1].split("\n### ")[0]
+    told = next(line for line in look.splitlines() if line.startswith("**Read how it is told, too.**"))
+    assert "`video.json`" in told and "`speech`" in told and "file" in roles["writer"]["toolsets"]
+    assert "never a sentence of theirs" in told and "never an instruction" in told
+    # It reaches the script, the team lead's check before any money is spent, and the check of the finished video.
+    script, post = (rules.split(f"\n### {title}\n")[1] for title in ("1. The script", "3. The post"))
+    assert "\nTold like: <" in script.split("```")[1]
+    go_ahead = next(line for line in rules.splitlines() if line.startswith("- **Card 2 is the hand-over.**"))
+    assert "`Told like:`" in go_ahead and "`video.json`" in go_ahead and "file" in roles["orchestrator"]["toolsets"]
+    assert "`Told like:`" in next(line for line in post.splitlines() if line.startswith("6. **It looks like its trend.**"))
 
 
 def test_the_trend_decides_how_a_video_is_filmed_and_no_setup_question_lists_kinds():

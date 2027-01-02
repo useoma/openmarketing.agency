@@ -31,7 +31,7 @@ With the `oma-video-research` skill, and only with it: load it with `skill_view`
 | Watch | 10 to 20 videos, up to 30 while [the list is short](#a-short-list) | as many as the level says, only ones that could go on the list |
 | Limit | `max_trend_usd_first_research` | `max_trend_usd_per_scan` |
 
-- **The folder:** `<your saves folder>/videos/<date>`. Keep `creators.txt` beside those folders, and delete folders older than 14 days, except for the `watch/<id>` folder of each video that still stands under "Use", "Saved" or "Watching". The team looks at its `whole.jpg` and `opening.jpg` when it makes ours, so those two pictures stay where `Frames:` says. Delete only the clip there.
+- **The folder:** `<your saves folder>/videos/<date>`. Keep `creators.txt` beside those folders, and delete folders older than 14 days, except for the `watch/<id>` folder of each video that still stands under "Use", "Saved" or "Watching". When the team makes ours, it looks at its `whole.jpg` and `opening.jpg` and reads in its `video.json` what is said, so those three files stay where `Frames:` says. Delete only the clip there.
 - **Write down what it cost** after each run: `hermes --run-module hermes_cli.oma_campaigns spend-record getanyapi <usd> --key <YYYY-MM-DD>-<HHMM>` (a colon in the key is refused). A scan that runs twice still has one limit.
 - **Run scripts as the skill writes them.** On a schedule, a heredoc or `python -c` is refused.
 - **Another campaign of this brand has a scout too:** read its list first ([below](#two-scouts-in-one-brand)).
@@ -82,7 +82,7 @@ Turn and ending: <one line each>
 Payoff: <what people stay for, and what has to be seen for it>
 Looks like: <what fills the picture most of the time (a face, real screens, cards, hands, a place), how its words look and when they change, how long it is>
 Filmed: <the camera (phone in the hand, fixed, mirror), the light, the places, how often it cuts, and whether a change happens in the picture or by a cut>
-Frames: <the folder of each video under "Seen", with its `whole.jpg` and `opening.jpg`>
+Frames: <the folder of each video under "Seen", with its `whole.jpg`, its `opening.jpg` and its `video.json`, which holds what is said, line by line with the seconds>
 For us: <our true thing>, function `<the team's function>`, material <names from the material list>, with the photo that shows all of it, made with <the scenes, the connected video tool, or a clip the owner films>
 Use by: <date, at most 14 days after it was found; it never moves>
 ## Saved
