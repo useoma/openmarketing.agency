@@ -288,6 +288,7 @@ _MODE_OPTIONS = {
     "--badge-directories": {"github": "OMA adds directory badges to your site through GitHub",
                             "owner": "you add directory badges to your site yourself",
                             "skip": "directories that want a badge are left out"},
+    "--badge-limit": {str(most): f"your site gets at most {most} directory badge{'s' if most > 1 else ''}" for most in range(1, 51)},
 }
 
 
@@ -476,7 +477,8 @@ def _directories() -> list[Rule]:
         _rule("launch-list", AGENTS, "List a campaign's launches", positionals=1, check=_campaign_left_out),
         _rule("directory-list", AGENTS, "List a campaign's directory listings", positionals=1, check=_campaign_left_out),
         _rule("directory-existing", TEAM, "Record where the product is already listed",
-              "--listed= --url= --inbox= --outcome= --reason= --detail= --links=", None, files=frozenset({"--links"})),
+              "--listed= --url= --inbox= --outcome= --reason= --detail= --place= --links=", None, files=frozenset({"--links"})),
+        _rule("directory-desk", TEAM, "Save a finished search for more directories", "--way= --query= --added=", 1),
         _rule("directory-submit", PUBLISHER, "Send an approved listing", positionals=2, check=publication),
         _rule("directory-status", TEAM, "Read how a listing goes", positionals=1, check=publication),
         _rule("launch-submit", PUBLISHER, "Book an approved launch", positionals=2, check=publication),

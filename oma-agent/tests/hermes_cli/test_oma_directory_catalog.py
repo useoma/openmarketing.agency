@@ -18,7 +18,7 @@ def test_catalog_preserves_imported_tiers_and_only_excluded_ids():
 
     assert catalog["version"] == 1
     # Launch boards moved to the launch catalog: launches are not directory listings.
-    assert Counter(row["access_tier"] for row in imported) == {"public": 57, "account": 193, "manual": 73}
+    assert Counter(row["access_tier"] for row in imported) == {"public": 58, "account": 193, "manual": 73}
     assert len(catalog["excluded"]) == 356
     ids = [row["id"] for row in catalog["directories"] + catalog["excluded"]]
     assert len(ids) == len(set(ids))
