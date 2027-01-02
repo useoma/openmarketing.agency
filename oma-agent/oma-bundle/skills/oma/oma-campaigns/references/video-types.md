@@ -224,14 +224,14 @@ The writer opens every sheet, the joins, the closing, the cover and the original
 | About something | Read only the spoken lines: they tell the story of the card, from its opening to its end. The transcript matches them, and every line can be heard over the music. |
 | Worth it | The film gives what the card's sentence promises ([Worth watching](#worth-watching)), and the three tests still get a yes from the frames alone. Name the second at which a stranger would leave. If there is one before the ending, it fails. |
 
-Send it back when one of the eight fails. "Correct, but dull" is a fail. Name the seconds and the change, most important first. After two rounds, give up the idea: take another type for the slot and note why in the post log. Words and logo don't count as a round.
+Send it back when one of the eight fails. "Correct, but dull" is a fail. Name the seconds and the change, most important first. After two rounds, give up the idea: take another type for the slot and note why in the post log. Words and logo have [three rounds of their own](#words-and-logo-are-always-fixed).
 
 ### Words and logo are always fixed
 Wrong, ugly or misplaced letters, a typing mistake, uneven numbers, words that are hard to read or covered, and a logo that is wrong or can't be seen: OMA lays these on itself, so fixing them costs no credits. **Never save a video with one, never leave it as a note, and never ask the owner about it.**
 
 1. Find the cause and change it there: the font or weight in the film's code, the line in `words.json`, the logo or its ground. Then look for the same fault in every other scene, on the closing and on the cover.
 2. Make the film again from the takes that are there. No paid job.
-3. Run the check and `--looks` again, and look at every `full-*.jpg`. Go on until the fault is gone.
+3. Run the check and `--looks` again, and look at every `full-*.jpg`. Three rounds at most, each with another cause or another way. Is it still there? Block the card with the second, what is wrong and what was tried. The video still isn't saved.
 4. The same fault in a video that waits for approval: make a new version of it and replace the one that waits.
 
 Words or a logo that a video tool drew into its own picture can't be changed this way. Cover them or cut them out when that is clean, else it is [a paid take that fails](generated-video.md#a-paid-take-that-fails).

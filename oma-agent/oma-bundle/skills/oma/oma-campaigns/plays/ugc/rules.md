@@ -218,7 +218,7 @@ Read each sentence once more as the presenter. Could only a customer say it? The
 7. Publish `video.mp4`, `cover.jpg`, `CREDITS.md`, the frame sheets, `joins-*.jpg` and `full-*.jpg` as one campaign preview. On the card: the preview's name and version, the PASS lines, the track id, the credit line or "none", and the paths of the original photos.
 
 ### 4. The post
-The writer did not cut the video, so the writer looks at it as a stranger would. Save it only when all of this is true; else send card 5 back with the seconds and the change, twice at most (words and logo: until they are right):
+The writer did not cut the video, so the writer looks at it as a stranger would. Save it only when all of this is true; else send card 5 back with the seconds and the change, twice at most (words and logo: three times):
 1. The product has the shape, colour, parts and logo of the photos, in every frame sheet. On every `full-*.jpg` the letters are well formed, and the brand's small logo can be read. The last card has the real logo and the right address.
 2. Nothing in the picture says "AI", and the post has the AI setting of its channel, or the file its mark.
 3. Nothing in it breaks "Honesty". Each word is in the script and in the brand's voice, each claim in the facts file.

@@ -1079,7 +1079,7 @@ def check_layout(film, vertical):
 JOIN_FRAMES = 12  # pictures in the row of one change, every second frame of a film at 30 a second
 JOINS_A_SHEET = 6
 CLOSING_SECONDS = 3.0
-FULL_FROM = 0.5  # seconds a scene lasts, or more, to get a picture in full size
+FULL_FROM = 0.1  # seconds between two changes: less is the edge of one change, not a scene to show in full size
 
 
 def sheet(path, times, columns, height, out):
@@ -1128,9 +1128,11 @@ def save_looks(path, folder):
             os.remove(os.path.join(folder, old))
     ends = [0.0, *joins, info.seconds]
     # late in each scene: its words have come in by then, and the next scene hasn't
-    times = [a + (b - a) * 0.7 for a, b in zip(ends, ends[1:]) if b - a >= FULL_FROM] or [info.seconds / 2]
-    for n, at in enumerate(times, 1):
-        sheet(path, [at], 1, info.height, os.path.join(folder, f"full-{n}.jpg"))
+    times = [a + (b - a) * 0.7 for a, b in zip(ends, ends[1:]) if b - a >= FULL_FROM]
+    picks = "+".join(f"eq(n\\,{min(round(t * info.fps), round(info.seconds * info.fps) - 1)})" for t in times)
+    subprocess.run([tool("ffmpeg"), "-v", "error", "-y", "-i", path, "-vf",
+                    f"select={picks},scale=out_color_matrix=bt601:out_range=pc,format=yuvj420p", "-fps_mode", "passthrough",
+                    "-q:v", "3", os.path.join(folder, "full-%d.jpg")], check=True, timeout=300)
     print(f"{os.path.join(folder, 'full-*.jpg')}: full size, at {', '.join(clock(t) for t in times)}")
 
 

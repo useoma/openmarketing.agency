@@ -418,7 +418,7 @@ def test_the_small_logo_of_one_colour_is_white_and_one_with_more_keeps_them(tmp_
         assert len(solid) and (solid.min() > 240) == (name == "one")
 
 
-@pytest.mark.parametrize("colours", [("#ffffff", "#ffffff"), ("#7a3be8", "#5146e5"), ("#f5b83d", "#ffe9a8"), ("#101010", "#303a50")])
+@pytest.mark.parametrize("colours", [("#ffffff", "#ffffff"), ("#7a3be8", "#5146e5"), ("#f5b83d", "#ffe9a8"), ("#101010", "#303a50"), ("#101010", "#ffffff")])
 def test_the_small_logo_can_be_read_on_any_picture(tmp_path, colours):
     """A violet logo was lost on a brown wall, and a white one on a white page."""
     sys.path.insert(0, str(SCRIPT.parent))

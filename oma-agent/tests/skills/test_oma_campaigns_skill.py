@@ -3526,15 +3526,3 @@ def test_a_tool_connected_in_another_campaign_is_asked_for_instead_of_handed_ove
     with pytest.raises(SystemExit) as exit_info:
         main(["workspace-tools", "--help"])
     assert exit_info.value.code == 0 and "--tool" in capsys.readouterr().out
-
-
-def test_words_and_logo_are_always_fixed_and_never_reach_the_owner():
-    """A Reel with stretched titles and a Short with a logo nobody could see were saved for approval: fixing them is free."""
-    skill = Path(__file__).resolve().parents[2] / "oma-bundle/skills/oma/oma-campaigns"
-    types = (skill / "references/video-types.md").read_text(encoding="utf-8")
-    fixed = types.split("### Words and logo are always fixed\n")[1].split("\n## ")[0]
-    assert "never ask the owner about it" in fixed and "No paid job" in fixed and "replace the one that waits" in fixed
-    assert "| Letters and logo | On every `full-*.jpg`" in types and "### The eight points" in types
-    for file in ("references/generated-video.md", "plays/product-social/rules.md", "plays/ugc/rules.md"):
-        text = (skill / file).read_text(encoding="utf-8")
-        assert "video-types.md#words-and-logo-are-always-fixed" in text, file

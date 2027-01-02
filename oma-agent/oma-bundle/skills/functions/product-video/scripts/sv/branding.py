@@ -14,6 +14,7 @@ MARK_X, MARK_Y = 48, 250  # from the right and from the top: under the channels'
 MARK_LOW = 384  # from the top, for a film with words in its upper part
 MARK_PAD = 16  # the plate around the mark
 MARK_PLATE = 235  # of 255: how solid the plate is
+MIDDLE = "#767676"  # black and white can both be read on it: for a logo that has both
 CARD_W, CARD_H = 640, 420  # the largest the logo may be on the card
 COLOURED = 0.18  # a logo whose colours are richer than this keeps them
 GAP = 84  # between the logo, the address and the line
@@ -107,6 +108,8 @@ def watermark(brand, low=False):
     plain = tone(pic) == "one" or one_colour(pic)
     small = within(inked(pic, "#ffffff") if plain else pic, MARK_W, MARK_H)
     plate = brand.ink if plain else max((brand.paper, brand.ink), key=lambda ground: clear_on(pic, ground))
+    if not plain and clear_on(pic, plate) < 3:  # a part of it is lost on both
+        plate = max((plate, MIDDLE), key=lambda ground: clear_on(pic, ground))
     width, height = small.width + 2 * MARK_PAD, small.height + 2 * MARK_PAD
     x = W - MARK_X - width
     ImageDraw.Draw(out).rounded_rectangle((x, top, x + width - 1, top + height - 1), 18, fill=(*ImageColor.getrgb(plate), MARK_PLATE))
