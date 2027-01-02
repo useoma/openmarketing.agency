@@ -73,7 +73,7 @@ Charged: 106 of 150 (example). The second try names the fault, "the hook drops o
 - **Tool:** `cinetic`, because there is a voice and clips follow each other. One project, with the opening in one constant, rendered three times.
 - **Sound:** each spoken line sits on the first frame of its beat, the music about 10 dB under it. The same track and the same start in all three.
 - **Captions:** the words on screen stand on the free wall above the plate, the spoken words in groups of 3 above the bottom fifth. In beat 4 both say the same, so they are shown once.
-- **Label:** none. Nobody presents, only hands and a voice. The AI setting is on, or the caption ends with "Made with AI."
+- **Label:** none. Nobody presents, only hands and a voice. The AI setting is on, or the file has its mark.
 
 ## The check
 | Check | What came out (example) |
@@ -91,4 +91,4 @@ Charged: 106 of 150 (example). The second try names the fault, "the hook drops o
 - The play decides the days, and its review names the opening that held people. The next film starts from that one.
 
 ## The same film with a presenter
-Beat 2 and the openings show the made-up presenter beside the plate, with the same lines and the label "AI presenter" from the first frame to the last. That is 4 new takes, one still and a new quote. Beats 3 to 6 stay as they are: the scale is still the owner's clip.
+Beat 2 and the openings show the made-up presenter beside the plate, with the same lines. That is 4 new takes, one still and a new quote. Beats 3 to 6 stay as they are: the scale is still the owner's clip.

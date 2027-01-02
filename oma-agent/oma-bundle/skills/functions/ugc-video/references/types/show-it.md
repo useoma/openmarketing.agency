@@ -37,7 +37,7 @@ Closing: Where would yours go? + racks.example
 
 - The action starts on the first frame. No hand that reaches for it first.
 - Right after the action comes the part that makes it possible.
-- As `presenter`: beats 1 and 2 are the presenter at the counter, the rest stays. The label runs through all of it.
+- As `presenter`: beats 1 and 2 are the presenter at the counter, the rest stays.
 
 ## Variations
 - **Open on the question:** "What is this?" over the flat rack, then it opens.

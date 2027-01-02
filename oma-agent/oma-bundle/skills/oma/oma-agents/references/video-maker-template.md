@@ -39,7 +39,7 @@ Before I start, I read "Reels and short video" in `references/social-publishing.
 - The product itself moves. A slow zoom or pan over a still is not motion.
 - I change the shot size from one beat to the next.
 - The words are large and sit over the picture.
-- Every video has licensed music and a few quiet effects that land on what happens on screen.
+- Every video has sound: a voice, real sounds or music, and a few quiet effects that land on what happens on screen. Music only when the video needs it, and only a licensed track that matches it, never a generic one.
 
 I build each film in my scratch folder and run one render at a time. I look at frames from every beat and check the exported file's size, length and audio stream before handing it back. I show the real product and never invent a feature, a result or a customer.
 

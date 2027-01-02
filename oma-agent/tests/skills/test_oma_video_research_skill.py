@@ -179,7 +179,7 @@ def test_watch_makes_pictures_of_a_tiktok(tool, tmp_path, capsys):
     assert result["watched"][0]["times"] == 40.0 and result["watched"][0]["seconds"] == 5.0
     assert all((folder / name).stat().st_size > 1000 for name in result["watched"][0]["pictures"])
     assert len(result["failed"]) == 1 and "nonsense" in result["failed"][0]
-    assert result["watched"][0]["speech"] == "nothing: the clip has no sound"
+    assert result["watched"][0]["speech"] == result["watched"][0]["sound"] == "nothing: the clip has no sound"
 
 
 @pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg")
@@ -212,7 +212,7 @@ def test_a_short_is_watched_from_youtubes_own_pictures(tool, tmp_path):
     web = FakeWeb(tool, {"shorts/newshort001": page, "channel/UCana/shorts": channel(30)}, {"L1/M0.jpg": b"sheet", "oar2.jpg": b"half"})
     item = tool.watch_short(web, "newshort001", tmp_path)
     assert item["pictures"] == {"whole-0.jpg": "small pictures, 3 in a row, one every 1 s", "moment-2.jpg": "large, at about half of the video"}
-    assert "no sound" in item["speech"] and "boards" not in item
+    assert "no sound" in item["speech"] and "no sound" in item["sound"] and "boards" not in item
 
 
 def test_the_specks_of_a_very_short_short_are_not_passed_off_as_pictures(tool, tmp_path):
@@ -323,7 +323,7 @@ def test_a_reel_takes_its_clip_link_from_its_creators_list_when_the_search_has_n
 def test_a_clip_that_cannot_be_opened_is_not_called_silent(tool, tmp_path):
     broken = tmp_path / "broken.mp4"
     broken.write_bytes(b"half a clip")
-    assert tool.speech([broken])[0].startswith("not read: ffmpeg")
+    assert all(answer.startswith("not read: ffmpeg") for answer in tool.heard([broken])[0])
 
 
 def test_a_wrong_reads_file_is_noticed_before_anything_is_read(tool, tmp_path):
@@ -527,3 +527,16 @@ def test_preview_pictures_in_an_unknown_form_leave_the_large_ones(tool, tmp_path
     monkeypatch.setattr(tool, "check_short", lambda web, video, views: {"id": video, "seconds": 9, "boards": boards})
     item = tool.watch_short(FakeWeb(tool, {}, {"oar2.jpg": b"picture"}), "abcdefghijk", tmp_path)
     assert list(item["pictures"]) == ["moment-2.jpg"]
+
+
+def test_watch_writes_down_what_is_said_and_whether_music_plays(tool, tmp_path, monkeypatch):
+    """A video of ours got music that its trend doesn't have: nothing in the trend's file said so."""
+    clip = tmp_path / "clip.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=180x320:d=2", "-f", "lavfi", "-i", "sine=d=2", "-pix_fmt", "yuv420p", str(clip)], check=True)
+    said, sound = {"language": "en", "lines": [[0.0, 2.0, "Hello."]]}, {"music": "none"}
+    answers = {tool.WHISPER: [said], tool.HEAR: [sound]}
+    monkeypatch.setattr(tool, "listen", lambda program, packages, sounds: answers[program])
+    assert tool.heard([clip]) == [(said, sound)]
+    monkeypatch.undo()
+    monkeypatch.setattr(tool.shutil, "which", lambda name: None if name == "uv" else name)
+    assert tool.listen(tool.HEAR, [], ["a.pcm"]) == ["not read: uv is not installed"]

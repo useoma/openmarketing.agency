@@ -19,11 +19,11 @@ Somebody films a small story or answers a question with a phone, and the product
 ## Two versions of one script
 | Version | On screen | Who speaks | Say that it is AI |
 |---|---|---|---|
-| `hands`, the default | Only hands and the product | A voice-over that tells the story ([how](../../oma/oma-campaigns/references/video-types.md#about-something-told-by-a-voice)) | The platform's AI setting, or "Made with AI." in the caption |
-| `presenter` | A person shows it and talks, for at most half of the film; the product fills the rest | The presenter, in one voice | The same, **and** the label "AI presenter", readable from the first frame to the last |
+| `hands`, the default | Only hands and the product | A voice-over that tells the story ([how](../../oma/oma-campaigns/references/video-types.md#about-something-told-by-a-voice)) | The platform's AI setting, or the mark in the file for Instagram |
+| `presenter` | A person shows it and talks, for at most half of the film; the product fills the rest | The presenter, in one voice | The same. No label in the picture |
 
 - **`hands` first.** Ads that open on a demonstration last longer than most, and nobody has found an AI presenter that lasted ([the numbers](references/takes.md#what-the-numbers-say)). Make `presenter` when the trend is a person who talks to the camera, and never when the owner doesn't want one.
-- **A real person wins.** When the owner, or a creator with a written yes, has filmed a clip, use it in place of a generated presenter (`Version: presenter, a real person`). It has no AI label. A creator who was paid or got the product free: the post says so.
+- **A real person wins.** When the owner, or a creator with a written yes, has filmed a clip, use it in place of a generated presenter (`Version: presenter, a real person`). Nothing says that it is AI. A creator who was paid or got the product free: the post says so.
 - Never put a generated voice or new words on a real person.
 
 ## Video types
@@ -61,7 +61,7 @@ Usually one. In a [test of openings](references/openings.md) one body has 2 or 3
 - **Something moves from the first frame, and the product is large and clear in it.** A still photo never takes the opening. When the opening shot fails twice, another good shot of the film becomes the opening, or the idea gets another opening.
 - Each opening is one shot of its own with its own first line, 5 words or fewer, and its own kind: `proof-first` (the product does its thing), `question` or `mistake`. A single one is `proof-first`, and a test always has one of these. A result in it is a real clip. No "Tired of...?".
 - The body has to pay off each opening, so its first line stands alone. An opening the body doesn't answer is bait: change it.
-- All openings run 3 seconds, the same to the frame, with the same cut into the body. From there the picture, words, voice, music and label are the same.
+- All openings run 3 seconds, the same to the frame, with the same cut into the body. From there the picture, words, voice and music are the same.
 - Each cut is a file of its own, `<planned id>-a`, `-b`, `-c`, with its own cover and its own check. The play says when each goes out, and what else changes for another account.
 - Finished files for [the owner's own ads](references/openings.md#files-for-the-owners-ads): only when they ask.
 
@@ -87,7 +87,7 @@ The role with a terminal never reads what strangers wrote, and uses connected ap
 ## The film
 - **Size and length:** 1080 × 1920, 12 to 60 seconds, as long as the story or the answer needs ([how long](../../oma/oma-campaigns/references/generated-video.md#how-long)), 4 to 8 beats. An answer with its proof and its limit, or three things, can take a minute: then up to 16 beats, and each one shows something new.
 - **One whole film is the default.** The tool makes the first opening and the body in one job, with voice, music and effects, from the whole script ([how](../../oma/oma-campaigns/references/generated-video.md#the-prompt-is-the-whole-script)). Each other opening is one short job with the same references and voice. The music starts with the first frame; in a test of openings it starts after the opening, so that every opening fits. One action and at most one spoken line in each shot, with the same character still and voice. The room and the light stay the same too, unless the trend changes them.
-- **The finish:** `finish_film.py` puts another opening in front, lays on the words on screen, each with its seconds, the real logo, the ending and the label, and keeps the tool's sound ([how](../../oma/oma-campaigns/references/generated-video.md#checking-and-finishing-it)). The tool draws [no logo, no words and no card](../../oma/oma-campaigns/references/generated-video.md#logo-words-and-card-go-on-in-the-finish). No photo cards between the shots, no rings or lines drawn on a still, no take slowed down.
+- **The finish:** `finish_film.py` puts another opening in front, lays on the words on screen, each with its seconds, the real logo and the ending, and keeps the tool's sound ([how](../../oma/oma-campaigns/references/generated-video.md#checking-and-finishing-it)). The tool draws [no logo, no words and no card](../../oma/oma-campaigns/references/generated-video.md#logo-words-and-card-go-on-in-the-finish). No photo cards between the shots, no rings or lines drawn on a still, no take slowed down.
 - **Single takes** only when the budget doesn't hold a whole film, even a shorter one: 4 to 8 seconds each, 2 to 4 of them, up to 6 in a film over 30 seconds, with real clips between them. Write on the card what the whole film would have cost.
 - **Change:** something new every 2 to 4 seconds. At least 4 different pictures, none for more than half of the film.
 
@@ -103,14 +103,13 @@ Its rule against generated pictures doesn't count for approved takes. Keep the o
 
 **With the scenes:** copy the storyboard for each opening and change only scene 1. It stays a `clip` with the same `seconds`. Name the track by its id, and a `set` for every scene, so that nothing else is picked anew.
 
-- **Words on screen** stand on the free area that the script names: plain ground above or beside the product, under the label. Never over the product, a face or a hand at work.
+- **Words on screen** stand on the free area that the script names: plain ground above or beside the product. Never over the product, a face or a hand at work.
 - **Captions** carry every spoken word, 2 to 4 words at a time, bold and white with a dark edge, just above the bottom fifth, or on the free area when the product is there. When the spoken line is the line on screen, show it once. In a whole film, `finish_film.py` sets both, the captions with `"look": "caption"`, and finds their place.
 - **When a voice starts and stops:** `ffmpeg -hide_banner -nostats -i take.mp4 -af silencedetect=noise=-35dB:d=0.25 -f null -`. Spread the caption's groups between the two times by their length.
-- **Label:** "AI presenter", 40 px or larger, on a plain dark plate, just below the top 12 % of the frame. The same place in every frame, also over photos, the closing and the cover.
-- **Sound:** a whole film keeps the voice, music and effects its tool made. When its music fades after the first shot, a licensed track goes under it (`--under`). A `hands` film from single takes gets its music in the edit, and its voice after it with `lay_voice.py` ([Making the voice](../../oma/oma-campaigns/references/video-types.md#making-the-voice)), once for each opening. The voice leads; the music sits about 10 dB under it. All openings on one account share one track. From a single take, use only the speech. Never a silent film.
+- **Sound:** a whole film keeps the voice, music and effects its tool made. When its music fades after the first shot, a licensed track goes under it (`--under`). A `hands` film from single takes gets the music it needs in the edit, and its voice after it with `lay_voice.py` ([Making the voice](../../oma/oma-campaigns/references/video-types.md#making-the-voice)), once for each opening. The voice leads; music, when there is any, sits about 10 dB under it. All openings on one account share one track. **Under a voice there is no music** unless the film [needs it](../product-video/references/sound.md#does-it-need-music): the prompt says "No music", `lay_voice.py` gets `--no-music`, and `CREDITS.md` says why. From a single take, use only the speech. Never a silent film.
 
 ## The check
-1. `check_video.py <video> --format reel --credits CREDITS.md --cover cover.jpg`, in the scripts of `product-video` (`short` for Shorts and TikTok), on every cut. For a FAIL, change the film and make it again. It cannot see a wrong product, a wrong hand or a missing label. Then look at [the first two seconds](../../oma/oma-campaigns/references/generated-video.md#the-first-two-seconds) of every cut: its picture, its level, and whether the music goes on after it.
+1. `check_video.py <video> --format reel --credits CREDITS.md --cover cover.jpg`, in the scripts of `product-video` (`short` for Shorts and TikTok), on every cut. For a FAIL, change the film and make it again. It cannot see a wrong product, or a wrong hand. Then look at [the first two seconds](../../oma/oma-campaigns/references/generated-video.md#the-first-two-seconds) of every cut: its picture, its level, and whether the music goes on after it.
 2. **The frame sheets, the joins and the closing** of every cut, frame by frame ([how](../../oma/oma-campaigns/references/video-types.md#the-check-by-somebody-else)).
 3. **Only the opening differs:** `ffmpeg -hide_banner -nostats -ss 4 -i a.mp4 -ss 4 -i b.mp4 -lavfi ssim -an -f null -`. `All` has to be 0.98 or higher. Lower: the body moved, so render it again.
 4. **The honesty check,** by the writer. Every answer is yes, or the film goes back:
@@ -119,7 +118,7 @@ Its rule against generated pictures doesn't count for approved takes. Keep the o
 |---|---|
 | Is the product the real one in shape, length, folds, colour, label and logo, in every shot? | The sheets beside the photos |
 | Can every line be read, and is none of it on the product? | A full-size frame of each line |
-| With a made-up presenter: is "AI presenter" readable in every frame, also the first and the last? | The sheets, `closing.jpg`, the cover |
+| With anything generated that looks real: is the channel's AI setting on, or for Instagram the file marked with `mark_ai.py`? | The post, the card |
 | Is every spoken and written claim in the record? | The script beside the facts |
 | Is nobody a customer, a colleague or an expert, and does nobody give a result as their own? | Every spoken line, the words on screen, the caption |
 | Is everything that proves something a real clip or photo? | The ledger beside the script |
@@ -140,7 +139,6 @@ No connection, no budget left, or a second failed take: use the brand's clips an
 - A perfect presenter, and a product with the wrong lid.
 - The face for fifteen seconds, and the product for two.
 - "I love this", because it sounded natural.
-- The label comes in after two seconds, or goes away over the photos.
 - Openings with another length or track on one account, so the numbers say nothing.
 - A generated "test".
 - A take is made again and again because it could be nicer.

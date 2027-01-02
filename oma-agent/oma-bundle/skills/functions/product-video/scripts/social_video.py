@@ -152,11 +152,13 @@ def staged(args, job):
     file = Path(args.storyboard).resolve()
     board, brand, photos = checked(file)
     home = film.tools()
-    print("Fetching the music ...")
     folder = film.cache() / "sound"
     folder.mkdir(exist_ok=True)
-    track = sound.fetch(film.cinetic(), folder, board.music, board.seconds, film.FPS)
-    made = film.plan(board, brand, photos, track.beat)
+    track = None
+    if board.music.lower() != "none":
+        print("Fetching the music ...")
+        track = sound.fetch(film.cinetic(), folder, board.music, board.seconds, film.FPS)
+    made = film.plan(board, brand, photos, track.beat if track else sound.NO_BEAT)
     site, plan = film.stage(home, made, brand, photos, job)
     for scene, drawn in zip(board.scenes, made["scenes"]):
         if scene.clip:
@@ -205,14 +207,22 @@ def make_command(args):
         cover = film.stills(home, site, plan, [cover_frame(first)], job / "cover")[0]
         film.render(home, site, plan, job / "silent.mp4")
         silent = film.small_enough(job / "silent.mp4", seconds, job)
-        level, peak = sound.mix(silent, out / "video.mp4", track, effects, found, folder, seconds)
-        print(f"Sound: {level:.1f} LUFS, peak {peak:.1f} dBTP, {len(effects)} effects, \"{track.about.get('title')}\" ({track.about['id']}).")
+        if track is None:
+            sound.effects_only(silent, out / "video.mp4", effects, found, folder, seconds)
+            print(f"Sound: {len(effects)} effects, no music.")
+        else:
+            level, peak = sound.mix(silent, out / "video.mp4", track, effects, found, folder, seconds)
+            print(f"Sound: {level:.1f} LUFS, peak {peak:.1f} dBTP, {len(effects)} effects, \"{track.about.get('title')}\" ({track.about['id']}).")
         shutil.copyfile(cover, out / "cover.jpg")
     shown = list(dict.fromkeys(brand.photos[n] for s in board.scenes for n in s.photos))
     (out / "CREDITS.md").write_text(sound.credits(track, effects, found, brand, shown, [(Path(c), film.clip_record(Path(c))) for c in dict.fromkeys(s.clip for s in board.scenes if s.clip)]), encoding="utf-8")
     if Path(args.storyboard).resolve() != out / "storyboard.json":
         shutil.copyfile(args.storyboard, out / "storyboard.json")
-    print(f"Made {out / 'video.mp4'}: {seconds:.1f} seconds, {(out / 'video.mp4').stat().st_size / film.MB:.1f} MB. Checking it ...")
+    print(f"Made {out / 'video.mp4'}: {seconds:.1f} seconds, {(out / 'video.mp4').stat().st_size / film.MB:.1f} MB.")
+    if track is None:
+        print("It has no voice yet: lay it with lay_voice.py --no-music, then run check_video.py on that film.")
+        return 0
+    print("Checking it ...")
     sys.stdout.flush()
     verdict = subprocess.run([sys.executable, "-I", str(HERE / "check_video.py"), str(out / "video.mp4"), "--format", board.format, "--credits", str(out / "CREDITS.md"),
                               "--cover", str(out / "cover.jpg")])

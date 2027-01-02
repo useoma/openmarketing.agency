@@ -44,10 +44,10 @@ def work(tmp_path):
     return tmp_path
 
 
-def _lay(work, one=1.0, two=5.0, film="film.mp4"):
+def _lay(work, one=1.0, two=5.0, film="film.mp4", *more):
     (work / "script.json").write_text(json.dumps({"lines": [{"id": "one", "text": "One.", "at": one}, {"id": "two", "text": "Two.", "at": two}]}),
                                       encoding="utf-8")
-    return subprocess.run([sys.executable, "-I", str(SCRIPT), str(work / film), str(work / "script.json"), str(work / "voice"), str(work / "out.mp4")],
+    return subprocess.run([sys.executable, "-I", str(SCRIPT), str(work / film), str(work / "script.json"), str(work / "voice"), str(work / "out.mp4"), *more],
                           check=False, capture_output=True, text=True, timeout=120)
 
 
@@ -106,6 +106,23 @@ def test_a_film_without_music_is_sent_back(work):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(work / "film.mp4"), "-an", "-c:v", "copy", str(work / "mute.mp4")], check=True)
     run = _lay(work, film="mute.mp4")
     assert run.returncode == 2 and "music first" in run.stderr
+
+
+@pytest.mark.parametrize("effects", [False, True])
+def test_a_film_that_needs_no_music_gets_only_its_voice_over_quiet_effects(work, effects):
+    """The owner's rule: music only when a film needs it. Such a film has a few effects, or no sound at all."""
+    sound = ["-f", "lavfi", "-i", "sine=frequency=330:sample_rate=48000:duration=8,volume='if(between(t,3.5,3.7),8,0)':eval=frame", "-map", "0:v", "-map", "1:a",
+             "-c:a", "aac"] if effects else ["-an"]
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(work / "film.mp4"), *sound, "-c:v", "copy", str(work / "plain.mp4")], check=True, timeout=60)
+    run = _lay(work, 1.0, 5.0, "plain.mp4", "--no-music")
+    assert run.returncode == 0, run.stderr
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(work / "out.mp4"), "-ac", "1", "-ar", str(RATE), "-f", "f32le", "-"], check=True,
+                         capture_output=True).stdout
+    made = np.frombuffer(raw, np.float32).astype(float)
+    voice = _band(made, 1.0, 2.5, 700)
+    assert voice > _band(made, 1.0, 2.5, 330) + 25  # nothing plays under the voice
+    heard = _band(made, 3.4, 3.8, 330)
+    assert voice - 30 < heard < voice if effects else heard < voice - 40
 
 
 def test_every_way_to_make_a_film_leads_to_this_command():

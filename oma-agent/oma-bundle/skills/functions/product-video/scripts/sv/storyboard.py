@@ -325,7 +325,7 @@ class Checker:
         fmt = FORMATS.get(name, VERTICAL)
         music = self.data.get("music")
         if not isinstance(music, str) or not music.strip():
-            self.wrong.append('There is no music. Set "music" to 2 or 3 mood words, like "warm acoustic relaxed", or to a track id from the music command.')
+            self.wrong.append('There is no music. Set "music" to 2 or 3 mood words, like "warm acoustic relaxed", to a track id from the music command, or to "none" when a voice will tell the film.')
             music = ""
         raw = self.data.get("scenes")
         if not isinstance(raw, list) or not raw:

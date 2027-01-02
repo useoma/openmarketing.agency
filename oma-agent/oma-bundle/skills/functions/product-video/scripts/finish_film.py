@@ -25,7 +25,7 @@ Usage:
            that second
   --watermark  high (the default); low, under words that stand at the top of the film; off, when the owner doesn't want it
   --end    in place of --brand: a see-through 1080 x 1920 PNG, shown over the film from that second to the end
-  --over   a see-through 1080 x 1920 PNG over the whole film and its card, such as the "AI presenter" label
+  --over   a see-through 1080 x 1920 PNG over the whole film and its card, such as a frame of the brand's own
   --patch  the picture of a shot that was made again, laid over the film from that second. The film's sound goes on.
   --track  a licensed track in place of all the film's sound, for a film whose own voice failed. lay_voice.py comes next.
   --under  a licensed track under the film's own sound, for a film whose voice is right and whose music is thin or stops

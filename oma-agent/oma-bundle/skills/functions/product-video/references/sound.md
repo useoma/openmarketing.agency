@@ -1,6 +1,7 @@
 # Sound for social videos
 
-Every Reel, Short and YouTube video ships with sound: a music bed, plus a few effects on things that visibly happen.
+Every Reel, Short and YouTube video ships with sound: a voice, the real sounds of what is seen, or music, plus a few effects
+on things that visibly happen. Music is there only when the video [needs it](#does-it-need-music).
 The post APIs can't add a platform's music, so the sound is in the MP4 before it is saved. The words on screen still
 carry the point for people who watch muted.
 
@@ -8,9 +9,35 @@ The tools and rules come from the `cinetic` skill. Load it with `skill_view`; be
 `references/sound-design.md` for which sounds to use and never use. This file covers only what social adds. Needs `node`
 and `ffmpeg`. Run everything in `terminal` from the video's own folder, so the files land in its `public/`.
 
+## Does it need music?
+
+What the owner asks for comes first. Else **the trend decides:** `sound` in its `video.json` says whether music plays in it
+(`music`), which kind (`kind`) and in which seconds (`when`).
+
+- **`none`:** ours has none. Only the voice, the real sounds and the effects that the trend has too.
+- **`throughout` or `in parts`:** ours has music of the same kind, in the same parts of the story, and as quiet under the voice.
+- **`not sure`, not read (as with every Short), or no trend:** none when somebody speaks, to the camera or over the pictures, or when
+  the real sound is the point. Music when nobody speaks and the cuts or the story need it.
+
+The writer says in the script which of these it is.
+
+**It has to match this video.** Before the search, write down the trend's `kind`, and from the script: how fast the cuts come, how much energy the
+story has and where it changes, which instruments belong to this subject and brand, and the moment the music has to hit. Take a
+track only when its genre, tags, `energy` and measured tempo agree with that, and write on the card why it is this one. A mood
+word in common is not a match.
+
+**No generic music:** nothing that would fit any other video as well, such as cheerful ukulele and claps, an uplifting corporate
+tune or a soft "background" bed, and never the first one on the list because it is there.
+
+**Nothing matches:** search once more with other words, then leave it out and let real sounds and effects carry the film. When
+it can't work without music, ask the owner for a track.
+
+Without music, `CREDITS.md` says why: `Music: none, because <what carries the film>.` A storyboard has `"music": "none"`, and its
+voice goes on with `lay_voice.py --no-music`.
+
 ## 1. Pick the bed
 
-Take 2 or 3 mood words from the brand's voice and this video's idea, then:
+When the video needs music, turn what you wrote down into 2 or 3 mood words, then:
 
 ```sh
 node <cinetic>/kit/scripts/sfx.mjs shortlist --mood "warm acoustic relaxed"

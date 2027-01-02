@@ -38,7 +38,7 @@ Commands run in `terminal`. `<skill>` is this skill's folder, `<brand>` the bran
 | `brand` | the brand record's folder; colours, font, mark and photos come from there |
 | `look` | when the campaign has one: the folder with the brand's `look.json` (`brand-look`). Its type set replaces the font, so that all videos of the brand have the same letters |
 | `generated` | only when there are any: the folder with the generated pictures and clips. Use them by their file names, like the brand's own |
-| `music` | 2 or 3 mood words (`"warm acoustic relaxed"`), or a track id from `social_video.py music "<mood words>"` |
+| `music` | 2 or 3 mood words that [match this film](sound.md#does-it-need-music), a track id from `social_video.py music "<mood words>"`, or `"none"` when a voice will tell it |
 | `scenes` | the scenes in order; the last one is `end` |
 
 Every scene has `type`, `photo` (one name, or a list; a `clip` has `clip`), `words` and `seconds`. Optional: `more` (a second, smaller line) and `set`
