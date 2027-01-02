@@ -16,7 +16,7 @@ Point: The socks can go in the machine, but not in the dryer.
 Facts: wool programme at 30 degrees; wash inside out; no tumble dryer; dry flat
 Material: take-face-drum, photo-socks-label, take-hands-turn, take-face-dryer, clip-socks-flat
 Mood: easy friendly plucked
-Version: presenter, label "AI presenter" from the first frame to the last
+Version: presenter, a made-up person
 | # | Words on screen | What happens | Picture |
 |---|---|---|---|
 | 1 | Wool socks in the *machine*? | the presenter holds a pair over the open drum and looks up | take-face-drum |

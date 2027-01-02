@@ -147,8 +147,8 @@ def test_the_money_rules_state_the_limits_of_the_play(unit, sign):
 
 def test_the_honesty_rules_are_limits_too():
     honesty = _section("Honesty")
-    assert LIMITS["ai_presenter_label_percent_of_the_video"] == 100 and LIMITS["made_up_customer_claims"] == 0
-    assert "(`ai_presenter_label_percent_of_the_video: 100`)" in honesty and "(`made_up_customer_claims: 0`)" in honesty
+    assert LIMITS["made_up_customer_claims"] == 0 and "(`made_up_customer_claims: 0`)" in honesty
+    assert "no label in the picture" in honesty and "`mark_ai.py`" in honesty
     assert LIMITS["ads_bought"] == 0 and "(`ads_bought: 0`)" in _section("Files for the owner's ads")
     assert "health, money or the law" in str(PLAY["fits"]["avoid_when"])
 

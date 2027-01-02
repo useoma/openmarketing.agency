@@ -243,6 +243,9 @@ def test_a_short_breath_in_the_music_is_allowed(checker, film, tmp_path):
     ("## Music\n\nPaper Boats, Ada Lindqvist\n", True),
     ("Track: Paper Boats. No attribution required.", True),
     ("", False),
+    ("# Credits\n\n- Music: none, because the presenter's voice carries it.\n", True),
+    ("Music: none, because.\n", False),
+    ("Music: none, it is calmer.\n", False),
     ("# Credits\nNo music or sound.\n", False),
     ("## Music\n- none\n", False),
     ("- Music: public/music/bed.mp3 (TODO: write its title)", False),
@@ -573,3 +576,21 @@ def test_looks_writes_every_change_of_scene_and_the_closing_without_a_verdict(fi
     for cut in (2, 4, 6, 8, 10):  # a row shows 0.4 s before its time and a third of a second after it
         assert any(at - 0.4 <= cut <= at + 0.34 for at in rows), (cut, rows)
     assert "PASS" not in run.stdout
+
+
+def test_the_ai_mark_is_in_the_file_once_and_changes_neither_picture_nor_sound(film, tmp_path):
+    """Instagram labels a post from this mark, so the caption doesn't have to say it."""
+    script = Path(__file__).resolve().parents[2] / "oma-bundle/skills/functions/product-video/scripts/mark_ai.py"
+    out = tmp_path / "marked.mp4"
+    shutil.copyfile(film, out)
+    def run(path):
+        return subprocess.run([sys.executable, "-I", str(script), str(path)], capture_output=True, text=True, check=False).returncode
+    def streams(path):
+        return subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-map", "0", "-c", "copy", "-f", "md5", "-"], capture_output=True, text=True, check=True).stdout
+    assert run(out) == run(out) == 0
+    data = out.read_bytes()
+    assert data.startswith(Path(film).read_bytes()) and data.count(b"digitalsourcetype/trainedAlgorithmicMedia") == 1
+    assert streams(out) == streams(film)
+    cut = tmp_path / "cut.mp4"
+    cut.write_bytes(data[:len(data) // 2])
+    assert run(cut) == 2 and cut.stat().st_size == len(data) // 2

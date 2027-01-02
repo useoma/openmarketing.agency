@@ -267,6 +267,9 @@ NO_MUSIC = re.compile(r"\b(no|without( any)?)\s+(\w+\s+){0,2}(music|track|song|s
 FILLER = re.compile(r"\b(and|the|for|from|with|used|free|royalty|licen[cs]ed?|source|background|sound|sounds|effects?|"
                     r"https?|www|com|file|link|credits?|by|video|film)\b", re.I)
 
+# A film may go without music when the credits say why, so that forgotten music still fails.
+LEFT_OUT = re.compile(r"^\W*music\W+none\W+because(\W+\w+){3}", re.I | re.M)
+
 
 def names_music(text):
     """True when a line about the music also says which music: a title, an artist, a file or how it was made."""
@@ -331,8 +334,9 @@ def check_sound(path, info, credits):
     g.measured["credits_name_the_music"] = names_music(text)
     if not text.strip():
         g.fail("CREDITS.md", "it is empty; name the music, its source and its licence")
-    elif not names_music(text):
-        g.fail("CREDITS.md", 'it does not name the music: add a line such as Music: "Title" by Artist (link). Licence: ...')
+    elif not names_music(text) and not LEFT_OUT.search(text):
+        g.fail("CREDITS.md", 'it does not name the music: add a line such as Music: "Title" by Artist (link). Licence: ... '
+                             'A film that needs no music says why: Music: none, because <what carries it>.')
     return g
 
 

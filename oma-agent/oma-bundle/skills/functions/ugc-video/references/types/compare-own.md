@@ -16,7 +16,7 @@ Point: Take steel to carry it, glass to heat it.
 Facts: both hold 900 ml; steel 310 g, glass 720 g; glass goes in the microwave without its lid, steel does not
 Material: take-face-both, photo-box-scales, take-box-microwave, take-box-backpack, clip-box-soup
 Mood: minimal warm groove
-Version: presenter, label "AI presenter" from the first frame to the last
+Version: presenter, a made-up person
 | # | Words on screen | What happens | Picture |
 |---|---|---|---|
 | 1 | Steel or *glass*? | the presenter holds one up in each hand | take-face-both |

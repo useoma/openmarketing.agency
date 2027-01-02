@@ -341,6 +341,29 @@ def test_a_stretch_of_music_with_a_long_pause_is_not_used(tmp_path):
     assert not sound.heard_throughout(file, 25, 12)  # the track ends before the film
 
 
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg is not installed")
+def test_a_storyboard_without_music_gives_a_film_with_only_its_effects(tmp_path):
+    from sv import sound
+    (tmp_path / "public").mkdir()
+    for name, source in (("silent.mp4", "color=c=gray:s=108x192:r=30:d=6"), ("public/drop.wav", "sine=f=500:r=48000:d=0.2")):
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", source, str(tmp_path / name)], check=True, timeout=60)
+    found = {sound.EFFECTS["land"][0]: {"src": "drop.wav", "title": "Drop", "page": "p", "licence": "CC0"}}
+    sound.effects_only(tmp_path / "silent.mp4", tmp_path / "out.mp4", [(2.0, "land")], found, tmp_path, 6.0)
+    heard = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(tmp_path / "out.mp4"), "-af", "silencedetect=noise=-50dB:d=0.5", "-f", "null", "-"],
+                           capture_output=True, text=True, check=True, timeout=60).stderr
+    ends = [float(s) for s in re.findall(r"silence_end: ([\d.]+)", heard)]
+    assert abs(ends[0] - 2.0) < 0.1 and abs(ends[-1] - 6.0) < 0.1
+    sound.effects_only(tmp_path / "silent.mp4", tmp_path / "bare.mp4", [], {}, tmp_path, 6.0)
+    assert (tmp_path / "bare.mp4").stat().st_size
+
+
+def test_the_credits_of_a_film_without_music_say_why():
+    from types import SimpleNamespace
+    from sv import sound
+    text = sound.credits(None, [], {}, SimpleNamespace(name="Hobblestow", generated=()), [])
+    assert "- Music: none, because a voice tells this film." in text and text.rstrip().endswith("None.")
+
+
 def test_the_skill_documents_every_scene_and_its_example_passes():
     text = (FUNCTION / "references/scenes.md").read_text(encoding="utf-8")
     for name in [*sb.KINDS, *sb.ACTIONS]:

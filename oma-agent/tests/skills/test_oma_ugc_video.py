@@ -19,7 +19,7 @@ RECIPES = {file.stem: file for file in sorted((FUNCTION / "references/types").gl
 SCRIPTED = [*RECIPES.values(), FUNCTION / "references/example.md"]
 WORDS_A_SECOND = 2.5
 CLOSING = 2  # seconds for the closing line
-LABEL = 'label "AI presenter" from the first frame to the last'
+MADE_UP = "a made-up person"
 # A made-up person has no life with the product, so no first person at all, and none of the ways round it.
 FIRST_PERSON = re.compile(r"(?i)\b(i|i'm|i've|i'd|i'll|me|my|mine|myself|we|we're|we've|us|our|ours)\b")
 CUSTOMER = re.compile(r"(?i)\b(bought|ordered|honest review|unbox\w*|changed (my|a|your) life|every day|obsessed|"
@@ -135,7 +135,7 @@ def test_a_presenter_has_the_label_and_leaves_half_of_the_film_to_the_product(pa
         faces = [int(seconds) for (_, _, _, picture), (_, seconds, _) in zip(script.beats, script.spoken, strict=True)
                  if "take-face-" in picture]
         if faces:
-            assert script.version == f"presenter, {LABEL}" and sum(faces) <= script.seconds / 2
+            assert script.version == f"presenter, {MADE_UP}" and sum(faces) <= script.seconds / 2
         else:
             assert script.version.startswith("hands, ")
 

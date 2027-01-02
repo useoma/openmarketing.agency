@@ -30,7 +30,7 @@ Compare the openings of one idea with each other, on the same account, each 7 da
 
 ## Files for the owner's ads
 Once a month the video maker updates the preview `ad-files` with the finished videos the owner can use as ads. OMA never buys, books or boosts an ad.
-- One file for each video that did best, or for each opening that won or came second: 9:16, full quality, with the "AI presenter" label still on it.
+- One file for each video that did best, or for each opening that won or came second: 9:16, full quality. With a made-up presenter, the note says that the ad needs the AI setting of its channel.
 - No words that belong to one platform, such as "link in bio".
 - Music only when its licence in `CREDITS.md` clearly allows ads. Else the file has no music, and the note says so.
 - `README.md` lists for each file the idea, its result, the date of its facts, the credit line, and "Made with AI: switch on the ad platform's AI setting."

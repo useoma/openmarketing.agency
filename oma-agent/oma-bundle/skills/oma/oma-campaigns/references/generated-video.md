@@ -145,7 +145,7 @@ Example, with a made-up brand's bag:
 - **The first words are there by second 1,** also when the trend opens without any: many people watch without sound. Each line stays for about 1 second and a quarter of a second more for each word.
 - The card of the finish adds 1.8 seconds and costs nothing: leave it out of `duration` and price.
 - Its line is the plan's next step in the brand's words, such as "Join the club". Never a status note, and "order" or "buy" only when the record says it is open.
-- A price, a number from the facts and the "AI presenter" label go on in the finish too: one wrong letter there costs a customer.
+- A price, and a number from the facts go on in the finish too: one wrong letter there costs a customer.
 
 ### The prompt is the whole script
 Turn the script into one prompt, in this order, and leave nothing of it out:
@@ -153,7 +153,7 @@ Turn the script into one prompt, in this order, and leave nothing of it out:
 2. **Shot by shot,** in the order of the script: `Shot 1 (0 to 3 s), wide: ...`. Each shot has one action and its own view: close, wide, from above, in use. Where the tool has a field for each shot (`multi_prompt` for Kling 4.0 on fal), use it. On `kling`, leave `prefer_multi_shots` on.
 3. **The free area** of each shot that gets words, as the script names it ([why](#logo-words-and-card-go-on-in-the-finish)). The words themselves stay out of the prompt.
 4. **The voice:** who speaks, the tone and the language, then each line in quotes with its shot, and "No other speech": `One off-screen storyteller, a warm, dry British man, close to the microphone, says in English exactly: "This lamp had a problem." in shot 1.` The same description, or the same voice ID, in every film of the campaign.
-5. **Sound:** the kind of music, "quiet under the voice", and the one or two effects that matter. Name no artist and no song. **Kling 4.0 let the music stop between the lines in both tests,** also when the prompt asked for "no pause". So have a licensed track ready for the finish (`--under`).
+5. **Sound:** "No music" when somebody speaks, and the one or two effects that matter. Only when the film [needs music](../../../functions/product-video/references/sound.md#does-it-need-music): its tempo, energy and instruments, as in the script, and "quiet under the voice". Name no artist and no song. **Kling 4.0 let the music stop between the lines in both tests,** also when the prompt asked for "no pause". So have a licensed track that matches ready for the finish (`--under`), when the film needs music.
 6. **The last shot:** the last line, and the joke, the look or the product that people remember. The card follows it in the finish.
 7. **What must not be there:** "No words on screen, no subtitles, no logos other than the one on the product, no other people", whatever fits.
 
@@ -182,7 +182,6 @@ Keep the file as it came. Then, in this order:
    - **The ending** comes up over the lower half of the film's last picture, for 1.8 seconds: the logo, the web address and `--line`. So the last shot ends with the face or the product in the upper half. When it can't, `--card 1` is a card of its own.
    - **The same film on another account** needs another ending and another cover, or both files are the same and OMA refuses the second post: `--card 2` or `--card 3`, with the same line.
    - The small logo stands at the top right after the first second. `--watermark low` puts it lower, and `--watermark off` leaves it out when the owner doesn't want it. The ending stays. The logo comes from the record, else from the look. Without one as PNG, WebP or JPG in either, the name stands in letters: put the real logo there first, when there is one.
-   - The "AI presenter" label is a see-through picture of 1080 × 1920, with `--over`: it stands at the top left from the first frame to the last, and the words keep clear of it.
 5. **The cover** is `cover.jpg` beside the film, from the second in `--cover`. Give each post a folder of its own.
 6. **Another ending of your own,** only when the trend needs it: `--end end.png@<second>` in place of `--brand`, see-through, with the real logo and the address. It takes no words.
 7. **[The first two seconds](#the-first-two-seconds).**
@@ -192,7 +191,7 @@ Keep the file as it came. Then, in this order:
 |---|---|
 | One shot | Cut the shot out (`film.mp4@0-6 film.mp4@9-`) when the story still makes sense. Else make only that shot again, as one short job without sound, and lay it over the film: `--patch shot.mp4=6`. It covers the shot from its first frame to its last (`check_video.py film.mp4 --looks <folder>` prints the times of the cuts); look at both joins frame by frame, because one frame of the wrong shot shows as a flash. The film's voice and music go on |
 | The opening shot, twice | Another good shot of the film becomes the opening, or the idea gets another opening. **A still photo never opens a film** |
-| The music is thin or stops, and the voice is right | Lay a licensed track under the film's own sound: `--under track.mp3`. `CREDITS.md` names it too |
+| The film needs music, it is thin or stops, and the voice is right | Lay a licensed track under the film's own sound: `--under track.mp3`. `CREDITS.md` names it too |
 | A person who is seen speaking says something else, or words are missing | No other voice over a mouth that moves: [A paid take that fails](#a-paid-take-that-fails) |
 | The voice says something else, and nobody is seen speaking | Take a licensed track in place of the sound (`--track`), then the voice kit and `lay_voice.py` ([Making the voice](video-types.md#making-the-voice)). The picture is paid for and stays |
 | The tool can't speak, or not this language | Ask for the film without speech, then the same way |
@@ -205,9 +204,9 @@ Keep the file as it came. Then, in this order:
 Most people leave here, so look and measure on the finished `video.mp4`:
 1. **The picture:** `ffmpeg -v error -y -t 2 -i video.mp4 -vf "fps=6,scale=270:-2,tile=6x2" -frames:v 1 opening.jpg`. The subject is large and clear in the very first frame, and something moves from there on.
 2. **The level:** `ffmpeg -hide_banner -nostats -t 2 -i video.mp4 -vn -af volumedetect -f null -`, then the same with `-ss 2` in place of `-t 2`. The first `mean_volume` is at most 6 dB under the second.
-3. **The rest:** `ffmpeg -hide_banner -nostats -i video.mp4 -vn -af silencedetect=noise=-35dB:d=0.4 -f null -`. It names each stretch in which the voice pauses and no music is heard. There should be none after the opening.
+3. **The rest:** `ffmpeg -hide_banner -nostats -i video.mp4 -vn -af silencedetect=noise=-35dB:d=0.4 -f null -`. It names each stretch in which the voice pauses and no music is heard. There should be none after the opening. In a film without music, the voice may pause between sentences.
 
-- **The music fades or stops:** lay a licensed track under the film with `--under track.mp3`, and finish again.
+- **The film needs music, and it fades or stops:** lay a licensed track under the film with `--under track.mp3`, and finish again.
 - **Only the opening is too quiet:** lift it before the finish by the dB that are missing, such as `ffmpeg -v error -y -i film.mp4 -af "volume=8dB:enable='lt(t,2)'" -c:v copy -c:a aac -b:a 192k film-2.mp4`.
 - 6 dB and 0.4 seconds are our starting limits, not a study.
 
@@ -296,7 +295,7 @@ Most tools fetch each photo or voice sample from a public `https` link. They can
 2. **Make one voice sample of 5 to 10 seconds** (`mp3` or `wav`) that says the brand's name right. In Higgsfield: `HIGGSFIELD_MCP_GENERATE_AUDIO` with a voice from `HIGGSFIELD_MCP_LIST_VOICES`. In Kling: a voice from `voice_list`. Elsewhere: the speech of the first good take, cut out by the role with `terminal`. Never a real person's voice.
 3. **Use the same two files in every take of the campaign,** and the same words for the person in every prompt.
 4. **Give the line word for word** at the end of the prompt: `Says, quickly and lively, as to a friend: "..."`. 3 to 3.5 words a second ([How fast people talk](video-builds.md#how-fast-people-talk)).
-5. **The label "AI presenter" is readable from the first frame to the last,** also on the cover. It is set in the finish (`--over`), never asked for in the prompt. Also switch on the channel's AI setting, or write "Made with AI." ([where](social-publishing.md#ai-made-images-and-video)).
+5. **No label in the picture,** also not on the cover. The channel labels the post: its AI setting is on, or, for Instagram, Facebook and Threads, the file carries the mark of `mark_ai.py` and the caption says nothing about it ([where](social-publishing.md#ai-made-images-and-video)).
 
 - The presenter shows and explains. They are **never a customer**, a member of the team or an expert.
 - They never say "I bought", "I use it" or "it changed my life", in any words, and never give a result the brand record does not hold.

@@ -16,6 +16,7 @@ EFFECTS = {
     "slide": ("kenney-rpg-cloth1", 3.0), "cloth": ("kenney-rpg-cloth2", 7.0),
 }
 APART = 1.0  # seconds between two effects
+NO_BEAT = 0.5  # seconds: the grid of a film without music
 
 
 class NoSound(Exception):
@@ -151,6 +152,24 @@ def mix(silent, out, track, effects, found, folder, seconds, video=("-c:v", "cop
     return level, peak
 
 
+def effects_only(silent, out, effects, found, folder, seconds):
+    """A film without music: its effects where they happen, over silence. `lay_voice.py --no-music` sets the levels with the voice."""
+    inputs, graph, names = [], [], ["[1:a]"]
+    for i, (t, kind) in enumerate(effects):
+        ident, volume = EFFECTS[kind]
+        info = found[ident]
+        inputs += ["-i", str(folder / "public" / info["src"])]
+        wait = max(0, round(t * 1000 - (info.get("leadMs") or 0)))
+        graph.append(f"[{i + 2}:a]aresample=48000,volume={volume:.2f}dB,adelay={wait}:all=1[e{i}]")
+        names.append(f"[e{i}]")
+    graph.append(f"{''.join(names)}amix=inputs={len(names)}:duration=first:normalize=0,alimiter=limit=0.75:level=false[mix]")
+    run = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(silent), "-f", "lavfi", "-t", f"{seconds:.3f}", "-i", "anullsrc=r=48000:cl=stereo", *inputs,
+                          "-filter_complex", ";".join(graph), "-map", "0:v", "-map", "[mix]", "-map_metadata", "-1", "-map_chapters", "-1", "-c:v", "copy",
+                          "-c:a", "aac", "-b:a", "192k", "-t", f"{seconds:.3f}", "-movflags", "+faststart", str(out)], capture_output=True, text=True)
+    if run.returncode != 0:
+        raise NoSound(f"ffmpeg could not lay the effects: {run.stderr[-400:]}")
+
+
 def clip_credit(brand, path, record):
     if record is None:
         return f"- {brand.name}'s own footage: {path.name}. Publish it only when everyone who can be recognised in it has said yes."
@@ -159,9 +178,10 @@ def clip_credit(brand, path, record):
 
 
 def credits(track, effects, found, brand, photos, clips=()):
-    a = track.about
+    a = track.about if track else {}
     by = f" by {a['artist']}" if a.get("artist") else ""
     lines = ["# Credits", "", "## Sound",
+             "- Music: none, because a voice tells this film." if track is None else
              f"- Music: \"{a.get('title') or a['id']}\"{by}. File: {a.get('url')}. Page: {a.get('page')}. Licence: {a.get('licence')}"
              f"{', ' + a['licenceUrl'] if a.get('licenceUrl') else ''}. Fetched {a.get('fetched')}. Track id: {a['id']}."]
     for ident in dict.fromkeys(EFFECTS[k][0] for _, k in effects):
@@ -170,7 +190,7 @@ def credits(track, effects, found, brand, photos, clips=()):
     own = [p.name for p in photos if p not in brand.generated]
     made = [p.name for p in (*photos, *(path for path, _ in clips)) if p in brand.generated]
     lines += ["", "## Pictures", *([f"- {brand.name}'s own photos, from the brand record: {', '.join(own)}."] if own else []),
-              *([f"- Generated with AI: {', '.join(made)}. Where one looks real, the post says so: the channel's AI setting, or \"Made with AI.\" in the caption."] if made else []),
+              *([f"- Generated with AI: {', '.join(made)}. Where one looks real, the post says so: the channel's AI setting, or the mark of mark_ai.py in the file."] if made else []),
               *[clip_credit(brand, path, record) for path, record in clips if path not in brand.generated],
               "- The sets, light, water and tools around the product are drawn by this function.",
               "", "## Must be in the caption or description", a.get("credit") or "None.", ""]

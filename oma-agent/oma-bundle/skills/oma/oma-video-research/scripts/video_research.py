@@ -12,7 +12,7 @@ find   Keeps a video when it has at least --times the middle value of its creato
        those in FILE, one handle a line, and those behind a tag's best-known videos). Writes FOLDER/find.json and prints
        the count of every step and a line for each video.
 watch  For each video a folder FOLDER/watch/<id> with pictures of what happens in it, for vision_analyze. A TikTok or a
-       Reel also gives its clip, and with --speech its spoken words. YouTube gives no clip: pictures and no sound.
+       Reel also gives its clip, and with --speech its spoken words and its music: whether any plays, which kind and when. YouTube gives no clip: pictures and no sound.
 
 Exit 0: done, also when some pages failed (they are listed under "failed"). 1: nothing could be read. 2: wrong usage.
 Standard library, ffmpeg for watch, uv for --speech and for TikToks that are not among a creator's newest dozen.
@@ -67,6 +67,48 @@ for sound in sys.argv[1:]:
     except Exception as error:
         said = f"not read: {error}"
     print("SAID " + json.dumps(said), flush=True)
+"""
+
+HEAR = """import csv, hashlib, io, json, pathlib, sys, tarfile, urllib.request
+import numpy, sherpa_onnx
+home = pathlib.Path.home() / ".cache/oma-hear"
+if not (home / "done").is_file():
+    with urllib.request.urlopen("https://github.com/k2-fsa/sherpa-onnx/releases/download/audio-tagging-models/sherpa-onnx-ced-mini-audio-tagging-2024-04-19.tar.bz2", timeout=120) as answer:
+        data = answer.read()
+    if hashlib.sha256(data).hexdigest() != "bec8bfa0af2c20ec3a9e7c6dd6c92d0fb6e96d6b25370ebe7a48e7283a60a02c":
+        sys.exit("the model that hears music is not the file we know")
+    home.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(fileobj=io.BytesIO(data)) as pack:
+        for part in pack:
+            name = pathlib.PurePosixPath(part.name).name
+            if name in ("model.int8.onnx", "class_labels_indices.csv"):
+                (home / name).write_bytes(pack.extractfile(part).read())
+    (home / "done").touch()
+labels = str(home / "class_labels_indices.csv")
+with open(labels, encoding="utf-8") as file:
+    names = [row[2] for row in csv.reader(file)][1:]
+kinds = set(names[names.index("Musical instrument") + 1:names.index("Scary music") + 1]) - {"Background music", "Plucked string instrument", "Song"}
+tagger = sherpa_onnx.AudioTagging(sherpa_onnx.AudioTaggingConfig(labels=labels, top_k=len(names),
+    model=sherpa_onnx.AudioTaggingModelConfig(ced=str(home / "model.int8.onnx"), num_threads=2)))
+RATE, STEP = 16000, 5
+for file in sys.argv[1:]:
+    try:
+        sound = numpy.fromfile(file, numpy.int16).astype(numpy.float32) / 32768
+        parts = []
+        for at in range(0, max(1, len(sound) - RATE), STEP * RATE):
+            stream = tagger.create_stream()
+            stream.accept_waveform(RATE, sound[at:at + STEP * RATE])
+            parts.append((at // RATE, {found.name: found.prob for found in tagger.compute(stream)}))
+        plays = [(at, found) for at, found in parts if found["Music"] >= 0.3]
+        most = max(found["Music"] for _, found in parts)
+        heard = {"music": "throughout" if len(plays) >= 0.8 * len(parts) else "in parts" if plays else "not sure" if most >= 0.15 else "none"}
+        if plays:
+            mean = {kind: sum(found[kind] for _, found in plays) / len(plays) for kind in kinds}
+            heard["kind"] = [kind for kind in sorted(mean, key=mean.get, reverse=True)[:4] if mean[kind] >= 0.02]
+            heard["when"] = [[at, round(min(at + STEP, len(sound) / RATE), 1)] for at, _ in plays]
+    except Exception as error:
+        heard = f"not read: {error}"
+    print("SAID " + json.dumps(heard), flush=True)
 """
 
 
@@ -507,7 +549,7 @@ def watch_short(web, video, folder, before=None):
             continue
     if not pictures:
         raise Unread(f"Short {video}: YouTube gives no pictures of it")
-    return {**item, "pictures": pictures, "speech": "not read: YouTube gives no sound"}
+    return {**item, "pictures": pictures, "speech": "not read: YouTube gives no sound", "sound": "not read: YouTube gives no sound"}
 
 
 def silent(clip):
@@ -516,9 +558,21 @@ def silent(clip):
     return not run.returncode and not run.stdout.strip()
 
 
-def speech(clips):
-    """What is said in each clip, by a free model on this machine. The first run downloads it (about 500 MB)."""
-    said = {}
+def listen(program, packages, sounds):
+    """One answer for each sound, from a free model on this machine."""
+    if not shutil.which("uv"):
+        return ["not read: uv is not installed"] * len(sounds)
+    script = Path(sounds[0]).with_name("listen.py")
+    script.write_text(program, encoding="utf-8")
+    run = subprocess.run(["uv", "run", "-q", "--no-project", "--python", "3.12", *(part for name in packages for part in ("--with", name)), "python", str(script), *sounds],
+                         capture_output=True, text=True, check=False)
+    lines = [json.loads(line[5:]) for line in run.stdout.splitlines() if line.startswith("SAID ")]
+    return lines + [f"not read: {run.stderr.strip()[-200:]}"] * (len(sounds) - len(lines))
+
+
+def heard(clips):
+    """(what is said, whether music plays and which kind) of each clip. The first run downloads the two models (about 550 MB)."""
+    said, sound_of = {}, {}
     with tempfile.TemporaryDirectory() as temp:
         sounds = {}
         for number, clip in enumerate(clips):
@@ -527,18 +581,11 @@ def speech(clips):
                 ffmpeg("-i", clip, "-vn", "-ac", 1, "-ar", 16000, "-f", "s16le", sound)
                 sounds[clip] = str(sound)
             except Unread as error:
-                said[clip] = "nothing: the clip has no sound" if silent(clip) else f"not read: {error}"
-        if sounds and not shutil.which("uv"):
-            said |= dict.fromkeys(sounds, "not read: uv is not installed")
-        elif sounds:
-            script = Path(temp) / "listen.py"
-            script.write_text(WHISPER, encoding="utf-8")
-            run = subprocess.run(["uv", "run", "-q", "--no-project", "--python", "3.12", "--with", "faster-whisper>=1.1,<2", "python", str(script),
-                                  *sounds.values()], capture_output=True, text=True, check=False)
-            lines = [json.loads(line[5:]) for line in run.stdout.splitlines() if line.startswith("SAID ")]
-            lines += [f"not read: {run.stderr.strip()[-200:]}"] * (len(sounds) - len(lines))
-            said |= dict(zip(sounds, lines, strict=True))
-    return [said[clip] for clip in clips]
+                said[clip] = sound_of[clip] = "nothing: the clip has no sound" if silent(clip) else f"not read: {error}"
+        if sounds:
+            said |= dict(zip(sounds, listen(WHISPER, ["faster-whisper>=1.1,<2"], [*sounds.values()]), strict=True))
+            sound_of |= dict(zip(sounds, listen(HEAR, ["sherpa-onnx>=1.10,<2", "numpy>=1.26,<3"], [*sounds.values()]), strict=True))
+    return [(said[clip], sound_of[clip]) for clip in clips]
 
 
 def watch(args, web, now):
@@ -569,10 +616,10 @@ def watch(args, web, now):
             done.append({**item, "folder": str(folder)})
         except (Unread, *ODD) as error:
             failed.append(str(error) if isinstance(error, Unread) else f"{video}: a form that we don't know ({error!r})")
-    heard = [item for item in done if item.get("clip")]
-    if args.speech and heard:
-        for item, said in zip(heard, speech([Path(item["folder"]) / "clip.mp4" for item in heard]), strict=True):
-            item["speech"] = said
+    clipped = [item for item in done if item.get("clip")]
+    if args.speech and clipped:
+        for item, (said, sound) in zip(clipped, heard([Path(item["folder"]) / "clip.mp4" for item in clipped]), strict=True):
+            item["speech"], item["sound"] = said, sound
     for item in done:
         (Path(item["folder"]) / "video.json").write_text(json.dumps(item, indent=1, ensure_ascii=False), encoding="utf-8")
     return {"watched": done, "failed": failed}

@@ -1,5 +1,5 @@
 id: ugc
-version: 11
+version: 12
 name: Creator-Style Product Videos
 offered: false
 summary: Not for new campaigns, because `product-social` makes these videos too; kept for campaigns that were made from it. Make short vertical videos in which hands or a made-up presenter show the product to the camera, for Instagram Reels, TikTok and YouTube Shorts. Each idea is one body with 2 or 3 different openings that go out as separate posts days apart; the review names the opening that held people, and the ideas after it start from it. The first video is a trial in both versions with a written quote, and nothing is paid for before the owner says yes. A folder of finished files is kept for the owner's own ads; the play never buys ads.
@@ -232,7 +232,6 @@ limits:
   ideas_compared_per_video: 3
   days_before_a_brand_message_repeats: 60
   max_preview_file_mb: 100
-  ai_presenter_label_percent_of_the_video: 100
   made_up_customer_claims: 0
   ads_bought: 0
 

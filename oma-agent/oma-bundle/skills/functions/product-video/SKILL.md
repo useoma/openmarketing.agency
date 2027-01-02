@@ -37,7 +37,7 @@ Commands run in `terminal`, as `python3 -I <skill>/scripts/<script>`. `<skill>` 
 
 1. **Read the script** you were given: its type, its words and its pictures. No script: stop and say so. Keep its words, order and claims.
 2. **Get the pictures,** as the page of your kind says.
-3. **Make it** by "Making the video types" (`references/video-types.md` in `oma-campaigns`), in the part for the type's source: `assets`, `clips`, `2d` or `3d`. Load `cinetic` and `cinetic-studio`. Fetch the music with `social_video.py music "<mood words>"`, or from Cinetic's own list. Nothing is ever silent. Spoken lines go on with `lay_voice.py` ([Making the voice](../../oma/oma-campaigns/references/video-types.md#making-the-voice)).
+3. **Make it** by "Making the video types" (`references/video-types.md` in `oma-campaigns`), in the part for the type's source: `assets`, `clips`, `2d` or `3d`. Load `cinetic` and `cinetic-studio`. Music only when the film [needs it](references/sound.md#does-it-need-music), and only a track that matches: fetch it with `social_video.py music "<mood words>"`, or from Cinetic's own list. Nothing is ever silent. Spoken lines go on with `lay_voice.py`, with `--no-music` when the film has none ([Making the voice](../../oma/oma-campaigns/references/video-types.md#making-the-voice)).
 4. **Check it:** `check_video.py <video> --format reel|short|youtube --credits CREDITS.md --cover cover.jpg`. For a FAIL, change the film and make it again.
 5. **Look at it** next to the original photos, files or clips: the frame sheets, the cover, and the `joins` and `closing` pictures, frame by frame ([looking at the joins](../../oma/oma-campaigns/references/video-types.md#looking-at-the-joins)).
 6. **Hand over** `video.mp4`, `cover.jpg`, `CREDITS.md`, the frame sheets and the path of every original file the video shows. If `CREDITS.md` names a line for the caption, pass it on word for word.
@@ -49,6 +49,7 @@ Every video uses them, whichever function or tool made it.
 |---|---|
 | `social_video.py` | `photos` and `clips` show all the brand's material in one picture; `music` finds a licensed track; `check`, `draft` and `make` turn a storyboard into a film |
 | `brand_refs.py` | Puts the product photos on one sheet for a tool that takes a single first picture |
+| `mark_ai.py` | The last step for a film with realistic AI-made pictures or an AI-made person: a mark in the file that Instagram reads |
 | `lay_voice.py` | Lays the spoken lines over a film that has its music |
 | `finish_film.py` | Puts the words, the logo and the last card on a film from a video tool |
 | `check_video.py` | The final check. With `--looks <folder>` it also writes the joins and the closing, frame by frame |

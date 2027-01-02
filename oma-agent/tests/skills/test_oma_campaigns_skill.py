@@ -2703,7 +2703,16 @@ def test_the_trend_decides_how_a_video_is_filmed_and_no_setup_question_lists_kin
     card = (skills / "oma/oma-onboarding/references/cards/campaign.md").read_text(encoding="utf-8")
     assert "the video maker `product-video`, `ugc-video` and" in card, "a team set up at the onboarding gets it too"
     assert "There is no fixed list of kinds." in section and "Trend: <its name in `trends.md`" in rules
-    assert 'has the label "AI presenter" in every frame and never plays a customer' in section
+    assert "has no label in the picture and never plays a customer. The channel labels it" in section
+    guide = (skills / "oma/oma-campaigns/references/generated-video.md").read_text(encoding="utf-8")
+    assert "**No label in the picture,**" in guide and "`mark_ai.py`" in guide.split("## A presenter\n")[1].split("\n## ")[0]
+    # The owner's rule: music as in the trend, a track that matches, and nothing generic.
+    music = next(line for line in section.splitlines() if line.startswith("- **Music as in the trend.**"))
+    assert "`video.json`" in music and "None there: none in ours." in music and "never a generic one" in music
+    assert "does the `Music:` line agree with its `sound`?" in rules
+    assert "\nMusic: <" in rules.split("\n### 1. The script\n")[1].split("```")[1]
+    shared = (skills / "functions/product-video/references/sound.md").read_text(encoding="utf-8").split("## Does it need music?\n")[1].split("\n## ")[0]
+    assert "**It has to match this video.**" in shared and "**No generic music:**" in shared and "**the trend decides:**" in shared and "- **`none`:** ours has none." in shared
     roles = {role["role"]: role.get("skills", []) for role in play["roster"]}
     assert "ugc-video" in roles["orchestrator"] and "ugc-video" in roles["writer"] and "ugc-video" in roles["video-maker"]
     # The budget from the setup is the yes, and no first task asks for one or makes a second version.

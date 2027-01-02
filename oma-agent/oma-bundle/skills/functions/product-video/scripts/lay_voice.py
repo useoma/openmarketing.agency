@@ -1,7 +1,7 @@
 """Lay a spoken voice over a finished film: each line on its second, the music lower while somebody speaks, -14 LUFS.
 
 Usage:
-  python3 -I lay_voice.py FILM.mp4 SCRIPT.json VOICE OUT.mp4
+  python3 -I lay_voice.py FILM.mp4 SCRIPT.json VOICE OUT.mp4 [--no-music]
 
   FILM    the finished film with its music, from any tool: the scenes, Cinetic, or a video tool's film after the edit.
           Its picture is copied, not made again.
@@ -15,6 +15,7 @@ Needs ffmpeg and numpy.
 """
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -40,6 +41,7 @@ RATE = 48000
 SPEECH = -20.0  # dB: the level of every line while somebody talks
 UNDER = 12.0  # dB: how far the music is under a line
 REST = 5.0  # dB: how much louder the music is where nobody talks
+EFFECTS_UNDER = 3.0  # dB: how far the loudest effect of a film without music peaks under the voice's own level
 BREATH = 0.7  # seconds: in a shorter pause the music stays low
 FADE = 0.2  # seconds the music takes to go down or up
 
@@ -58,6 +60,18 @@ def read(path, channels, advice):
     if run.returncode or not run.stdout:
         stop(f"{path} has no sound that can be read. {advice} {run.stderr.decode(errors='replace')[-300:]}")
     return np.frombuffer(run.stdout, np.float32).astype(np.float64).reshape(-1, channels)
+
+
+def without_music(film):
+    """The sound of a film made without music: its effects, or silence when it has no sound at all."""
+    run = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type:format=duration", "-of", "default=nw=1", str(film)],
+                         check=False, capture_output=True, text=True)
+    seconds = re.search(r"^duration=([\d.]+)", run.stdout, re.M)
+    if run.returncode or not seconds:
+        stop(f"{film} can't be read. {run.stderr[-300:]}")
+    if "codec_type=audio" in run.stdout:
+        return read(film, 2, "Make the film again.")
+    return np.zeros((round(float(seconds[1]) * RATE), 2))
 
 
 def level(sound):
@@ -163,21 +177,25 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Lay a spoken voice over a finished film.")
     for name in ("film", "script", "voice", "out"):
         parser.add_argument(name)
+    parser.add_argument("--no-music", action="store_true", help="the film was made without music: only the voice, with its effects well under it")
     args = parser.parse_args(argv)
     if Path(args.film).resolve() == Path(args.out).resolve():
         stop("OUT has to be another file than FILM: keep the film without the voice.")
-    music = read(args.film, 2, "A film gets its music first.")
+    music = without_music(args.film) if args.no_music else read(args.film, 2, "A film gets its music first, or --no-music when it needs none.")
     lines = spoken(args.script, args.voice, len(music) / RATE)
     if not lines:
         stop(f"{args.script} has no lines.")
-    if level(music) < -80:
-        stop(f"{args.film} is silent: give it its music first.")
-    bed = lowered(music, lines)
+    if args.no_music:
+        bed = music * min(1.0, 10 ** ((SPEECH - EFFECTS_UNDER) / 20) / max(1e-9, float(np.abs(music).max())))
+    elif level(music) < -80:
+        stop(f"{args.film} is silent: give it its music first, or say --no-music when it needs none.")
+    else:
+        bed = lowered(music, lines)
     mix = bed.copy()
     for name, start, sound in lines:
         end = start + len(sound)
         mix[start:end] += sound[:, None]
-        print(f"{name}: {start / RATE:.2f} to {end / RATE:.2f} s, {level(sound) - level(bed[start:end]):.0f} dB above the music")
+        print(f"{name}: {start / RATE:.2f} to {end / RATE:.2f} s" + ("" if args.no_music else f", {level(sound) - level(bed[start:end]):.0f} dB above the music"))
     loud, peak = master(args.film, mix, args.out)
     print(f"wrote {args.out}: {loud:.1f} LUFS, peak {peak:.1f} dB")
     return 0

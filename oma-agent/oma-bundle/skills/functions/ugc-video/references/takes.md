@@ -31,7 +31,7 @@ Write full sentences, in this order. Leave out what a beat doesn't need. A whole
 - **Length:** the whole film, or for a single shot the beat plus 1 second, so there is room to cut. 3 to 3.5 spoken words a second when somebody explains, fewer in a sketch or a quiet story.
 - **Hands leave the shape alone.** In a close view they move along a part that the photo shows, or point at it. They don't pinch, lift or pull it: the tool then invents folds, a wrap or another length. Only what the real product does in use, such as a lid that opens, is done to it.
 - **Keep fingers easy:** a flat hand, a full grip, one hand where one will do. Small buttons, threads, knots and pouring near a label go wrong most. Film those, or use the photo.
-- The words on screen, the AI label, the logo and the address [go on after filming](../../../oma/oma-campaigns/references/generated-video.md#logo-words-and-card-go-on-in-the-finish), in a single take and in a whole film.
+- The words on screen, the logo and the address [go on after filming](../../../oma/oma-campaigns/references/generated-video.md#logo-words-and-card-go-on-in-the-finish), in a single take and in a whole film.
 
 ### Worked examples
 The products are made up.

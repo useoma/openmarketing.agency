@@ -43,7 +43,7 @@ plans:
 Una connected OpenRouter with her own key and nothing else, so the team uses that. The other four tools on the Tools page never held back the start.
 
 **The question on the card:**
-> We'd like to make one 17-second video in two ways, so you can choose: only hands with the Links, and a made-up presenter with an "AI presenter" label.
+> We'd like to make one 17-second video in two ways, so you can choose: only hands with the Links, and a made-up presenter who talks to the camera.
 > Price with OpenRouter today: hands $1.84, presenter $2.76, together $4.60.
 > After that, one new video idea a week, each at most $8, so a month costs at most $32.
 > The tool needs 4 photos of the Links. All of them are on your site already.
@@ -99,7 +99,7 @@ The egg coming off is Una's own clip, because it proves something. The soaking p
 
 - **Booking:** Una approved Wednesday's Reel a day late, so the orchestrator tried Friday. The shelf refused it, "product-social at 2027-02-05T12:00:00+01:00", and the Reel went out on Thursday, three days after the first.
 - **The scout** read product social's list first and took over one format. On its next two scans it spent $0.08 on searches of its own, watched 14 videos and added an opening it saw in four cookware accounts and in two ads that had run for weeks: the question is written on a sticky note on the product. In our words: "A note on the thing asks what everybody asks." Type `answer`, version `hands`, material `photo-links-front`, use by 19 February. It dropped "I threw out all my sponges", because only a customer could say it.
-- **The caption** of Monday's Reel ends with "Made with AI.", because one take is generated and looks real.
+- **The file** of Monday's Reel has the mark of `mark_ai.py`, because one take is generated and looks real.
 - **A comment** asks: "Does it work on enamel?" Product social answers on this account. The team lead sends it one share with the link and the fact from line 9.
 
 **The review of the first idea,** 7 days after its last Reel:

@@ -17,7 +17,7 @@ Point: The stool holds 120 kg when its lock is shut.
 Facts: rated for 120 kg; the plate under the seat says so; the lock must click; without the lock it folds
 Material: take-face-tap, photo-stool-plate, clip-stool-stand, clip-stool-lock, photo-stool-flat
 Mood: friendly bright guitar
-Version: presenter, label "AI presenter" from the first frame to the last
+Version: presenter, a made-up person
 | # | Words on screen | What happens | Picture |
 |---|---|---|---|
 | 1 | Will it hold a *grown-up*? | the presenter sets the stool down and taps the seat | take-face-tap |
