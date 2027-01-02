@@ -251,15 +251,15 @@ test('an address is asked like a browser would: a wrong certificate is not silen
   try {
     expect(await askAddress(`http://ours.test:${plain.port}`, ['127.0.0.1'], 'mine')).toBe('ours');
     expect(await askAddress(`http://other.test:${plain.port}`, ['127.0.0.1'], 'mine')).toBe('other');
-    // One address of several that works is enough.
-    expect(await askAddress(`http://ours.test:${plain.port}`, ['127.0.0.2', '127.0.0.1'], 'mine')).toBe('ours');
+    // One address of several that works is enough. ::1 refuses at once on every system; a Mac has no 127.0.0.2 and would wait.
+    expect(await askAddress(`http://ours.test:${plain.port}`, ['::1', '127.0.0.1'], 'mine')).toBe('ours');
   } finally { await plain.stop(true); }
   expect(await askAddress(`http://ours.test:${plain.port}`, ['127.0.0.1'], 'mine')).toBe('silent');
 
   // What Traefik serves until it has a certificate: one it made itself.
   const dir = await mkdtemp(join(tmpdir(), 'oma-domain-certificate-'));
   dirs.push(dir);
-  const made = Bun.spawnSync(['openssl', 'req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '1',
+  const made = Bun.spawnSync(['openssl', 'req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-pkeyopt', 'ec_param_enc:named_curve', '-nodes', '-days', '1', // a Mac's own openssl needs the encoding named
     '-subj', '/CN=TRAEFIK DEFAULT CERT', '-keyout', join(dir, 'key.pem'), '-out', join(dir, 'cert.pem')]);
   expect(made.exitCode).toBe(0);
   const secure = Bun.serve({ port: 0, hostname: '127.0.0.1', tls: { cert: Bun.file(join(dir, 'cert.pem')), key: Bun.file(join(dir, 'key.pem')) },

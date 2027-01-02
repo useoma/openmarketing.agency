@@ -173,7 +173,7 @@ for (const exit_code of [0, 137]) {
       monitor.observe(healthy, 90_000);
       expect(journal.due(90_000)?.incident).toMatchObject({ target: 'wordpress', state: 'recovered', task_id: 't_maintenance' });
     } finally { journal.close(); }
-  }));
+  }), 15_000); // the Intel Mac that builds releases needs over 5 s
 }
 
 for (const result of ['failed start', 'operator stop', 'replacement deployment'] as const) {
@@ -209,5 +209,5 @@ for (const result of ['failed start', 'operator stop', 'replacement deployment']
     }
     expect((await calls()).filter(({ args }) => args[0] === 'start').map(({ args }) => args))
       .toEqual(result === 'failed start' ? [['start', containerId(1)]] : []);
-  }));
+  }), 15_000);
 }
