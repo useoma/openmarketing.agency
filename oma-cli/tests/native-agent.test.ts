@@ -178,8 +178,8 @@ function fixture(agentIdentity?: NativeAgentIdentity) {
     if (argv.includes('--read-native-credentials')) return original;
     if (argv.includes('hermes_cli.venv_sync')) return dependencySync();
     if (argv.at(-1) === join(agentHome, '.oma-dashboard-token')) return { code: 0, stdout: dashboard };
-    // Asked where Docker's socket exists, to start the broker without Docker's group.
-    if (argv[0] === '/usr/bin/id') return { code: 0, stdout: `${primaryGroup}\n` };
+    // When Docker's socket exists, the broker asks for the agent's groups, to start without Docker's group.
+    if (argv[0] === '/usr/bin/id' && argv[1] === '-G') return { code: 0, stdout: `${primaryGroup}\n` };
     return { code: 0, stdout: '' };
   };
   return { root, options, agentHome, administrator, keys, paths, manifest, calls, run, gateway, workspace, dashboard,
