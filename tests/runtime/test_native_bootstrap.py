@@ -326,6 +326,12 @@ class NativeBootstrapTests(unittest.TestCase):
         self.assertFalse(self.env.exists())
         self.assertFalse(maintenance.exists())
 
+    @unittest.skipIf(os.name == "nt", "Windows has no older release")
+    def test_an_older_agent_without_oma_files_can_be_set_up(self):
+        code = ("import sys, hermes_cli.config, hermes_cli.oma_workspace.paths; sys.modules['hermes_cli.oma_files'] = None; "
+                "import bootstrap; assert bootstrap.files is bootstrap.os")
+        subprocess.run([sys.executable, "-c", code], check=True, env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)})
+
     def test_retired_helper_invocations_do_not_write_state(self):
         for args in ((), ("--configure-camofox",), ("--disable-managed-camofox",)):
             self.assert_silent_failure(self.run_helper(*args), 2)

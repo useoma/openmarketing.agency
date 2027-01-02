@@ -17,9 +17,14 @@ from urllib.parse import urlsplit
 from dotenv.parser import parse_stream
 from agent.skill_utils import parse_config_string_list
 from hermes_cli.config import atomic_config_replace, require_readable_config_before_write
-from hermes_cli.oma_files import files
 from hermes_cli.oma_workspace.paths import managed_path
 from hermes_constants import PROFILE_ID_RE, named_profile_is_live
+
+if os.name == "nt":
+    from hermes_cli.oma_files import files
+else:
+    # The same as oma_files gives here. This script also runs in the agent of an older release, which has no such module.
+    files = os
 
 
 MAX_ENV_BYTES = 256 * 1024
